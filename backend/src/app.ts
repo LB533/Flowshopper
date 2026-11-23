@@ -1,16 +1,13 @@
 import express from 'express';
-import { prisma } from './db.js';
+import { errorHandler, notFound } from './middlewares/error-handler.js';
+import { healthRouter } from './modules/health/health.routes.js';
 
 export const app = express();
 
 app.use(express.json());
 
-// Used by the Docker healthcheck. Returns 503 when the database is unreachable.
-app.get('/health', async (_req, res) => {
-  try {
-    await prisma.$queryRaw`SELECT 1`;
-    res.json({ status: 'ok', database: 'up' });
-  } catch {
-    res.status(503).json({ status: 'error', database: 'down' });
-  }
-});
+// One router per module (see backend/README.md).
+app.use('/health', healthRouter);
+
+app.use(notFound);
+app.use(errorHandler);
