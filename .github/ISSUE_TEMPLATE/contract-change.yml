@@ -1,0 +1,70 @@
+name: Contract change
+description: Propose a change to the interface contract (CONTRACT.md).
+title: "docs(contract): "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Write in English. Process (see CONTRIBUTING.md § Changing the interface contract):
+        1. Discuss the change in this issue with both teams.
+        2. Open a `docs(contract): ...` PR that updates `CONTRACT.md` (Version and Changelog) and adds an entry at the top of `DECISIONS.md`.
+        3. The PR is approved by at least one person from each team.
+        4. The mocks are updated.
+  - type: checkboxes
+    id: sections
+    attributes:
+      label: Contract sections concerned
+      options:
+        - label: User profiles
+        - label: Events sent by the site
+        - label: Recommendation API
+        - label: Villager data
+        - label: Real-time messages
+        - label: Mocks
+  - type: textarea
+    id: context
+    attributes:
+      label: Context
+      description: Why is this change needed?
+    validations:
+      required: true
+  - type: textarea
+    id: proposed-change
+    attributes:
+      label: Proposed change
+      value: |
+        Before:
+        ```json
+        {}
+        ```
+
+        After:
+        ```json
+        {}
+        ```
+    validations:
+      required: true
+  - type: dropdown
+    id: version-level
+    attributes:
+      label: Version level
+      options:
+        - MAJOR
+        - MINOR
+        - PATCH
+    validations:
+      required: true
+  - type: textarea
+    id: positions
+    attributes:
+      label: Positions of each team
+      value: |
+        AI team: 
+        Web team: 
+  - type: checkboxes
+    id: mocks
+    attributes:
+      label: Mocks to update
+      options:
+        - label: "`mocks/reco-mock/` (Web)"
+        - label: "`mocks/site-mock/` (AI)"

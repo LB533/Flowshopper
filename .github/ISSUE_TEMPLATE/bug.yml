@@ -1,0 +1,62 @@
+name: Bug
+description: Report a bug.
+title: "fix(<scope>): "
+body:
+  - type: markdown
+    attributes:
+      value: Write in English. Use fictitious accounts only, and never paste a secret.
+  - type: dropdown
+    id: team
+    attributes:
+      label: Team
+      options:
+        - AI
+        - Web
+        - Both
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: Use fictitious accounts only.
+      value: |
+        1. 
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual behavior
+      description: Logs or error messages. Never paste a secret.
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version or branch
+      placeholder: e.g. dev, main, or a commit
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Environment
+      placeholder: e.g. Firefox on Android, Chrome on Windows
+  - type: dropdown
+    id: severity
+    attributes:
+      label: Severity
+      description: Critical = the allergen filter, consent, payment or data erasure is broken.
+      options:
+        - Critical
+        - High
+        - Low
+    validations:
+      required: true

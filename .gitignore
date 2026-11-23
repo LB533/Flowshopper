@@ -1,0 +1,25 @@
+# Dependencies
+node_modules/
+
+# Environment and secrets (commit .env.example only)
+.env
+.env.*
+!.env.example
+
+# Build outputs and temporary files
+dist/
+build/
+coverage/
+*.log
+.DS_Store
+
+# Model weights (rebuilt by the training script)
+*.pt
+*.pth
+*.ckpt
+*.onnx
+*.joblib
+*.pkl
+
+# Local assistant workspace
+.CLAUDE/
