@@ -16,14 +16,14 @@ To change a rule, open an issue, agree on it with both teams, and record the out
 
 | Folder | Content | Owner team |
 |---|---|---|
-| `web/site/` | Store | Web |
-| `web/backoffice/` | Nook's back-office | Web |
-| `web/server/` | Site API, payment webhooks, WebSockets, event collection | Web |
+| `frontend/` | Store | Web |
+| `backoffice/` | Nook's back-office | Web |
+| `backend/` | Site API, payment webhooks, WebSockets, event collection | Web |
 | `simulator/` | Traffic simulator | Web |
 | `mocks/reco-mock/` | Mock of the recommendation API, used by the Web team | Web |
 | `docs/` | Project documentation | Web |
-| `reco/` | Recommendation system | AI |
-| `reco/eval/` | Recommendation evaluation | AI |
+| `AI/` | Recommendation system | AI |
+| `AI/eval/` | Recommendation evaluation | AI |
 | `mocks/site-mock/` | Mock of the site (events, profiles), used by the AI team | AI |
 | `data/` | Provided CSV files | Both |
 | `CONTRACT.md` | Interface contract between the site and the recommendation system | Both |

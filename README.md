@@ -19,13 +19,13 @@ phone, in portrait and landscape.
 
 | Part | Folder | Team |
 |---|---|---|
-| Store | `web/site/` | Web |
-| Back-office | `web/backoffice/` | Web |
-| Site server (API, payment webhooks, WebSockets, event collection) | `web/server/` | Web |
+| Store | `frontend/` | Web |
+| Back-office | `backoffice/` | Web |
+| Site server (API, payment webhooks, WebSockets, event collection) | `backend/` | Web |
 | Traffic simulator | `simulator/` | Web |
 | Recommendation API mock | `mocks/reco-mock/` | Web |
-| Recommendation system | `reco/` | AI |
-| Recommendation evaluation | `reco/eval/` | AI |
+| Recommendation system | `AI/` | AI |
+| Recommendation evaluation | `AI/eval/` | AI |
 | Site mock | `mocks/site-mock/` | AI |
 
 The interface between the site and the recommendation system is described in
@@ -39,6 +39,7 @@ Everything runs locally, except payment, which uses a provider in test mode.
 |---|---|---|
 | Git | ≥ 2.40 | Version control |
 | Node.js | ≥ 20 | Commit hook (husky + commitlint), needed by both teams |
+| Docker with Docker Compose | Compose v2 | Runs the store, site server, recommendation API and PostgreSQL |
 
 TODO: list the other tools needed by each part, and the minimum machine (CPU, RAM, disk).
 
@@ -65,18 +66,46 @@ Use test keys only. Never commit `.env`.
 
 | Variable | Role | Example |
 |---|---|---|
-| TODO | TODO | TODO |
+| `POSTGRES_USER` | PostgreSQL user | `flowshopper` |
+| `POSTGRES_PASSWORD` | PostgreSQL password (local only) | `change-me` |
+| `POSTGRES_DB` | PostgreSQL database name | `flowshopper` |
+| `POSTGRES_PORT` | PostgreSQL port on the host | `5432` |
+| `SERVER_PORT` | Site server port on the host | `4000` |
+| `SITE_PORT` | Store port on the host | `3000` |
+| `RECO_PORT` | Recommendation API port on the host | `8000` |
+
+`docker-compose.yml` builds `DATABASE_URL` from the PostgreSQL variables and passes it to the
+site server. Inside Docker, services reach each other by name (`db`, `server`, `reco`).
+
+TODO: the variables of each part (payment test keys, etc.) once they exist.
 
 ## Launch
 
+All the Docker services start with:
+
+```bash
+cp .env.example .env
+docker compose up --build
+```
+
+TODO: the images only build once each part has its code (`frontend/`, `backend/`, `AI/`).
+Each Dockerfile lists what it expects at the top: a `GET /health` route for the server and the
+recommendation API, `output: 'standalone'` in the Next.js config, and Prisma migrations in
+`backend/prisma/`, applied by the `migrate` service before the server starts.
+
+Model weights are not part of the images: put them in `AI/models/`, which is mounted read-only
+into the recommendation API.
+
 | Part | Command | URL or port |
 |---|---|---|
-| Store | TODO | TODO |
+| Store | `docker compose up site` | http://localhost:3000 |
+| Site server | `docker compose up server` | http://localhost:4000 |
+| PostgreSQL | `docker compose up db` | `localhost:5432` |
 | Back-office | TODO | TODO |
 | Traffic simulator | TODO | TODO |
 | Payment webhook forwarding | TODO | TODO |
 | Recommendation API mock | TODO | TODO |
-| Recommendation API | TODO | TODO |
+| Recommendation API | `docker compose up reco` | http://localhost:8000 |
 
 To run the stable version of the other team's work: `git checkout main && git pull`, then the
 commands above. If anything else is needed, it is a README bug.
