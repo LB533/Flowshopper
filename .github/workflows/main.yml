@@ -25,8 +25,11 @@ jobs:
           SCHOOL_HOST: ${{ vars.SCHOOL_HOST }}
         run: |
           mkdir -p ~/.ssh
-          echo "$SSH_PRIVATE_KEY" > ~/.ssh/id_ed25519
+          # Supprime les \r (copier-coller depuis Windows) et garantit un retour à la ligne final
+          printf '%s\n' "$SSH_PRIVATE_KEY" | tr -d '\r' > ~/.ssh/id_ed25519
           chmod 600 ~/.ssh/id_ed25519
+          # Vérifie que la clé est lisible (affiche l'empreinte, jamais la clé)
+          ssh-keygen -l -f ~/.ssh/id_ed25519
           ssh-keyscan -H "${SCHOOL_HOST:-github.com}" >> ~/.ssh/known_hosts
 
       - name: Pousser vers le repo de l'école
