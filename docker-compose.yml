@@ -1,0 +1,87 @@
+# Flowshopper local stack: store, site server, recommendation API and PostgreSQL.
+# Usage: cp .env.example .env && docker compose up --build
+# See README.md § Launch.
+
+name: flowshopper
+
+services:
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:?set POSTGRES_USER in .env}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: ${POSTGRES_DB:?set POSTGRES_DB in .env}
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  # Applies Prisma migrations once, then exits.
+  migrate:
+    build:
+      context: ./backend
+      target: build
+    command: ["npx", "prisma", "migrate", "deploy"]
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: "no"
+
+  server:
+    build:
+      context: ./backend
+      target: runner
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}
+      RECO_API_URL: http://reco:8000
+      PORT: 4000
+    ports:
+      - "${SERVER_PORT:-4000}:4000"
+    depends_on:
+      db:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+      # The site must work without recommendations: the server does not wait for reco.
+      reco:
+        condition: service_started
+        required: false
+
+  site:
+    build:
+      context: ./frontend
+      args:
+        # Read by the browser, so it uses the host port, not the Docker network name.
+        NEXT_PUBLIC_API_URL: http://localhost:${SERVER_PORT:-4000}
+    restart: unless-stopped
+    environment:
+      # Used by server-side rendering, inside the Docker network.
+      API_URL: http://server:4000
+    ports:
+      - "${SITE_PORT:-3000}:3000"
+    depends_on:
+      server:
+        condition: service_healthy
+
+  reco:
+    build:
+      context: ./AI
+    restart: unless-stopped
+    environment:
+      MODELS_DIR: /app/models
+    volumes:
+      - ./AI/models:/app/models:ro
+    ports:
+      - "${RECO_PORT:-8000}:8000"
+
+volumes:
+  db-data:
