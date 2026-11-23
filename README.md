@@ -125,8 +125,16 @@ commands above. If anything else is needed, it is a README bug.
 
 ## Tests
 
-TODO: commands for unit tests, end-to-end tests (including the phone screen), coverage (≥ 60 %),
-accessibility checks, and the AI cases (allergens, cold start).
+Site server (unit tests, no database needed):
+
+```bash
+cd backend
+npm test            # Vitest + Supertest
+npm run coverage    # fails under 60 %
+```
+
+TODO: store tests, end-to-end tests (including the phone screen), accessibility checks, and the
+AI cases (allergens, cold start).
 
 ## Documentation
 
