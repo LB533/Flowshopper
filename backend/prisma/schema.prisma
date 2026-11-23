@@ -1,0 +1,10 @@
+// Database schema of the site server. The connection URL is set in prisma.config.ts.
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
