@@ -134,7 +134,7 @@ accessibility checks, and the AI cases (allergens, cold start).
 |---|---|---|
 | [`CONTRIBUTING.md`](CONTRIBUTING.md) | Branches, commits, Pull Requests, review, merge rules | Both |
 | `CONTRACT.md` | Interface contract between the site and the recommendation system. TODO: to be written | Both |
-| `DECISIONS.md` | Decisions taken by both teams. TODO: to be written | Both |
+| [`DECISIONS.md`](DECISIONS.md) | Decisions taken by both teams | Both |
 | `docs/ARCHITECTURE.md` | Architecture. TODO: to be written | Web |
 | `docs/ACCESSIBILITY.md` | Accessibility. TODO: to be written | Web |
 | `docs/PRIVACY.md` | Personal data and consents. TODO: to be written | Web |
