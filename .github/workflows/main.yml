@@ -1,0 +1,40 @@
+name: Mirror vers le repo de l'école
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch: # permet aussi de lancer le miroir à la main depuis l'onglet Actions
+
+concurrency:
+  group: mirror
+  cancel-in-progress: false
+
+jobs:
+  mirror:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Récupérer tout l'historique
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Configurer la clé SSH
+        env:
+          SSH_PRIVATE_KEY: ${{ secrets.SCHOOL_SSH_KEY }}
+          SCHOOL_HOST: ${{ vars.SCHOOL_HOST }}
+        run: |
+          mkdir -p ~/.ssh
+          echo "$SSH_PRIVATE_KEY" > ~/.ssh/id_ed25519
+          chmod 600 ~/.ssh/id_ed25519
+          ssh-keyscan -H "${SCHOOL_HOST:-github.com}" >> ~/.ssh/known_hosts
+
+      - name: Pousser vers le repo de l'école
+        env:
+          SCHOOL_REPO: ${{ vars.SCHOOL_REPO_URL }}
+        run: |
+          git remote add school "$SCHOOL_REPO"
+          # Pousse main (écrase l'historique côté école pour rester identique au miroir)
+          git push --force school HEAD:main
+          # Pousse aussi les tags
+          git push --force school --tags
