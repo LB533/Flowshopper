@@ -198,8 +198,9 @@ BREAKING CHANGE: the response items are now objects with "productId" and
 
 ## 7. Code review
 
-- At least **1 approval**, from someone other than the author, preferably from the team that owns
-  the files.
+- **Every** PR needs at least **1 approval from a reviewer who is not its author**, preferably from
+  the team that owns the files. There is no exception: not for small changes, not for repository
+  setup, not for admins. Never merge a PR that only its author has looked at.
 - A contract PR or a `dev` → `main` PR needs at least one approval from **each** team.
 - All conversations must be resolved before merging.
 - Target: a first review within 24 hours on working days.
@@ -213,7 +214,7 @@ The reviewer checks that:
 - the site still works without the recommendation service;
 - the documentation is true.
 
-The **author** merges the PR once it is approved.
+The **author** merges the PR once it is approved by someone else.
 
 ---
 
@@ -225,7 +226,8 @@ The **author** merges the PR once it is approved.
 | `dev` → `main` | Merge commit | Marks each delivery of `dev` into `main` |
 
 - Squash merging is disabled.
-- Branches are deleted after merge.
+- Branches are **kept** after merge: never delete a merged `feature/*` or `fix/*` branch, on
+  GitHub or with `git push --delete`. Your local copy can be removed with `git branch -d`.
 - If `dev` breaks after a merge, revert the faulty commit immediately (`git revert`), then fix it
   in a new `fix/*` branch.
 
@@ -323,11 +325,12 @@ These settings are applied **by hand** by a repository admin.
 
 - Default branch: `dev`.
 - Pull Requests: allow merge commits and rebase merging; disable squash merging.
-- Automatically delete head branches after merge.
+- Leave "Automatically delete head branches" **disabled**: merged branches are kept.
 
 **Rules** (ruleset or branch protection on `main` and `dev`)
 
-- Require a Pull Request before merging, with 1 approval.
+- Require a Pull Request before merging, with 1 approval. The author's own approval does not
+  count, and nobody is allowed to bypass this rule (admins included).
 - Dismiss stale approvals when new commits are pushed.
 - Require conversation resolution before merging.
 - Block force pushes and deletion.
