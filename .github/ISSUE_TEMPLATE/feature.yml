@@ -1,0 +1,53 @@
+name: Feature
+description: Propose a new feature.
+title: "feat(<scope>): "
+body:
+  - type: markdown
+    attributes:
+      value: Write in English, and add an assignee.
+  - type: dropdown
+    id: team
+    attributes:
+      label: Team
+      options:
+        - AI
+        - Web
+        - Both
+    validations:
+      required: true
+  - type: textarea
+    id: need
+    attributes:
+      label: Need
+      description: Which customer needs this, and which part of the brief does it cover?
+    validations:
+      required: true
+  - type: textarea
+    id: expected-result
+    attributes:
+      label: Expected result
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance-criteria
+    attributes:
+      label: Acceptance criteria
+      value: |
+        - [ ] 
+    validations:
+      required: true
+  - type: checkboxes
+    id: impacts
+    attributes:
+      label: Impacts
+      options:
+        - label: Interface contract
+        - label: Accessibility
+        - label: Personal data or consents
+        - label: Allergens or declared preferences
+        - label: Payment
+        - label: Performance
+  - type: input
+    id: target-meeting
+    attributes:
+      label: Target follow-up meeting

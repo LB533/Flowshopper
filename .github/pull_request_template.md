@@ -1,0 +1,66 @@
+<!--
+Title: use the Conventional Commits format, e.g. feat(cart): add quantity selector
+Open the PR as a Draft until it is ready for review.
+-->
+
+## What and why
+
+Closes #
+
+## Type of PR
+
+- [ ] Feature / fix → `dev`
+- [ ] `dev` → `main`
+- [ ] Contract change
+
+## How to test
+
+<!-- Steps to check the change. Use fictitious accounts only. -->
+
+## Screenshots
+
+<!-- Write "N/A" if nothing is visible. -->
+
+| Desktop | Phone |
+|---|---|
+|  |  |
+
+## Checklist
+
+<!-- If an item does not apply, tick it and mark it "N/A". -->
+
+### Code and tests
+
+- [ ] The branch is rebased on `dev` and its history is clean
+- [ ] Commits follow Conventional Commits
+- [ ] Tests are added and pass
+- [ ] Coverage is ≥ 60 %
+- [ ] About 400 changed lines at most (otherwise, explain why)
+
+### Subject rules
+
+- [ ] Only declared data is used, with no health inference
+- [ ] The allergen filter is respected (an unknown or empty allergen field is never safe)
+- [ ] No event is collected without consent
+- [ ] The site works without the recommendation service
+- [ ] Nothing is added to the cart without an action from the customer
+
+### Accessibility
+
+- [ ] Works with the keyboard only, with a visible focus
+- [ ] Labels for screen readers
+- [ ] Checked on desktop and phone, in portrait and landscape
+
+### Configuration and data
+
+- [ ] No secret, no real data, no model weights
+- [ ] No hard-coded configuration
+- [ ] `.env.example` is up to date
+
+### Documentation and contract
+
+- [ ] The documentation is true
+- [ ] Contract PR: `CONTRACT.md` Version and Changelog updated
+- [ ] Contract PR: entry added to `DECISIONS.md`
+- [ ] Contract PR: mocks updated or planned
+- [ ] Contract PR or `dev` → `main`: approved by at least one person from **each** team
