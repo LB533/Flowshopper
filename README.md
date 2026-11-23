@@ -81,25 +81,38 @@ TODO: the variables of each part (payment test keys, etc.) once they exist.
 
 ## Launch
 
-All the Docker services start with:
+Start the store, the site server and PostgreSQL with Docker:
 
 ```bash
 cp .env.example .env
-docker compose up --build
+docker compose build site server migrate
+docker compose up --scale reco=0 site
 ```
 
-TODO: the images only build once each part has its code (`frontend/`, `backend/`, `AI/`).
-Each Dockerfile lists what it expects at the top: a `GET /health` route for the server and the
-recommendation API, `output: 'standalone'` in the Next.js config, and Prisma migrations in
-`backend/prisma/`, applied by the `migrate` service before the server starts.
+`migrate` applies the Prisma migrations of `backend/prisma/` before the site server starts. The
+store home page shows whether it can reach the site server and the database. Stop everything with
+`docker compose down`. If port 5432 is already used on your machine, change `POSTGRES_PORT` in
+`.env`.
 
+TODO: `AI/` has no code yet, so the `reco` image does not build. Once it has a `requirements.txt`,
+`app/main.py` and a `GET /health` route, the whole stack starts with `docker compose up --build`.
 Model weights are not part of the images: put them in `AI/models/`, which is mounted read-only
 into the recommendation API.
+
+Without Docker, for development with hot reload (PostgreSQL still runs in Docker):
+
+```bash
+docker compose up -d db
+cd backend && npm install && npx prisma generate
+DATABASE_URL=postgresql://flowshopper:change-me@localhost:5432/flowshopper npm run dev
+# In another terminal, from the repository root:
+cd frontend && npm install && npm run dev
+```
 
 | Part | Command | URL or port |
 |---|---|---|
 | Store | `docker compose up site` | http://localhost:3000 |
-| Site server | `docker compose up server` | http://localhost:4000 |
+| Site server | `docker compose up server` | http://localhost:4000/health |
 | PostgreSQL | `docker compose up db` | `localhost:5432` |
 | Back-office | TODO | TODO |
 | Traffic simulator | TODO | TODO |
