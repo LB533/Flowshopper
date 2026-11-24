@@ -55,7 +55,7 @@ Closes #
 
 - [ ] No secret, no real data, no model weights
 - [ ] No hard-coded configuration
-- [ ] `.env.example` is up to date
+- [ ] `backend/.env.example` is up to date
 
 ### Documentation and contract
 

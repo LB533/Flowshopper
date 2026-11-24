@@ -51,31 +51,57 @@ cd Miror_flowshoper
 npm install   # installs the commit hook
 ```
 
-TODO: installation steps for each part (store, back-office, server, simulator, recommendation
-system, mocks).
+The provided CSV files are **not in Git**. Put them in a `Data/` folder at the root of the
+repository (ask the project team for them):
+
+```
+Data/flowshopper_catalog.csv    # products
+Data/flowshopper_orders.csv     # purchase history
+Data/flowshopper_users.csv      # preferences declared by the villagers
+```
+
+The seed stops with an explicit error if one of them, or one of their columns, is missing.
+
+TODO: installation steps for the other parts (back-office, simulator, recommendation system,
+mocks).
 
 TODO: how to get or rebuild the models. Model weights are never committed.
 
 ## Configuration
 
+All the configuration of the site server and its database is in **`backend/.env`**:
+
 ```bash
-cp .env.example .env
+cp backend/.env.example backend/.env
+# then set PSEUDONYM_SECRET:
+node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
 ```
 
-Use test keys only. Never commit `.env`.
+Use test keys only. Never commit `backend/.env`. `docker-compose.yml` gives it only to the `db`,
+`migrate` and `server` services: the store and the recommendation API never receive it.
 
 | Variable | Role | Example |
 |---|---|---|
 | `POSTGRES_USER` | PostgreSQL user | `flowshopper` |
 | `POSTGRES_PASSWORD` | PostgreSQL password (local only) | `change-me` |
 | `POSTGRES_DB` | PostgreSQL database name | `flowshopper` |
-| `POSTGRES_PORT` | PostgreSQL port on the host | `5432` |
-| `SERVER_PORT` | Site server port on the host | `4000` |
-| `SITE_PORT` | Store port on the host | `3000` |
-| `RECO_PORT` | Recommendation API port on the host | `8000` |
+| `DATABASE_URL` | Database URL seen from your machine (`npm run db:*`, `npm run dev`). Inside Docker, compose replaces only its host and port (`DATABASE_HOST=db`) | `postgresql://flowshopper:change-me@localhost:5432/flowshopper` |
+| `TEST_DATABASE_URL` | Test database of the integration tests (`db-test` service) | `postgresql://flowshopper_test:flowshopper_test@localhost:5434/flowshopper_test` |
+| `PSEUDONYM_SECRET` | Secret key of the villager pseudonyms (HMAC-SHA256), at least 16 characters. Changing it changes every pseudonym | a 64-character random hex string |
+| `SEED_DATA_DIR` | Folder of the provided CSV files, relative to `backend/` (`/data` inside Docker) | `../Data` |
+| `SEED_INITIAL_STOCK` | Stock of a product when the catalog gives none | `50` |
+| `RECO_API_URL` | Optional: recommendation API. The site works without it | `http://localhost:8000` |
 
-`docker-compose.yml` builds `DATABASE_URL` from the PostgreSQL variables and passes it to the
-site server. Inside Docker, services reach each other by name (`db`, `server`, `reco`).
+Published ports have defaults in `docker-compose.yml` and can be changed from the shell, for
+example `POSTGRES_PORT=5433 docker compose up`:
+
+| Variable | Role | Default |
+|---|---|---|
+| `POSTGRES_PORT` | PostgreSQL port on your machine (must match `DATABASE_URL`) | `5432` |
+| `TEST_POSTGRES_PORT` | Test database port on your machine | `5434` |
+| `SERVER_PORT` | Site server port on your machine | `4000` |
+| `SITE_PORT` | Store port on your machine | `3000` |
+| `RECO_PORT` | Recommendation API port on your machine | `8000` |
 
 TODO: the variables of each part (payment test keys, etc.) once they exist.
 
@@ -84,15 +110,16 @@ TODO: the variables of each part (payment test keys, etc.) once they exist.
 Start the store, the site server and PostgreSQL with Docker:
 
 ```bash
-cp .env.example .env
 docker compose build site server migrate
 docker compose up --scale reco=0 site
 ```
 
-`migrate` applies the Prisma migrations of `backend/prisma/` before the site server starts. The
-store home page shows whether it can reach the site server and the database. Stop everything with
-`docker compose down`. If port 5432 is already used on your machine, change `POSTGRES_PORT` in
-`.env`.
+Before the site server starts, the `migrate` service applies the Prisma migrations of
+`backend/prisma/migrations/`, then runs the seed from `Data/` (about 40 s the first time, a few
+seconds afterwards: the seed is idempotent and never overwrites live stock, preferences or
+orders). On an empty database this gives a ready store. The home page shows whether it can reach
+the site server and the database. Stop everything with `docker compose down`; add `-v` to also
+delete the database.
 
 TODO: `AI/` has no code yet, so the `reco` image does not build. Once it has a `requirements.txt`,
 `app/main.py` and a `GET /health` route, the whole stack starts with `docker compose up --build`.
@@ -103,11 +130,22 @@ Without Docker, for development with hot reload (PostgreSQL still runs in Docker
 
 ```bash
 docker compose up -d db
-cd backend && npm install && npx prisma generate
-DATABASE_URL=postgresql://flowshopper:change-me@localhost:5432/flowshopper npm run dev
+cd backend && npm install
+npm run db:generate && npm run db:deploy && npm run db:seed
+npm run dev                     # reads backend/.env
 # In another terminal, from the repository root:
 cd frontend && npm install && npm run dev
 ```
+
+Database commands, from `backend/`:
+
+| Command | Purpose |
+|---|---|
+| `npm run db:generate` | Generate the Prisma client into `src/generated/prisma` (not committed) |
+| `npm run db:migrate` | Development: create and apply a migration after changing `prisma/schema.prisma` |
+| `npm run db:deploy` | Apply the committed migrations (`prisma migrate deploy`) |
+| `npm run db:seed` | Fill the database from the CSV files (idempotent) |
+| `npm run db:reset` | Development only: drop the database, re-apply the migrations, then seed |
 
 | Part | Command | URL or port |
 |---|---|---|
@@ -125,13 +163,17 @@ commands above. If anything else is needed, it is a README bug.
 
 ## Tests
 
-Site server (unit tests, no database needed):
+Site server, from `backend/`:
 
 ```bash
-cd backend
-npm test            # Vitest + Supertest
-npm run coverage    # fails under 60 %
+npm test                     # unit tests, no database needed
+docker compose --profile test up -d db-test   # test database, in memory
+npm run test:integration     # seed, schema rules (erasure, webhooks, consents) on PostgreSQL
+npm run coverage             # all tests; fails under 60 %
 ```
+
+The integration tests empty every table: they refuse to run on a database whose name does not
+contain "test".
 
 TODO: store tests, end-to-end tests (including the phone screen), accessibility checks, and the
 AI cases (allergens, cold start).
@@ -143,7 +185,7 @@ AI cases (allergens, cold start).
 | [`CONTRIBUTING.md`](CONTRIBUTING.md) | Branches, commits, Pull Requests, review, merge rules | Both |
 | `CONTRACT.md` | Interface contract between the site and the recommendation system. TODO: to be written | Both |
 | [`DECISIONS.md`](DECISIONS.md) | Decisions taken by both teams | Both |
-| `docs/ARCHITECTURE.md` | Architecture. TODO: to be written | Web |
+| [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) | Data model and technical choices. TODO: rest of the document | Web |
 | `docs/ACCESSIBILITY.md` | Accessibility. TODO: to be written | Web |
 | `docs/PRIVACY.md` | Personal data and consents. TODO: to be written | Web |
 | `docs/PAYMENT.md` | Payment. TODO: to be written | Web |
