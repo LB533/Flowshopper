@@ -34,4 +34,30 @@ describe('env', () => {
 
     await expect(loadEnv()).rejects.toThrow(/Invalid environment variables/);
   });
+
+  it('fails when PSEUDONYM_SECRET is missing or too short', async () => {
+    vi.stubEnv('PSEUDONYM_SECRET', 'short');
+
+    await expect(loadEnv()).rejects.toThrow(/PSEUDONYM_SECRET/);
+  });
+
+  it('points DATABASE_URL to the Docker host when DATABASE_HOST is set', async () => {
+    vi.stubEnv('DATABASE_URL', 'postgresql://u:p@localhost:5433/db');
+    vi.stubEnv('DATABASE_HOST', 'db');
+    vi.stubEnv('DATABASE_PORT', '5432');
+
+    const env = await loadEnv();
+
+    expect(env.DATABASE_URL).toBe('postgresql://u:p@db:5432/db');
+  });
+
+  it('applies the seed defaults', async () => {
+    vi.stubEnv('SEED_DATA_DIR', undefined);
+    vi.stubEnv('SEED_INITIAL_STOCK', undefined);
+
+    const env = await loadEnv();
+
+    expect(env.SEED_DATA_DIR).toBe('../Data');
+    expect(env.SEED_INITIAL_STOCK).toBe(50);
+  });
 });
