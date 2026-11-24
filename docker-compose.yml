@@ -1,6 +1,7 @@
 # Flowshopper local stack: store, site server, recommendation API and PostgreSQL.
-# Usage: cp .env.example .env && docker compose up --build
-# See README.md § Launch.
+# Usage: cp backend/.env.example backend/.env, then see README.md § Launch.
+# Configuration lives in backend/.env, given only to the db, migrate and server services.
+# Published ports can be changed from the shell, e.g. POSTGRES_PORT=5433 docker compose up.
 
 name: flowshopper
 
@@ -8,10 +9,8 @@ services:
   db:
     image: postgres:17-alpine
     restart: unless-stopped
-    environment:
-      POSTGRES_USER: ${POSTGRES_USER:?set POSTGRES_USER in .env}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
-      POSTGRES_DB: ${POSTGRES_DB:?set POSTGRES_DB in .env}
+    # POSTGRES_USER, POSTGRES_PASSWORD, POSTGRES_DB
+    env_file: ./backend/.env
     ports:
       - "${POSTGRES_PORT:-5432}:5432"
     volumes:
@@ -22,26 +21,54 @@ services:
       timeout: 3s
       retries: 10
 
-  # Applies Prisma migrations once, then exits.
+  # Applies Prisma migrations, then the seed (idempotent), then exits. The server waits for it.
   migrate:
     build:
       context: ./backend
       target: build
-    command: ["npx", "prisma", "migrate", "deploy"]
+    command: ["sh", "-c", "npx prisma migrate deploy && npx prisma db seed"]
+    env_file: ./backend/.env
     environment:
-      DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}
+      # DATABASE_URL comes from backend/.env; inside Docker it points to the db service.
+      DATABASE_HOST: db
+      DATABASE_PORT: "5432"
+      SEED_DATA_DIR: /data
+    volumes:
+      # The provided CSV files are not in Git (see README.md § Installation).
+      - ./Data:/data:ro
     depends_on:
       db:
         condition: service_healthy
     restart: "no"
+
+  # Test database for the integration tests only: `docker compose --profile test up -d db-test`.
+  # Data lives in memory and is lost when the container stops.
+  db-test:
+    image: postgres:17-alpine
+    profiles: ["test"]
+    environment:
+      POSTGRES_USER: flowshopper_test
+      POSTGRES_PASSWORD: flowshopper_test
+      POSTGRES_DB: flowshopper_test
+    ports:
+      - "${TEST_POSTGRES_PORT:-5434}:5432"
+    tmpfs:
+      - /var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U flowshopper_test -d flowshopper_test"]
+      interval: 2s
+      timeout: 3s
+      retries: 15
 
   server:
     build:
       context: ./backend
       target: runner
     restart: unless-stopped
+    env_file: ./backend/.env
     environment:
-      DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}
+      DATABASE_HOST: db
+      DATABASE_PORT: "5432"
       RECO_API_URL: http://reco:8000
       PORT: 4000
     ports:
