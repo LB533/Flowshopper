@@ -15,8 +15,8 @@ without any review. CONTRIBUTING.md also asked to delete branches after merge.
 **Positions.**
 
 - Proposed by the repository admin.
-- AI team: TODO: confirm in the review of this PR.
-- Web team: TODO: confirm in the review of this PR.
+- AI team: agrees.
+- Web team: agrees.
 
 **Decision.**
 
