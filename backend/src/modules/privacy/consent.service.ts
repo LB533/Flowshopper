@@ -1,19 +1,25 @@
-import type { ConsentPurpose, PrismaClient } from '../../generated/prisma/client.js';
+import type { ConsentPurpose } from '../../generated/prisma/client.js';
+import { prisma } from '../../lib/db.js';
 
 export type CurrentConsents = Record<ConsentPurpose, boolean>;
+
+export type ConsentChoice = {
+  villagerId: string;
+  purpose: ConsentPurpose;
+  granted: boolean;
+  textVersion: string;
+};
 
 /**
  * Current choice per purpose: the latest row wins (the table is append-only). A purpose the
  * villager never answered counts as not granted.
  */
-export async function getCurrentConsents(
-  prisma: PrismaClient,
-  villagerId: string,
-): Promise<CurrentConsents> {
+export async function getCurrentConsents(villagerId: string): Promise<CurrentConsents> {
   const latest = await prisma.consent.findMany({
     where: { villagerId },
     orderBy: [{ purpose: 'asc' }, { createdAt: 'desc' }],
     distinct: ['purpose'],
+    select: { purpose: true, granted: true },
   });
   const current: CurrentConsents = { PERSONALIZATION: false, ANALYTICS: false };
   for (const consent of latest) current[consent.purpose] = consent.granted;
@@ -21,12 +27,6 @@ export async function getCurrentConsents(
 }
 
 /** Records a choice. Consents are never updated or deleted, only appended. */
-export function recordConsent(
-  prisma: PrismaClient,
-  villagerId: string,
-  purpose: ConsentPurpose,
-  granted: boolean,
-  textVersion: string,
-) {
-  return prisma.consent.create({ data: { villagerId, purpose, granted, textVersion } });
+export async function recordConsent(choice: ConsentChoice): Promise<void> {
+  await prisma.consent.create({ data: choice, select: { id: true } });
 }

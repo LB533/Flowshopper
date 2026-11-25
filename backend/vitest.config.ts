@@ -11,6 +11,7 @@ if (testDatabaseUrl) process.env.TEST_DATABASE_URL = testDatabaseUrl;
 
 const baseEnv = {
   NODE_ENV: 'test',
+  LOG_LEVEL: 'silent',
   PSEUDONYM_SECRET: 'test-secret-for-pseudonyms-only',
 };
 
@@ -24,7 +25,7 @@ export default defineConfig({
           exclude: ['src/**/*.int.test.ts'],
           env: {
             ...baseEnv,
-            // Unit tests mock the database; this URL is never connected to.
+            // Unit tests never use the database; this URL is never connected to.
             DATABASE_URL: 'postgresql://test:test@localhost:5432/test',
           },
         },
