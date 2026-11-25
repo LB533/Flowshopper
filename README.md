@@ -29,7 +29,7 @@ phone, in portrait and landscape.
 | Site mock | `mocks/site-mock/` | AI |
 
 The interface between the site and the recommendation system is described in
-[`CONTRACT.md`](CONTRACT.md) (TODO: to be written).
+[`CONTRACT.md`](CONTRACT.md).
 
 Everything runs locally, except payment, which uses a provider in test mode.
 
@@ -201,7 +201,7 @@ AI cases (allergens, cold start).
 | Document | Content | Team |
 |---|---|---|
 | [`CONTRIBUTING.md`](CONTRIBUTING.md) | Branches, commits, Pull Requests, review, merge rules | Both |
-| `CONTRACT.md` | Interface contract between the site and the recommendation system. TODO: to be written | Both |
+| `CONTRACT.md` | Interface contract between the site and the recommendation system | Both |
 | [`DECISIONS.md`](DECISIONS.md) | Decisions taken by both teams | Both |
 | [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) | Data model and technical choices. TODO: rest of the document | Web |
 | `docs/ACCESSIBILITY.md` | Accessibility. TODO: to be written | Web |
