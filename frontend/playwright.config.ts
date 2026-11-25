@@ -1,0 +1,27 @@
+import { defineConfig, devices } from '@playwright/test';
+
+// Not 3000, which the Docker `site` service may already use.
+const PORT = 3100;
+
+// End-to-end tests (e2e/): every journey runs on desktop and on a phone, in portrait and in
+// landscape, with an axe accessibility check. Needs a production build: `npm run build` first.
+export default defineConfig({
+  testDir: './e2e',
+  forbidOnly: !!process.env.CI,
+  retries: process.env.CI ? 1 : 0,
+  reporter: process.env.CI ? 'github' : 'list',
+  use: {
+    baseURL: `http://localhost:${PORT}`,
+    trace: 'retain-on-failure',
+  },
+  projects: [
+    { name: 'desktop', use: { ...devices['Desktop Chrome'] } },
+    { name: 'phone-portrait', use: { ...devices['Pixel 7'] } },
+    { name: 'phone-landscape', use: { ...devices['Pixel 7 landscape'] } },
+  ],
+  webServer: {
+    command: `npm run start -- --port ${PORT}`,
+    url: `http://localhost:${PORT}`,
+    reuseExistingServer: !process.env.CI,
+  },
+});

@@ -34,6 +34,14 @@ export default tseslint.config(
       // One way to write things (CODING.md § Naming and § TypeScript).
       '@typescript-eslint/consistent-type-definitions': ['error', 'type'],
       'no-restricted-exports': ['error', { restrictDefaultExports: { direct: true } }],
+      // async/await only (CODING.md § Async code).
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector: "CallExpression[callee.property.name='then']",
+          message: 'Use async/await instead of .then().',
+        },
+      ],
       // Logs go through lib/logger.ts (CODING.md § Logs).
       'no-console': 'error',
       // SQL built from strings can be injected (CODING.md § Database).
