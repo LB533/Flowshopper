@@ -195,7 +195,7 @@ count += 1;
 
 ## 10. Async code
 
-- `async` / `await` only, never `.then()`.
+- `async` / `await` only, never `.then()` (refused by ESLint).
 - Every promise is awaited (checked by ESLint).
 - Express 5 sends the errors of async routes to the error middleware: no `try/catch` in routes
   just to send an error.
