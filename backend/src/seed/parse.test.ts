@@ -48,7 +48,11 @@ describe('parseAllergens', () => {
   });
 
   it('treats an unreadable field as UNKNOWN', () => {
-    expect(parseAllergens('gluten|??')).toEqual({ status: 'UNKNOWN', allergens: [], reason: 'unreadable' });
+    expect(parseAllergens('gluten|??')).toEqual({
+      status: 'UNKNOWN',
+      allergens: [],
+      reason: 'unreadable',
+    });
   });
 
   it('normalizes a known list', () => {
@@ -113,15 +117,29 @@ describe('parseCatalogRow', () => {
 
   it('sets aside rows with missing required values', () => {
     expect(parseCatalogRow(row({ id: '' }))).toMatchObject({ ok: false, reason: 'missing id' });
-    expect(parseCatalogRow(row({ name: ' ' }))).toMatchObject({ ok: false, reason: 'missing name' });
-    expect(parseCatalogRow(row({ category: '' }))).toMatchObject({ ok: false, reason: 'missing category' });
+    expect(parseCatalogRow(row({ name: ' ' }))).toMatchObject({
+      ok: false,
+      reason: 'missing name',
+    });
+    expect(parseCatalogRow(row({ category: '' }))).toMatchObject({
+      ok: false,
+      reason: 'missing category',
+    });
     expect(parseCatalogRow(row({ price_bells: 'free' }))).toMatchObject({ ok: false });
     expect(parseCatalogRow(row({ size: '0' }))).toMatchObject({ ok: false });
   });
 
   it('keeps empty optional values empty', () => {
     const parsed = parseCatalogRow(
-      row({ description: '', brand: '', nutriscore: '', stock: '', allergens: '', energy_kcal: '', fat_g: '' }),
+      row({
+        description: '',
+        brand: '',
+        nutriscore: '',
+        stock: '',
+        allergens: '',
+        energy_kcal: '',
+        fat_g: '',
+      }),
     );
 
     expect(parsed.ok && parsed.product).toMatchObject({
@@ -161,7 +179,9 @@ describe('helpers', () => {
   });
 
   it('rejects a CSV that misses a required column', () => {
-    expect(() => assertColumns('x.csv', ['id', 'name'], ['id', 'price'])).toThrow(/missing column\(s\) price/);
+    expect(() => assertColumns('x.csv', ['id', 'name'], ['id', 'price'])).toThrow(
+      /missing column\(s\) price/,
+    );
     expect(() => assertColumns('x.csv', ['id', 'price'], ['id', 'price'])).not.toThrow();
   });
 });

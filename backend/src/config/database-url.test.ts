@@ -25,7 +25,9 @@ describe('buildDatabaseUrl', () => {
   it('uses DATABASE_URL as it is, without applying the host or port', () => {
     const override = 'postgresql://t:t@localhost:5434/flowshopper_test';
 
-    expect(buildDatabaseUrl({ ...parts, DATABASE_URL: override, DATABASE_PORT: '5433' })).toBe(override);
+    expect(buildDatabaseUrl({ ...parts, DATABASE_URL: override, DATABASE_PORT: '5433' })).toBe(
+      override,
+    );
   });
 
   it('returns an empty string when a PostgreSQL variable is missing', () => {

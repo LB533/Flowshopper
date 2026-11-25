@@ -56,7 +56,7 @@ jobs:
         run: printf '%s\n' "$TITLE" | npx --no -- commitlint --verbose
 
   backend:
-    name: Backend (lint, types, build, tests)
+    name: Backend (format, lint, types, build, tests)
     if: github.event.action != 'edited'
     runs-on: ubuntu-latest
     defaults:
@@ -87,6 +87,8 @@ jobs:
 
       - run: npm ci
       - run: npm run db:generate
+      - name: Formatting (Prettier)
+        run: npm run format:check
       - run: npm run lint
       - run: npm run typecheck
       - run: npm run build
