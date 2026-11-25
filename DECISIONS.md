@@ -51,7 +51,7 @@ recommendation service. The team validated a schema ("B — Hybrid", see
 **Positions.**
 
 - Web team: proposed and validated the schema, and the choices below.
-- AI team: TODO: confirm in the review of this PR (the shared identifiers are unchanged).
+- AI team: agrees (the shared identifiers `Product.id` and `Villager.id` are unchanged).
 
 **Decision.**
 
