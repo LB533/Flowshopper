@@ -85,7 +85,8 @@ Use test keys only. Never commit `backend/.env`. `docker-compose.yml` gives it o
 | `POSTGRES_USER` | PostgreSQL user | `flowshopper` |
 | `POSTGRES_PASSWORD` | PostgreSQL password (local only) | `change-me` |
 | `POSTGRES_DB` | PostgreSQL database name | `flowshopper` |
-| `DATABASE_URL` | Database URL seen from your machine (`npm run db:*`, `npm run dev`). Inside Docker, compose replaces only its host and port (`DATABASE_HOST=db`) | `postgresql://flowshopper:change-me@localhost:5432/flowshopper` |
+| `DATABASE_HOST`, `DATABASE_PORT` | Where the database is, seen from your machine (`npm run db:*`, `npm run dev`). The URL is built from `POSTGRES_USER`, `POSTGRES_PASSWORD` and `POSTGRES_DB`, so the password is written only once. Inside Docker, compose sets `db` and `5432` | `localhost`, `5432` |
+| `DATABASE_URL` | Optional: a full URL that replaces the variables above. Not to be set with Docker | — |
 | `TEST_DATABASE_URL` | Test database of the integration tests (`db-test` service) | `postgresql://flowshopper_test:flowshopper_test@localhost:5434/flowshopper_test` |
 | `PSEUDONYM_SECRET` | Secret key of the villager pseudonyms (HMAC-SHA256), at least 16 characters. Changing it changes every pseudonym | a 64-character random hex string |
 | `SEED_DATA_DIR` | Folder of the provided CSV files, relative to `backend/` (`/data` inside Docker) | `../Data` |
@@ -97,7 +98,7 @@ example `POSTGRES_PORT=5433 docker compose up`:
 
 | Variable | Role | Default |
 |---|---|---|
-| `POSTGRES_PORT` | PostgreSQL port on your machine (must match `DATABASE_URL`) | `5432` |
+| `POSTGRES_PORT` | PostgreSQL port on your machine (must match `DATABASE_PORT`) | `5432` |
 | `TEST_POSTGRES_PORT` | Test database port on your machine | `5434` |
 | `SERVER_PORT` | Site server port on your machine | `4000` |
 | `SITE_PORT` | Store port on your machine | `3000` |

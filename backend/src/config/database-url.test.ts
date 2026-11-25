@@ -1,19 +1,34 @@
 import { describe, expect, it } from 'vitest';
-import { resolveDatabaseUrl } from './database-url.js';
+import { buildDatabaseUrl } from './database-url.js';
 
-const URL = 'postgresql://user:p%40ss@localhost:5433/flowshopper';
+const parts = { POSTGRES_USER: 'flowshopper', POSTGRES_PASSWORD: 'change-me', POSTGRES_DB: 'shop' };
 
-describe('resolveDatabaseUrl', () => {
-  it('keeps the URL when no override is given', () => {
-    expect(resolveDatabaseUrl(URL)).toBe(URL);
-    expect(resolveDatabaseUrl('')).toBe('');
+describe('buildDatabaseUrl', () => {
+  it('builds the URL from the PostgreSQL variables, on localhost:5432 by default', () => {
+    expect(buildDatabaseUrl(parts)).toBe('postgresql://flowshopper:change-me@localhost:5432/shop');
   });
 
-  it('replaces the host and the port, and keeps the credentials and database', () => {
-    expect(resolveDatabaseUrl(URL, 'db', '5432')).toBe('postgresql://user:p%40ss@db:5432/flowshopper');
+  it('uses DATABASE_HOST and DATABASE_PORT (Docker, or another published port)', () => {
+    expect(buildDatabaseUrl({ ...parts, DATABASE_HOST: 'db', DATABASE_PORT: '5433' })).toBe(
+      'postgresql://flowshopper:change-me@db:5433/shop',
+    );
   });
 
-  it('can replace the host only', () => {
-    expect(resolveDatabaseUrl(URL, 'db')).toBe('postgresql://user:p%40ss@db:5433/flowshopper');
+  it('encodes a password with special characters, which still parses back', () => {
+    const password = 'p@ss:w/rd?#% é';
+    const url = buildDatabaseUrl({ ...parts, POSTGRES_PASSWORD: password });
+
+    expect(decodeURIComponent(new URL(url).password)).toBe(password);
+    expect(new URL(url).hostname).toBe('localhost');
+  });
+
+  it('uses DATABASE_URL as it is, without applying the host or port', () => {
+    const override = 'postgresql://t:t@localhost:5434/flowshopper_test';
+
+    expect(buildDatabaseUrl({ ...parts, DATABASE_URL: override, DATABASE_PORT: '5433' })).toBe(override);
+  });
+
+  it('returns an empty string when a PostgreSQL variable is missing', () => {
+    expect(buildDatabaseUrl({ POSTGRES_USER: 'u', POSTGRES_DB: 'd' })).toBe('');
   });
 });

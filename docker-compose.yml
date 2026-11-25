@@ -29,7 +29,7 @@ services:
     command: ["sh", "-c", "npx prisma migrate deploy && npx prisma db seed"]
     env_file: ./backend/.env
     environment:
-      # DATABASE_URL comes from backend/.env; inside Docker it points to the db service.
+      # The database URL is built from POSTGRES_* (backend/.env), on the db service.
       DATABASE_HOST: db
       DATABASE_PORT: "5432"
       SEED_DATA_DIR: /data

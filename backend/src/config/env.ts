@@ -1,15 +1,18 @@
 import { z } from 'zod';
-import { resolveDatabaseUrl } from './database-url.js';
+import { buildDatabaseUrl } from './database-url.js';
 
 // Every environment variable read by the server and the seed is declared and validated here.
 // Document new variables in README.md § Configuration and in backend/.env.example.
 const envSchema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
   PORT: z.coerce.number().int().positive().default(4000),
-  DATABASE_URL: z.url(),
-  // Set by docker-compose.yml only: replace the host and port of DATABASE_URL inside Docker.
+  // Database: either the PostgreSQL credentials (+ host and port), or a full DATABASE_URL.
+  POSTGRES_USER: z.string().min(1).optional(),
+  POSTGRES_PASSWORD: z.string().min(1).optional(),
+  POSTGRES_DB: z.string().min(1).optional(),
   DATABASE_HOST: z.string().min(1).optional(),
-  DATABASE_PORT: z.string().regex(/^\d+$/).optional(),
+  DATABASE_PORT: z.string().regex(/^\d+$/, 'DATABASE_PORT must be a number').optional(),
+  DATABASE_URL: z.url().optional(),
   // Optional: the site must work without the recommendation service.
   RECO_API_URL: z.url().optional(),
   // Secret key of the villager pseudonyms (HMAC-SHA256). Changing it changes every pseudonym.
@@ -19,7 +22,7 @@ const envSchema = z.object({
   SEED_INITIAL_STOCK: z.coerce.number().int().nonnegative().default(50),
 });
 
-export type Env = z.infer<typeof envSchema>;
+export type Env = z.infer<typeof envSchema> & { DATABASE_URL: string };
 
 export function parseEnv(source: NodeJS.ProcessEnv): Env {
   const parsed = envSchema.safeParse(source);
@@ -28,11 +31,14 @@ export function parseEnv(source: NodeJS.ProcessEnv): Env {
       `Invalid environment variables. See README.md § Configuration.\n${z.prettifyError(parsed.error)}`,
     );
   }
-  const data = parsed.data;
-  return {
-    ...data,
-    DATABASE_URL: resolveDatabaseUrl(data.DATABASE_URL, data.DATABASE_HOST, data.DATABASE_PORT),
-  };
+  const DATABASE_URL = buildDatabaseUrl(parsed.data);
+  if (!DATABASE_URL) {
+    throw new Error(
+      'Invalid environment variables. See README.md § Configuration.\n' +
+        'Set POSTGRES_USER, POSTGRES_PASSWORD and POSTGRES_DB (or a full DATABASE_URL).',
+    );
+  }
+  return { ...parsed.data, DATABASE_URL };
 }
 
 export const env = parseEnv(process.env);

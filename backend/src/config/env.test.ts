@@ -29,10 +29,11 @@ describe('env', () => {
     expect(env.RECO_API_URL).toBe('http://reco:8000');
   });
 
-  it('fails when DATABASE_URL is missing', async () => {
+  it('fails when neither DATABASE_URL nor the PostgreSQL variables are set', async () => {
     vi.stubEnv('DATABASE_URL', undefined);
+    vi.stubEnv('POSTGRES_USER', undefined);
 
-    await expect(loadEnv()).rejects.toThrow(/Invalid environment variables/);
+    await expect(loadEnv()).rejects.toThrow(/Set POSTGRES_USER, POSTGRES_PASSWORD and POSTGRES_DB/);
   });
 
   it('fails when PSEUDONYM_SECRET is missing or too short', async () => {
@@ -41,14 +42,17 @@ describe('env', () => {
     await expect(loadEnv()).rejects.toThrow(/PSEUDONYM_SECRET/);
   });
 
-  it('points DATABASE_URL to the Docker host when DATABASE_HOST is set', async () => {
-    vi.stubEnv('DATABASE_URL', 'postgresql://u:p@localhost:5433/db');
+  it('builds DATABASE_URL from the PostgreSQL variables when it is not set', async () => {
+    vi.stubEnv('DATABASE_URL', undefined);
+    vi.stubEnv('POSTGRES_USER', 'u');
+    vi.stubEnv('POSTGRES_PASSWORD', 'p@ss');
+    vi.stubEnv('POSTGRES_DB', 'db');
     vi.stubEnv('DATABASE_HOST', 'db');
     vi.stubEnv('DATABASE_PORT', '5432');
 
     const env = await loadEnv();
 
-    expect(env.DATABASE_URL).toBe('postgresql://u:p@db:5432/db');
+    expect(env.DATABASE_URL).toBe('postgresql://u:p%40ss@db:5432/db');
   });
 
   it('applies the seed defaults', async () => {

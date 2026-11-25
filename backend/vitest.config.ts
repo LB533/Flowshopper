@@ -1,8 +1,13 @@
 import { config } from 'dotenv';
 import { defineConfig } from 'vitest/config';
 
-// TEST_DATABASE_URL comes from the environment or backend/.env.
-config({ path: '.env', quiet: true });
+// Only TEST_DATABASE_URL is taken from backend/.env (or the environment): the other local
+// settings, such as the development database, must not leak into the tests.
+const dotenv: Record<string, string> = {};
+config({ path: '.env', quiet: true, processEnv: dotenv });
+const testDatabaseUrl = process.env.TEST_DATABASE_URL ?? dotenv.TEST_DATABASE_URL ?? '';
+// Read by src/test/global-setup.ts, which runs in this process.
+if (testDatabaseUrl) process.env.TEST_DATABASE_URL = testDatabaseUrl;
 
 const baseEnv = {
   NODE_ENV: 'test',
@@ -32,7 +37,7 @@ export default defineConfig({
           globalSetup: ['src/test/global-setup.ts'],
           // One shared database: files run one after the other.
           fileParallelism: false,
-          env: { ...baseEnv, DATABASE_URL: process.env.TEST_DATABASE_URL ?? '' },
+          env: { ...baseEnv, DATABASE_URL: testDatabaseUrl, TEST_DATABASE_URL: testDatabaseUrl },
         },
       },
     ],

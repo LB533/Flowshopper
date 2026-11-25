@@ -37,7 +37,7 @@ src/
 ├── index.ts            # starts the HTTP server
 ├── config/
 │   ├── env.ts          # every environment variable, validated with zod
-│   └── database-url.ts # points DATABASE_URL to the `db` service inside Docker
+│   └── database-url.ts # builds the database URL from POSTGRES_* (password written once)
 ├── lib/
 │   ├── db.ts           # shared Prisma client (one instance per process)
 │   └── pseudonym.ts    # villager pseudonyms (HMAC-SHA256), used by the seed and the signup
