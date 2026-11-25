@@ -11,7 +11,9 @@ export default function setup(): void {
   }
   // The tests empty every table: refuse anything that does not look like a test database.
   if (!/test/i.test(new URL(url).pathname) || url === process.env.DATABASE_URL) {
-    throw new Error(`Refusing to run integration tests on a non-test database: ${new URL(url).pathname}`);
+    throw new Error(
+      `Refusing to run integration tests on a non-test database: ${new URL(url).pathname}`,
+    );
   }
   try {
     execSync('npx prisma migrate deploy', {

@@ -7,6 +7,48 @@ Each entry has: Date and title, Context, Positions, Decision, Impact, Contract c
 
 ---
 
+## 2026-11-25 — Backend coding rules and API response format
+
+**Context.** The backend only has a few modules, written slightly differently from each other.
+Before the store, cart, payment and privacy modules arrive, every developer must be able to read,
+review and extend any module. The format of the API responses also concerns the store, which reads
+them.
+
+**Positions.**
+
+- Proposed by the repository admin.
+- AI team: agrees.
+- Web team: agrees.
+
+**Decision.**
+
+1. The rules are in [backend/CODING.md](backend/CODING.md). Guiding principle: when two ways are
+   possible, choose the simpler one.
+2. A module is `x.routes.ts` (HTTP, validation, response), `x.service.ts` (logic, the only place
+   that calls Prisma) and `x.schemas.ts` (zod). Plain exported functions, no classes. A module
+   uses another one through its service only.
+3. Every response has the same format: `{ "success": true, "code": 200, "data": ... }` or
+   `{ "success": false, "code": 404, "message": "..." }`, plus `errors` (one entry per field) for
+   validation errors. `code` is the HTTP status. Lists use `?limit=&offset=` and
+   `data: { items, total }`.
+4. Errors are thrown (`HttpError`, zod) and formatted by one middleware only.
+5. ESLint limits: 40 lines per function, complexity 10, 3 nested blocks, 3 parameters; no
+   `console`, no `$queryRawUnsafe`, no default export, `type` instead of `interface`. Prettier
+   formats the code. The CI checks both. The existing seed was split to follow these limits.
+6. Tests only mock what is outside the project (recommendation service, payment); the database
+   is the real test database.
+7. Logs go through pino (`lib/logger.ts`), never with personal data.
+8. The recommendation service is called through one client (`lib/reco.ts`) with a timeout and a
+   fallback.
+
+**Impact.** New `backend/CODING.md`; CONTRIBUTING.md §1, §6 and §7; the PR template; README.md
+§ Configuration (`LOG_LEVEL`) and § Tests; `GET /health` now answers in the new format, and the
+store reads it; new CI step `npm run format:check`.
+
+**Contract change.** None: the format concerns the site's own API, not the recommendation API.
+
+---
+
 ## 2026-11-25 — Continuous integration on every Pull Request
 
 **Context.** At the start of the project, GitHub Actions checks were left out on purpose: commit

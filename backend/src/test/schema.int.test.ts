@@ -1,6 +1,5 @@
 // Guarantees that come from the schema itself (keys and ON DELETE rules), checked on PostgreSQL.
 import { afterAll, beforeEach, describe, expect, it } from 'vitest';
-import { getCurrentConsents, recordConsent } from '../modules/privacy/consent.service.js';
 import { resetDatabase, testPrisma as prisma } from './db.js';
 
 async function createCategoryAndProduct() {
@@ -25,7 +24,9 @@ describe('WebhookEvent', () => {
   afterAll(() => prisma.$disconnect());
 
   it('cannot store the same provider event twice', async () => {
-    await prisma.webhookEvent.create({ data: { id: 'evt_123', type: 'checkout.session.completed' } });
+    await prisma.webhookEvent.create({
+      data: { id: 'evt_123', type: 'checkout.session.completed' },
+    });
 
     await expect(
       prisma.webhookEvent.create({ data: { id: 'evt_123', type: 'checkout.session.completed' } }),
@@ -57,9 +58,17 @@ describe('Villager erasure', () => {
       },
     });
     const session = await prisma.siteSession.create({ data: { villagerId: villager.id } });
-    await prisma.analyticsEvent.create({ data: { sessionId: session.id, name: 'feature_used', feature: 'compare' } });
+    await prisma.analyticsEvent.create({
+      data: { sessionId: session.id, name: 'feature_used', feature: 'compare' },
+    });
     await prisma.outboxEvent.create({
-      data: { villagerId: villager.id, sessionId: session.id, type: 'product_viewed', contractVersion: '1.0.0', payload: {} },
+      data: {
+        villagerId: villager.id,
+        sessionId: session.id,
+        type: 'product_viewed',
+        contractVersion: '1.0.0',
+        payload: {},
+      },
     });
 
     await prisma.villager.delete({ where: { id: villager.id } });
@@ -75,35 +84,5 @@ describe('Villager erasure', () => {
     expect(orders).toHaveLength(1);
     expect(orders[0].villagerId).toBeNull();
     expect(orders[0].items).toHaveLength(1);
-  });
-});
-
-describe('Consent', () => {
-  beforeEach(resetDatabase);
-
-  it('reads the latest row of each purpose as the current choice', async () => {
-    await prisma.villager.create({ data: { id: 'V-1', pseudonym: 'Villager-00000001', origin: 'SIGNUP' } });
-    await prisma.consent.createMany({
-      data: [
-        { villagerId: 'V-1', purpose: 'ANALYTICS', granted: true, textVersion: '1', createdAt: new Date('2026-01-01') },
-        { villagerId: 'V-1', purpose: 'ANALYTICS', granted: false, textVersion: '1', createdAt: new Date('2026-02-01') },
-        { villagerId: 'V-1', purpose: 'PERSONALIZATION', granted: false, textVersion: '1', createdAt: new Date('2026-01-01') },
-        { villagerId: 'V-1', purpose: 'PERSONALIZATION', granted: true, textVersion: '2', createdAt: new Date('2026-03-01') },
-      ],
-    });
-
-    expect(await getCurrentConsents(prisma, 'V-1')).toEqual({ ANALYTICS: false, PERSONALIZATION: true });
-  });
-
-  it('counts a purpose never answered as not granted, and only appends', async () => {
-    await prisma.villager.create({ data: { id: 'V-1', pseudonym: 'Villager-00000001', origin: 'SIGNUP' } });
-
-    expect(await getCurrentConsents(prisma, 'V-1')).toEqual({ ANALYTICS: false, PERSONALIZATION: false });
-
-    await recordConsent(prisma, 'V-1', 'ANALYTICS', true, '1');
-    await recordConsent(prisma, 'V-1', 'ANALYTICS', false, '1');
-
-    expect(await prisma.consent.count()).toBe(2);
-    expect((await getCurrentConsents(prisma, 'V-1')).ANALYTICS).toBe(false);
   });
 });

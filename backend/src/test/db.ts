@@ -9,5 +9,7 @@ export async function resetDatabase(): Promise<void> {
     SELECT tablename FROM pg_tables
     WHERE schemaname = 'public' AND tablename <> '_prisma_migrations'`;
   const list = tables.map((t) => `"public"."${t.tablename}"`).join(', ');
+  // Table names cannot be query parameters; they come from pg_tables, not from a user.
+  // eslint-disable-next-line no-restricted-properties -- see above
   await testPrisma.$executeRawUnsafe(`TRUNCATE TABLE ${list} CASCADE`);
 }

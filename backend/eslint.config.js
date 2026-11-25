@@ -1,4 +1,5 @@
 // ESLint configuration of the site server. Run with `npm run lint` (also run by the CI).
+// The rules are explained in CODING.md.
 import js from '@eslint/js';
 import globals from 'globals';
 import tseslint from 'typescript-eslint';
@@ -25,7 +26,38 @@ export default tseslint.config(
         'error',
         { argsIgnorePattern: '^_', varsIgnorePattern: '^_', destructuredArrayIgnorePattern: '^_' },
       ],
+      // Short, simple functions (CODING.md § Readability).
+      'max-lines-per-function': ['error', { max: 40, skipBlankLines: true, skipComments: true }],
+      complexity: ['error', 10],
+      'max-depth': ['error', 3],
+      'max-params': ['error', 3],
+      // One way to write things (CODING.md § Naming and § TypeScript).
+      '@typescript-eslint/consistent-type-definitions': ['error', 'type'],
+      'no-restricted-exports': ['error', { restrictDefaultExports: { direct: true } }],
+      // Logs go through lib/logger.ts (CODING.md § Logs).
+      'no-console': 'error',
+      // SQL built from strings can be injected (CODING.md § Database).
+      'no-restricted-properties': [
+        'error',
+        { property: '$queryRawUnsafe', message: 'Use the $queryRaw`...` template.' },
+        { property: '$executeRawUnsafe', message: 'Use the $executeRaw`...` template.' },
+      ],
     },
+  },
+  {
+    // Tests: a `describe` block is one long function.
+    files: ['**/*.test.ts'],
+    rules: { 'max-lines-per-function': 'off' },
+  },
+  {
+    // The seed is a command-line script: it prints its report.
+    files: ['prisma/seed.ts'],
+    rules: { 'no-console': 'off' },
+  },
+  {
+    // Tools that require a default export.
+    files: ['*.config.ts', '*.config.js', 'src/test/global-setup.ts'],
+    rules: { 'no-restricted-exports': 'off' },
   },
   {
     // This file is plain JavaScript: no type information.

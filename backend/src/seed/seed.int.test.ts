@@ -68,8 +68,12 @@ describe('runSeed', () => {
   it('creates stock from the catalog, with the default when the catalog has none', async () => {
     await runSeed(prisma, options);
 
-    expect((await prisma.stock.findUniqueOrThrow({ where: { productId: 'T-001' } })).quantity).toBe(59);
-    expect((await prisma.stock.findUniqueOrThrow({ where: { productId: 'T-002' } })).quantity).toBe(7);
+    expect((await prisma.stock.findUniqueOrThrow({ where: { productId: 'T-001' } })).quantity).toBe(
+      59,
+    );
+    expect((await prisma.stock.findUniqueOrThrow({ where: { productId: 'T-002' } })).quantity).toBe(
+      7,
+    );
     expect(await prisma.stockMovement.count({ where: { reason: 'INITIAL_IMPORT' } })).toBe(5);
   });
 
@@ -82,7 +86,9 @@ describe('runSeed', () => {
 
     expect(await counts()).toEqual(first);
     expect(report.newStocks).toBe(0);
-    expect((await prisma.stock.findUniqueOrThrow({ where: { productId: 'T-001' } })).quantity).toBe(3);
+    expect((await prisma.stock.findUniqueOrThrow({ where: { productId: 'T-001' } })).quantity).toBe(
+      3,
+    );
   });
 
   it('creates no consent, no event, no payment, and only declared preferences', async () => {
@@ -93,8 +99,12 @@ describe('runSeed', () => {
     expect(await prisma.analyticsEvent.count()).toBe(0);
     expect(await prisma.payment.count()).toBe(0);
     // TV-002 has a purchase history but declared nothing: no preference is derived from it.
-    expect(await prisma.villagerPreference.findUnique({ where: { villagerId: 'TV-002' } })).toBeNull();
-    expect(await prisma.villagerPreference.findUniqueOrThrow({ where: { villagerId: 'TV-001' } })).toMatchObject({
+    expect(
+      await prisma.villagerPreference.findUnique({ where: { villagerId: 'TV-002' } }),
+    ).toBeNull();
+    expect(
+      await prisma.villagerPreference.findUniqueOrThrow({ where: { villagerId: 'TV-001' } }),
+    ).toMatchObject({
       diets: ['vegetarian'],
       allergens: ['gluten', 'milk'],
       favoriteCategoryIds: ['food-bakery'],
@@ -106,7 +116,8 @@ describe('runSeed', () => {
 
     expect(report.unknownFavoriteCategories).toEqual(['Unknown aisle']);
     expect(
-      (await prisma.villagerPreference.findUniqueOrThrow({ where: { villagerId: 'TV-003' } })).favoriteCategoryIds,
+      (await prisma.villagerPreference.findUniqueOrThrow({ where: { villagerId: 'TV-003' } }))
+        .favoriteCategoryIds,
     ).toEqual(['beverages-juices-smoothies']);
   });
 
@@ -114,9 +125,15 @@ describe('runSeed', () => {
     await runSeed(prisma, options);
 
     const villager = await prisma.villager.findUniqueOrThrow({ where: { id: 'TV-001' } });
-    const order = await prisma.order.findUniqueOrThrow({ where: { id: 'TO-001' }, include: { items: true } });
+    const order = await prisma.order.findUniqueOrThrow({
+      where: { id: 'TO-001' },
+      include: { items: true },
+    });
 
-    expect(villager).toMatchObject({ origin: 'HISTORY', pseudonym: pseudonymFor('TV-001', options.pseudonymSecret) });
+    expect(villager).toMatchObject({
+      origin: 'HISTORY',
+      pseudonym: pseudonymFor('TV-001', options.pseudonymSecret),
+    });
     expect(order).toMatchObject({ villagerId: 'TV-001', source: 'HISTORY', status: 'CONFIRMED' });
     expect(order.totalCents).toBe(2 * 17300 + 25000);
     expect(order.items).toHaveLength(2);
@@ -139,7 +156,9 @@ describe('runSeed', () => {
 
     expect(report.skippedErasedVillagers).toBe(1);
     expect(await prisma.villager.findUnique({ where: { id: 'TV-001' } })).toBeNull();
-    expect((await prisma.order.findUniqueOrThrow({ where: { id: 'TO-001' } })).villagerId).toBeNull();
+    expect(
+      (await prisma.order.findUniqueOrThrow({ where: { id: 'TO-001' } })).villagerId,
+    ).toBeNull();
   });
 
   describe('with broken CSV files', () => {
@@ -155,7 +174,9 @@ describe('runSeed', () => {
     it('stops when a file is missing', async () => {
       await rm(join(dir, 'flowshopper_orders.csv'));
 
-      await expect(runSeed(prisma, { ...options, dataDir: dir })).rejects.toThrow(/CSV file not found/);
+      await expect(runSeed(prisma, { ...options, dataDir: dir })).rejects.toThrow(
+        /CSV file not found/,
+      );
     });
 
     it('stops when a column is missing', async () => {
@@ -163,7 +184,9 @@ describe('runSeed', () => {
       const content = await readFile(catalog, 'utf8');
       await writeFile(catalog, content.replace('allergens,', 'allergen_list,'));
 
-      await expect(runSeed(prisma, { ...options, dataDir: dir })).rejects.toThrow(/missing column\(s\) allergens/);
+      await expect(runSeed(prisma, { ...options, dataDir: dir })).rejects.toThrow(
+        /missing column\(s\) allergens/,
+      );
     });
   });
 });

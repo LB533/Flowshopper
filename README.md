@@ -92,6 +92,7 @@ Use test keys only. Never commit `backend/.env`. `docker-compose.yml` gives it o
 | `SEED_DATA_DIR` | Folder of the provided CSV files, relative to `backend/` (`/data` inside Docker) | `../Data` |
 | `SEED_INITIAL_STOCK` | Stock of a product when the catalog gives none | `50` |
 | `RECO_API_URL` | Optional: recommendation API. The site works without it | `http://localhost:8000` |
+| `LOG_LEVEL` | Log level of the server: `fatal`, `error`, `warn`, `info`, `debug`, `trace` or `silent` | `info` |
 
 Published ports have defaults in `docker-compose.yml` and can be changed from the shell, for
 example `POSTGRES_PORT=5433 docker compose up`:
@@ -171,11 +172,12 @@ build and tests, and the Docker images. A Pull Request is never merged while the
 The same checks, locally. Site server, from `backend/`:
 
 ```bash
+npm run format:check         # Prettier (npm run format fixes it)
 npm run lint                 # ESLint
 npm run typecheck            # TypeScript, tests included
 npm test                     # unit tests, no database needed
 docker compose --profile test up -d db-test   # test database, in memory
-npm run test:integration     # seed, schema rules (erasure, webhooks, consents) on PostgreSQL
+npm run test:integration     # routes, services, seed and schema rules on PostgreSQL
 npm run coverage             # all tests; fails under 60 %
 ```
 
