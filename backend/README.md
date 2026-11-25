@@ -10,12 +10,13 @@ Configuration: `backend/.env` (copy `backend/.env.example`, see the root README 
 | Command | Purpose |
 |---|---|
 | `npm run dev` | Development server with reload (reads `backend/.env`) |
-| `npm run build` | Compile to `dist/` |
+| `npm run build` | Compile to `dist/` (`tsconfig.build.json`: without the tests) |
 | `npm start` | Run `dist/index.js` |
 | `npm test` | Unit tests (Vitest + Supertest), no database needed |
 | `npm run test:integration` | Integration tests on the `db-test` service |
 | `npm run coverage` | All tests with coverage; fails under 60 % (needs `db-test`) |
-| `npm run typecheck` | TypeScript check |
+| `npm run lint` | ESLint (`eslint.config.js`, type-aware rules) |
+| `npm run typecheck` | TypeScript check, tests included (`tsconfig.json`) |
 | `npm run db:generate` | Generate the Prisma client into `src/generated/` (not committed) |
 | `npm run db:migrate` | Development: create and apply a migration after changing `prisma/schema.prisma` |
 | `npm run db:deploy` | Apply the committed migrations |

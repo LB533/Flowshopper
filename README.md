@@ -164,9 +164,15 @@ commands above. If anything else is needed, it is a README bug.
 
 ## Tests
 
-Site server, from `backend/`:
+Every Pull Request is checked by the CI (`.github/workflows/ci.yml`, details in CONTRIBUTING.md
+§ Continuous integration): commit messages and title, target branch, backend and store lint, types,
+build and tests, and the Docker images. A Pull Request is never merged while the CI is red.
+
+The same checks, locally. Site server, from `backend/`:
 
 ```bash
+npm run lint                 # ESLint
+npm run typecheck            # TypeScript, tests included
 npm test                     # unit tests, no database needed
 docker compose --profile test up -d db-test   # test database, in memory
 npm run test:integration     # seed, schema rules (erasure, webhooks, consents) on PostgreSQL
@@ -175,6 +181,15 @@ npm run coverage             # all tests; fails under 60 %
 
 The integration tests empty every table: they refuse to run on a database whose name does not
 contain "test".
+
+Store, from `frontend/`:
+
+```bash
+npm run lint                 # ESLint
+npm run build                # production build, also checks the types
+```
+
+Docker images, from the repository root: `docker compose build migrate server site`.
 
 TODO: store tests, end-to-end tests (including the phone screen), accessibility checks, and the
 AI cases (allergens, cold start).
