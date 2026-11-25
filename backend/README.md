@@ -5,38 +5,54 @@ installation, configuration and launch.
 
 ## Commands
 
+Configuration: `backend/.env` (copy `backend/.env.example`, see the root README § Configuration).
+
 | Command | Purpose |
 |---|---|
-| `npm run dev` | Development server with reload (needs `DATABASE_URL`) |
+| `npm run dev` | Development server with reload (reads `backend/.env`) |
 | `npm run build` | Compile to `dist/` |
 | `npm start` | Run `dist/index.js` |
-| `npm test` | Unit tests (Vitest + Supertest) |
-| `npm run coverage` | Tests with coverage; fails under 60 % |
+| `npm test` | Unit tests (Vitest + Supertest), no database needed |
+| `npm run test:integration` | Integration tests on the `db-test` service |
+| `npm run coverage` | All tests with coverage; fails under 60 % (needs `db-test`) |
 | `npm run typecheck` | TypeScript check |
-| `npx prisma generate` | Generate the Prisma client into `src/generated/` (not committed) |
-| `npx prisma migrate dev --name <name>` | Create a migration after changing `prisma/schema.prisma` |
+| `npm run db:generate` | Generate the Prisma client into `src/generated/` (not committed) |
+| `npm run db:migrate` | Development: create and apply a migration after changing `prisma/schema.prisma` |
+| `npm run db:deploy` | Apply the committed migrations |
+| `npm run db:seed` | Fill the database from the provided CSV files (idempotent) |
+| `npm run db:reset` | Development only: drop the database, re-apply the migrations, then seed |
 
 ## Folder structure
 
 The code is organized **by domain**: each module holds everything about one part of the site.
 
 ```
+prisma/
+├── schema.prisma       # database schema (see docs/ARCHITECTURE.md § Data model)
+├── migrations/         # committed SQL migrations
+└── seed.ts             # entry point of `prisma db seed`
+prisma.config.ts        # Prisma CLI configuration (URL, migrations, seed command)
 src/
 ├── app.ts              # creates the Express app and mounts each module's router
 ├── index.ts            # starts the HTTP server
 ├── config/
-│   └── env.ts          # every environment variable, validated with zod
+│   ├── env.ts          # every environment variable, validated with zod
+│   └── database-url.ts # builds the database URL from POSTGRES_* (password written once)
 ├── lib/
-│   └── db.ts           # shared Prisma client
+│   ├── db.ts           # shared Prisma client (one instance per process)
+│   └── pseudonym.ts    # villager pseudonyms (HMAC-SHA256), used by the seed and the signup
 ├── middlewares/        # cross-module middlewares (errors; later auth, consent)
 ├── modules/
-│   └── health/         # GET /health, used by the Docker healthcheck
-│       ├── health.routes.ts
-│       ├── health.service.ts
-│       ├── health.test.ts
-│       └── health.service.test.ts
+│   ├── health/         # GET /health, used by the Docker healthcheck
+│   └── privacy/        # consents (append-only, latest row per purpose wins)
+├── seed/               # CSV parsing (parse.ts, pure) and database import (run.ts)
+│   └── __fixtures__/   # small fictional CSV files for the tests
+├── test/               # integration test helpers and schema rule tests (*.int.test.ts)
 └── generated/          # Prisma client, generated, not committed
 ```
+
+Tests sit next to the code: `*.test.ts` are unit tests (database mocked), `*.int.test.ts` run on
+PostgreSQL.
 
 ### Inside a module
 
@@ -59,7 +75,8 @@ src/
 
 ### Planned modules
 
-These follow the commit scopes in [CONTRIBUTING.md](../CONTRIBUTING.md). They do not exist yet.
+These follow the commit scopes in [CONTRIBUTING.md](../CONTRIBUTING.md). Only `privacy` has started
+(consent service, no route yet); the others do not exist yet.
 
 | Module | Scope | Content |
 |---|---|---|

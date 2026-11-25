@@ -25,7 +25,7 @@ To change a rule, open an issue, agree on it with both teams, and record the out
 | `AI/` | Recommendation system | AI |
 | `AI/eval/` | Recommendation evaluation | AI |
 | `mocks/site-mock/` | Mock of the site (events, profiles), used by the AI team | AI |
-| `data/` | Provided CSV files | Both |
+| `Data/` | Provided CSV files, **not committed** (see README.md § Installation) | Both |
 | `CONTRACT.md` | Interface contract between the site and the recommendation system | Both |
 | `DECISIONS.md` | Log of decisions taken by both teams | Both |
 
@@ -33,7 +33,7 @@ The following are **never committed** (see [`.gitignore`](.gitignore)):
 
 - model weights (rebuilt by the training script);
 - build outputs and temporary files;
-- `.env` files (only `.env.example` is committed);
+- `.env` files (only `backend/.env.example` is committed);
 - secrets of any kind (API keys, passwords, tokens);
 - real personal data.
 
@@ -191,7 +191,7 @@ BREAKING CHANGE: the response items are now objects with "productId" and
 - Fill in the template. If a checklist item does not apply, tick it and mark it "N/A".
 - Add desktop and phone screenshots for any visible change.
 - Open the PR as a **Draft** until it is ready for review.
-- Aim for about 400 changed lines at most, **as a guideline** (excluding `data/`, lock files and
+- Aim for about 400 changed lines at most, **as a guideline** (excluding lock files, migrations and
   notebooks). Explain in the description if a PR is larger.
 
 ---
