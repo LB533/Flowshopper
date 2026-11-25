@@ -6,7 +6,7 @@ export default function setup(): void {
   if (!url) {
     throw new Error(
       'TEST_DATABASE_URL is not set. Start the test database with ' +
-        '`docker compose --profile test up -d db-test` and see .env.example.',
+        '`docker compose --profile test up -d db-test` and see backend/.env.example.',
     );
   }
   // The tests empty every table: refuse anything that does not look like a test database.
@@ -23,6 +23,7 @@ export default function setup(): void {
     throw new Error(
       `Cannot migrate the test database. Is it running? ` +
         `\`docker compose --profile test up -d db-test\`\n${output}`,
+      { cause: error },
     );
   }
 }

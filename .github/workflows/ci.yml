@@ -1,0 +1,127 @@
+# Checks every Pull Request to dev and main. A Pull Request is never merged while this is red
+# (CONTRIBUTING.md § Pull Requests). The same checks can be run locally: see README.md § Tests.
+name: CI
+
+on:
+  pull_request:
+    branches: [dev, main]
+    # `edited`: re-check when the title changes.
+    types: [opened, synchronize, reopened, edited]
+
+permissions:
+  contents: read
+
+# A new push to the same Pull Request cancels the run in progress. A title edit only re-runs the
+# title check, in its own group, so it never cancels the full checks.
+concurrency:
+  group: ci-${{ github.event.pull_request.number }}-${{ github.event.action == 'edited' && 'title' || 'code' }}
+  cancel-in-progress: true
+
+jobs:
+  conventions:
+    name: Commits, title and target branch
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Pull Requests to main come from dev
+        env:
+          BASE: ${{ github.event.pull_request.base.ref }}
+          HEAD: ${{ github.event.pull_request.head.ref }}
+        run: |
+          if [ "$BASE" = "main" ] && [ "$HEAD" != "dev" ]; then
+            echo "::error::main only receives Pull Requests from dev (this one comes from $HEAD)."
+            exit 1
+          fi
+          echo "$HEAD -> $BASE: OK"
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+
+      - run: npm ci
+
+      - name: Commit messages (Conventional Commits)
+        env:
+          FROM: ${{ github.event.pull_request.base.sha }}
+          TO: ${{ github.event.pull_request.head.sha }}
+        run: npx --no -- commitlint --from "$FROM" --to "$TO" --verbose
+
+      - name: Pull Request title (Conventional Commits)
+        env:
+          TITLE: ${{ github.event.pull_request.title }}
+        run: printf '%s\n' "$TITLE" | npx --no -- commitlint --verbose
+
+  backend:
+    name: Backend (lint, types, build, tests)
+    if: github.event.action != 'edited'
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: flowshopper_test
+          POSTGRES_PASSWORD: flowshopper_test
+          POSTGRES_DB: flowshopper_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U flowshopper_test -d flowshopper_test"
+          --health-interval 2s --health-timeout 3s --health-retries 15
+    env:
+      TEST_DATABASE_URL: postgresql://flowshopper_test:flowshopper_test@localhost:5432/flowshopper_test
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+
+      - run: npm ci
+      - run: npm run db:generate
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm run build
+      - name: Unit and integration tests, coverage >= 60 %
+        run: npm run coverage
+
+  frontend:
+    name: Frontend (lint, types, build)
+    if: github.event.action != 'edited'
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - run: npm ci
+      - run: npm run lint
+      - name: Build (also checks the types)
+        run: npm run build
+
+  docker:
+    name: Docker images
+    if: github.event.action != 'edited'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      # docker-compose.yml reads backend/.env; the template is enough to build the images.
+      - run: cp backend/.env.example backend/.env
+      - run: docker compose config --quiet
+      - run: docker compose build migrate server site

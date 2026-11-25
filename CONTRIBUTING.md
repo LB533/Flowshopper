@@ -61,8 +61,7 @@ Rules:
 
 - No direct push to `main` or `dev`: every change goes through a Pull Request.
 - `feature/*` and `fix/*` always target `dev`.
-- `main` only receives Pull Requests from `dev`. This is **not checked by a workflow**: the
-  reviewer checks it.
+- `main` only receives Pull Requests from `dev`. The CI fails otherwise (see §6).
 - An urgent fix follows the same path: `fix/*` → `dev` → `main`.
 
 ---
@@ -104,8 +103,9 @@ Rules:
 - The scope is optional, but when present it must be in the list below.
 - A breaking change adds `!` after the type or scope and a `BREAKING CHANGE:` footer.
 
-These rules are checked **locally** by husky + commitlint when you commit, **not in CI**. Never
-use `--no-verify`: with rebase merge, every commit lands on `dev` as it is.
+These rules are checked **locally** by husky + commitlint when you commit, and again by the CI
+on every commit of a Pull Request (see §6). Never use `--no-verify`: with rebase merge, every
+commit lands on `dev` as it is.
 
 ### Types
 
@@ -194,6 +194,22 @@ BREAKING CHANGE: the response items are now objects with "productId" and
 - Aim for about 400 changed lines at most, **as a guideline** (excluding lock files, migrations and
   notebooks). Explain in the description if a PR is larger.
 
+### Continuous integration
+
+The **CI** workflow ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) runs on every Pull
+Request to `dev` and `main`, and again on every push to it:
+
+| Job | Checks |
+|---|---|
+| Commits, title and target branch | Every commit message and the PR title follow Conventional Commits (same commitlint rules as the hook); a PR to `main` comes from `dev` |
+| Backend | ESLint, TypeScript, build, unit and integration tests on PostgreSQL, coverage ≥ 60 % |
+| Frontend | ESLint, build (which also checks the types) |
+| Docker images | `docker-compose.yml` is valid and the `migrate`, `server` and `site` images build |
+
+**A Pull Request is never merged while the CI is red.** GitHub does not block the merge button on
+this repository, so the reviewer checks it. Fix the cause in a new commit (or a fixup commit) rather
+than ignoring a check. The same checks run locally: see README.md § Tests.
+
 ---
 
 ## 7. Code review
@@ -207,6 +223,7 @@ BREAKING CHANGE: the response items are now objects with "productId" and
 
 The reviewer checks that:
 
+- the CI is green;
 - there is no inference about health or abilities;
 - the allergen filter is respected (an unknown allergen field is never safe);
 - no event is collected without the matching consent;
@@ -262,7 +279,7 @@ The contract version follows SemVer:
 
 ## 11. Definition of Done
 
-- [ ] The PR is approved and merged into `dev`.
+- [ ] The CI is green, and the PR is approved and merged into `dev`.
 - [ ] Tests: unit tests, end-to-end tests if a user journey changes, allergen and cold-start cases
       on the AI side.
 - [ ] Coverage is ≥ 60 %.

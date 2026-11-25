@@ -36,6 +36,7 @@ Closes #
 - [ ] Tests are added and pass
 - [ ] Coverage is ≥ 60 %
 - [ ] About 400 changed lines at most (otherwise, explain why)
+- [ ] The CI is green before merging (never merge a red CI)
 
 ### Subject rules
 

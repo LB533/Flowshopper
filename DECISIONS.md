@@ -7,6 +7,40 @@ Each entry has: Date and title, Context, Positions, Decision, Impact, Contract c
 
 ---
 
+## 2026-11-25 — Continuous integration on every Pull Request
+
+**Context.** At the start of the project, GitHub Actions checks were left out on purpose: commit
+messages were only checked locally, and the reviewers checked the rest by hand. With a database,
+integration tests and Docker images, a reviewer can no longer check by hand that everything still
+passes, and two Pull Requests were already merged differently from the rules.
+
+**Positions.**
+
+- Proposed by the repository admin.
+- AI team: agrees.
+- Web team: agrees.
+
+**Decision.**
+
+1. A **CI** workflow (`.github/workflows/ci.yml`) runs on every Pull Request to `dev` and `main`:
+   commit messages and title (commitlint), "a PR to `main` comes from `dev`", backend (ESLint,
+   TypeScript, build, unit and integration tests on PostgreSQL, coverage ≥ 60 %), store (ESLint,
+   build) and Docker images.
+2. **A Pull Request is never merged while the CI is red.** GitHub cannot block it on this
+   repository (private, no ruleset), so the reviewer checks it.
+3. The backend gets ESLint with the type-aware rules of `typescript-eslint`. Since
+   `typescript-eslint` does not support TypeScript 7 yet (its package has no compiler API any
+   more), the backend uses TypeScript 6.0, like the store uses TypeScript 5.
+4. The local commit hook stays: it gives the same answer earlier.
+
+**Impact.** CONTRIBUTING.md §2, §4, §6 (new "Continuous integration" part), §7 and §11; the PR
+template; README.md § Tests; `backend/eslint.config.js`, `backend/tsconfig.build.json`. The
+mirror workflow (`main.yml`) is unchanged.
+
+**Contract change.** None.
+
+---
+
 ## 2026-11-24 — Site database schema, seed from the provided CSV files, backend configuration
 
 **Context.** The site needs a database for the store, the back-office and the events sent to the
