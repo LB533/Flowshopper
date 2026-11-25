@@ -15,7 +15,8 @@ Configuration: `backend/.env` (copy `backend/.env.example`, see the root README 
 | `npm test` | Unit tests (Vitest + Supertest), no database needed |
 | `npm run test:integration` | Integration tests on the `db-test` service |
 | `npm run coverage` | All tests with coverage; fails under 60 % (needs `db-test`) |
-| `npm run lint` | ESLint (`eslint.config.js`, type-aware rules) |
+| `npm run lint` | ESLint (`eslint.config.js`, type-aware rules and the limits of [CODING.md](CODING.md)) |
+| `npm run format` | Format the code with Prettier (`npm run format:check` only checks, like the CI) |
 | `npm run typecheck` | TypeScript check, tests included (`tsconfig.json`) |
 | `npm run db:generate` | Generate the Prisma client into `src/generated/` (not committed) |
 | `npm run db:migrate` | Development: create and apply a migration after changing `prisma/schema.prisma` |
@@ -41,10 +42,12 @@ src/
 │   └── database-url.ts # builds the database URL from POSTGRES_* (password written once)
 ├── lib/
 │   ├── db.ts           # shared Prisma client (one instance per process)
+│   ├── http-error.ts   # HttpError(status, message), sent by the error middleware
+│   ├── logger.ts       # shared logger (pino), never with personal data
 │   └── pseudonym.ts    # villager pseudonyms (HMAC-SHA256), used by the seed and the signup
-├── middlewares/        # cross-module middlewares (errors; later auth, consent)
+├── middlewares/        # cross-module middlewares (error format; later auth, consent)
 ├── modules/
-│   ├── health/         # GET /health, used by the Docker healthcheck
+│   ├── health/         # GET /health, read by the store
 │   └── privacy/        # consents (append-only, latest row per purpose wins)
 ├── seed/               # CSV parsing (parse.ts, pure) and database import (run.ts)
 │   └── __fixtures__/   # small fictional CSV files for the tests
@@ -52,27 +55,20 @@ src/
 └── generated/          # Prisma client, generated, not committed
 ```
 
-Tests sit next to the code: `*.test.ts` are unit tests (database mocked), `*.int.test.ts` run on
+Tests sit next to the code: `*.test.ts` are unit tests (no database), `*.int.test.ts` run on
 PostgreSQL.
 
 ### Inside a module
 
 | File | Role |
 |---|---|
-| `<module>.routes.ts` | Express `Router`: paths, middlewares, calls to the service. Mounted in `app.ts` |
-| `<module>.controller.ts` | Optional: request/response handling when the routes file grows |
+| `<module>.routes.ts` | Express `Router`: validation, call to the service, response. Mounted in `app.ts` |
 | `<module>.service.ts` | Business logic and database access. No `req` or `res` here |
-| `<module>.schema.ts` | Input validation (zod) |
-| `<module>.test.ts` | Tests, next to the code they test |
+| `<module>.schemas.ts` | Input validation (zod) and the types it gives |
+| `<module>.*.test.ts` | Tests, next to the code they test |
 
-### Rules
-
-- A module only imports another module through its service, never its routes.
-- Only `config/env.ts` reads `process.env`.
-- Only `lib/db.ts` creates the Prisma client.
-- Errors thrown in a route reach `middlewares/error-handler.ts`, which never sends internal details
-  to the client.
-- A new module = a new folder in `modules/` + one `app.use()` line in `app.ts`.
+The rules (responses, errors, naming, tests, logs…) are in [CODING.md](CODING.md). A new
+module = a new folder in `modules/` + one `app.use()` line in `app.ts`.
 
 ### Planned modules
 

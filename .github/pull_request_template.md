@@ -37,6 +37,7 @@ Closes #
 - [ ] Coverage is ≥ 60 %
 - [ ] About 400 changed lines at most (otherwise, explain why)
 - [ ] The CI is green before merging (never merge a red CI)
+- [ ] Backend code follows `backend/CODING.md`
 
 ### Subject rules
 
