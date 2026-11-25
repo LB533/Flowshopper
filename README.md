@@ -146,6 +146,7 @@ Database commands, from `backend/`:
 | `npm run db:generate` | Generate the Prisma client into `src/generated/prisma` (not committed) |
 | `npm run db:migrate` | Development: create and apply a migration after changing `prisma/schema.prisma` |
 | `npm run db:deploy` | Apply the committed migrations (`prisma migrate deploy`) |
+| `npm run db:check` | Check that `schema.prisma` matches the migrations (needs `db-test`) |
 | `npm run db:seed` | Fill the database from the CSV files (idempotent) |
 | `npm run db:reset` | Development only: drop the database, re-apply the migrations, then seed |
 

@@ -7,6 +7,42 @@ Each entry has: Date and title, Context, Positions, Decision, Impact, Contract c
 
 ---
 
+## 2026-11-25 — Database migration rules
+
+**Context.** The schema will change with every new module. Without shared rules, two branches can
+create conflicting migrations, a merged migration can be edited (the databases that applied it
+then diverge), or `schema.prisma` can change without a migration. See issue #18.
+
+**Positions.**
+
+- Proposed by the repository admin.
+- Web team: TODO: confirm in the review of this PR.
+- AI team: not concerned, except when a shared identifier changes (contract PR).
+
+**Decision.** The rules are in [backend/CODING.md § Migrations](backend/CODING.md):
+
+1. A merged migration is never edited, renamed or deleted: it is fixed by a new migration.
+2. One migration per Pull Request, in snake_case with a verb (`add_cart_tables`). Never
+   `prisma db push`.
+3. When two branches add a migration, the one merged second deletes its own migration and
+   creates it again after rebasing, so that it comes last.
+4. Removing or renaming a column or a table takes two Pull Requests (add and use the new one,
+   then remove the old one).
+5. Manual SQL only for what Prisma cannot describe, with a `-- Manual:` comment. Data copies go
+   in the migration.
+6. A schema PR keeps the seed working, updates docs/ARCHITECTURE.md § Data model, is tried from
+   an empty database, and is a contract PR if a shared identifier changes.
+7. The CI checks rules 1 and 3 (`.github/scripts/check-migrations.sh`) and that `schema.prisma`
+   matches the migrations (`npm run db:check`, with a shadow database).
+
+**Impact.** `backend/CODING.md`; CONTRIBUTING.md §6; the PR template (database schema checks);
+README.md and `backend/README.md` (`db:check`); `backend/.env.example` (`SHADOW_DATABASE_URL`);
+the `db-test` service creates the shadow database; the CI.
+
+**Contract change.** None.
+
+---
+
 ## 2026-11-25 — Backend coding rules and API response format
 
 **Context.** The backend only has a few modules, written slightly differently from each other.
