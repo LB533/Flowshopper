@@ -16,7 +16,7 @@ To change a rule, open an issue, agree on it with both teams, and record the out
 
 | Folder | Content | Owner team |
 |---|---|---|
-| `frontend/` | Store | Web |
+| `frontend/` | Store ([coding rules](frontend/CODING.md)) | Web |
 | `backoffice/` | Nook's back-office | Web |
 | `backend/` | Site API, payment webhooks, WebSockets, event collection ([coding rules](backend/CODING.md)) | Web |
 | `simulator/` | Traffic simulator | Web |
@@ -201,8 +201,8 @@ Request to `dev` and `main`, and again on every push to it:
 
 | Job | Checks |
 |---|---|
-| Commits, title and target branch | Every commit message and the PR title follow Conventional Commits (same commitlint rules as the hook); a PR to `main` comes from `dev` |
-| Backend | Prettier, ESLint (including the rules of [`backend/CODING.md`](backend/CODING.md)), TypeScript, build, unit and integration tests on PostgreSQL, coverage ≥ 60 % |
+| Commits, title, target branch and migrations | Every commit message and the PR title follow Conventional Commits (same commitlint rules as the hook); a PR to `main` comes from `dev`; a merged migration is never changed, and new migrations come last ([`backend/CODING.md` § Migrations](backend/CODING.md)) |
+| Backend | `schema.prisma` matches the migrations, Prettier, ESLint (including the rules of [`backend/CODING.md`](backend/CODING.md)), TypeScript, build, unit and integration tests on PostgreSQL, coverage ≥ 60 % |
 | Frontend | ESLint, build (which also checks the types) |
 | Docker images | `docker-compose.yml` is valid and the `migrate`, `server` and `site` images build |
 
@@ -224,7 +224,7 @@ than ignoring a check. The same checks run locally: see README.md § Tests.
 The reviewer checks that:
 
 - the CI is green;
-- backend code follows [`backend/CODING.md`](backend/CODING.md);
+- code follows [`backend/CODING.md`](backend/CODING.md) or [`frontend/CODING.md`](frontend/CODING.md);
 - there is no inference about health or abilities;
 - the allergen filter is respected (an unknown allergen field is never safe);
 - no event is collected without the matching consent;

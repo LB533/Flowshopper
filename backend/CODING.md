@@ -205,7 +205,7 @@ count += 1;
 
 ## 10. Async code
 
-- `async` / `await` only, never `.then()`.
+- `async` / `await` only, never `.then()` (refused by ESLint).
 - Every promise is awaited (checked by ESLint).
 - Express 5 sends the errors of async controllers to the error middleware: no `try/catch` in
   controllers just to send an error.
@@ -226,6 +226,82 @@ const villager = await prisma.villager.findUnique({
   select: { pseudonym: true, createdAt: true },
 });
 ```
+
+### Migrations
+
+The schema is `prisma/schema.prisma`; every change to it comes with a migration in
+`prisma/migrations/`, which every database applies in order (`npm run db:deploy`, run by the
+`migrate` service).
+
+#### Create a migration
+```bash
+# 1. Change prisma/schema.prisma, then:
+npm run db:migrate -- --name add_cart_tables   # creates and applies the migration
+npm run db:check                               # schema and migrations match (also in the CI)
+```
+
+- **One migration per Pull Request**, named in snake_case with a verb: `add_cart_tables`,
+  `add_order_reference`. Several local tries are merged into one before the PR: delete your own
+  migration folders, reset your database (`npm run db:reset`), and run `db:migrate` once.
+- Never `prisma db push`: it changes the database without a migration.
+
+#### Never edit a merged migration
+
+Once a migration is on `dev`, databases have applied it: editing, renaming or deleting it makes
+them diverge. Fix it with a **new** migration. The CI
+refuses a PR that changes a merged migration.
+
+#### Two branches with a migration
+
+The one merged second must come after the other (the CI checks it). After rebasing on `dev`:
+
+```bash
+rm -r prisma/migrations/<your_migration>       # only yours, never one that is on dev
+npm run db:reset                               # your database follows dev's migrations
+npm run db:migrate -- --name <same_name>       # your migration, created again, now last
+```
+
+#### Destructive changes in two Pull Requests
+
+To remove or rename a column or a table:
+
+1. First PR: add the new column (or table), copy the data, and make the code use the new one.
+2. Second PR, once the first is merged: remove the old one.
+
+That way, the server running with the previous code never meets a missing column.
+
+#### Manual SQL
+
+Only for what Prisma cannot describe (a `CHECK` constraint, a partial index, a data copy), with a
+comment that says why:
+
+```sql
+-- Manual: Prisma cannot describe a CHECK constraint. Quantities are always positive.
+ALTER TABLE "OrderItem" ADD CONSTRAINT "OrderItem_quantity_positive" CHECK ("quantity" > 0);
+```
+
+#### Data copies
+
+Data copies (filling a new column from existing ones) go **in the migration**, right after
+the change, so they run once, everywhere, in order:
+
+```sql
+ALTER TABLE "Order" ADD COLUMN "reference" TEXT;
+-- Manual: existing orders get a reference built from their id.
+UPDATE "Order" SET "reference" = 'ORD-' || substr("id", 1, 8);
+ALTER TABLE "Order" ALTER COLUMN "reference" SET NOT NULL;
+```
+
+#### A Pull Request that changes the schema
+
+It also:
+
+- keeps the seed working and idempotent (its tests pass);
+- updates [docs/ARCHITECTURE.md § Data model](../docs/ARCHITECTURE.md) (diagram and paragraph);
+- was tried from an empty database: `docker compose down -v`, then build and start the stack
+  (the `migrate` service runs the migrations and the seed);
+- is a **contract PR**, approved by both teams, if it changes `Product.id`, `Villager.id` or
+  anything sent to the recommendation service (see [CONTRACT.md](../CONTRACT.md)).
 
 ## 12. Tests
 

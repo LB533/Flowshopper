@@ -1,8 +1,8 @@
-import type { NextConfig } from "next";
+import type { NextConfig } from 'next';
 
 const nextConfig: NextConfig = {
   // Self-contained server for the Docker image (see Dockerfile).
-  output: "standalone",
+  output: 'standalone',
   // This app is its own root, even inside the monorepo (which has its own package-lock.json).
   outputFileTracingRoot: import.meta.dirname,
   cacheComponents: true,
@@ -10,9 +10,9 @@ const nextConfig: NextConfig = {
   turbopack: {
     root: import.meta.dirname,
     rules: {
-      "*.css": {
-        loaders: ["@tailwindcss/turbopack"],
-        as: "*.css",
+      '*.css': {
+        loaders: ['@tailwindcss/turbopack'],
+        as: '*.css',
       },
     },
   },

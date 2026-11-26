@@ -1,0 +1,365 @@
+# Interface contract: site ↔ recommendation system
+
+**Version: 1.0.0-draft** — not agreed yet: see § 9 (Open questions) and § 10 (Changelog).
+
+This document is the only agreement between the site (`backend/`, Web team) and the
+recommendation system (`AI/`, AI team). Each team builds and tests its side against it, and
+against the other team's mock (§ 8). Anything not written here is not part of the agreement.
+
+To change it, follow [CONTRIBUTING.md § Changing the interface contract](CONTRIBUTING.md): issue,
+`docs(contract): ...` PR approved by both teams, new version, entry in `DECISIONS.md`.
+
+---
+
+## 1. General rules
+
+### Who calls whom
+
+Only the **site server** talks to the recommendation system. The store (browser) never calls it.
+
+| Call | Direction | § |
+|---|---|---|
+| Ask for recommendations | site → AI | 3 |
+| Send events (catalog, browsing, cart, orders, reactions) | site → AI | 4 |
+| Erase a villager | site → AI | 5 |
+| Health | site, Docker, back-office → AI | 6 |
+
+There is no call from the AI to the site.
+
+### Transport
+
+- HTTP + JSON (`Content-Type: application/json`, UTF-8).
+- Base URL: `RECO_API_URL` (in `backend/.env`, `http://reco:8000` inside Docker).
+- Every path starts with `/v1`, the **MAJOR** version of this contract (except `/health`).
+- Every call except `/health` sends `Authorization: Bearer <RECO_API_KEY>`. The key is shared by
+  both sides through their `.env` files and never committed. A wrong or missing key gets `401`.
+
+### Response format
+
+The same format as the site's own API ([backend/CODING.md § 5](backend/CODING.md)). `code` is
+the HTTP status.
+
+```json
+{ "success": true, "code": 200, "data": {} }
+```
+
+```json
+{ "success": false, "code": 400, "message": "Invalid request" }
+```
+
+A validation error adds one entry per invalid field:
+
+```json
+{
+  "success": false,
+  "code": 400,
+  "message": "Invalid request",
+  "errors": [{ "field": "limit", "message": "Must be between 1 and 50" }]
+}
+```
+
+### Values
+
+| Value | Format | Example |
+|---|---|---|
+| Product id | `Product.id`, the `id` of the catalog CSV | `"FS-0001"` |
+| Villager id | `Villager.id`, the `user_id` of the CSV files | `"V-0001"` |
+| Session id | UUID, created by the site | `"6f1c…"` |
+| Date and time | ISO 8601, UTC | `"2026-11-25T10:15:00Z"` |
+| Price | integer, hundredths of a bell | `1250` (12.50 bells) |
+| Allergen, diet, label | lowercase token, `_` instead of spaces | `"peanut"`, `"gluten_free"` |
+| Recommendation type | one of the values of § 3 | `"BUY_AGAIN"` |
+
+Unknown fields are ignored by the receiver, so adding an optional field is a MINOR change.
+
+---
+
+## 2. Villager data
+
+### Declared preferences
+
+Only what the villager **declared**. Nothing is inferred (no health inference, ever).
+
+```json
+{
+  "diets": ["vegetarian"],
+  "allergens": ["peanut", "milk"],
+  "favoriteCategoryIds": ["food-bakery"]
+}
+```
+
+The site sends the preferences **with every recommendation request** (§ 3), so the AI always has
+the current ones. They are also sent as a `preferences_updated` event (§ 4) when they change.
+
+### Consent
+
+The site only sends data linked to a villager when the villager gave the **PERSONALIZATION**
+consent:
+
+| | With consent | Without consent |
+|---|---|---|
+| `villagerId` in requests | yes | `null` |
+| Events about the villager (§ 4.2–4.4) | sent | **not sent** |
+| Recommendation types | all | only the non-personal ones (§ 3, column "Without consent") |
+
+When a villager withdraws the consent, the site stops sending events and asks the AI to erase the
+villager (§ 5).
+
+---
+
+## 3. Recommendation API
+
+One URL per recommendation type. All of them are `POST` (the request holds the preferences).
+
+| Type | Path | Extra fields | Without consent |
+|---|---|---|---|
+| `POPULAR` | `/v1/recommendations/popular` | — | yes |
+| `COLD_START` | `/v1/recommendations/cold-start` | — | yes |
+| `BUY_AGAIN` | `/v1/recommendations/buy-again` | — | no |
+| `USUAL` | `/v1/recommendations/usual` | — | no |
+| `SIMILAR` | `/v1/recommendations/similar` | `productId` | yes |
+| `REPLACE` | `/v1/recommendations/replace` | `productId` (the product to replace) | yes |
+| `FOR_YOU` | `/v1/recommendations/for-you` | — | no |
+| `SEARCH_RERANK` | `/v1/recommendations/search-rerank` | `query`, `productIds` (candidates, up to 100) | yes |
+
+### Request
+
+```json
+{
+  "villagerId": "V-0001",
+  "sessionId": "6f1c2a3e-…",
+  "preferences": { "diets": [], "allergens": ["peanut"], "favoriteCategoryIds": [] },
+  "limit": 10,
+  "excludeProductIds": ["FS-0042"]
+}
+```
+
+| Field | Required | Rule |
+|---|---|---|
+| `villagerId` | yes | `null` without consent, or for a visitor |
+| `sessionId` | yes | |
+| `preferences` | yes | § 2; empty lists when nothing is declared |
+| `limit` | no | 1 to 50, default 10 |
+| `excludeProductIds` | no | never returned (for example: already in the cart) |
+
+### Response
+
+```json
+{
+  "success": true,
+  "code": 200,
+  "data": {
+    "type": "BUY_AGAIN",
+    "modelVersion": "2026-11-20",
+    "items": [{ "productId": "FS-0001" }]
+  }
+}
+```
+
+The content of an item beyond `productId` (the reason shown to the customer, a score…) is an
+**open question** (§ 9).
+
+### Rules for the AI
+
+- **Allergens.** When `preferences.allergens` is not empty, never return a product that contains
+  one of them, **nor a product whose allergens are `UNKNOWN`**: an unknown allergen field is never
+  safe.
+- Never return an out-of-stock product (except as the `productId` of a `REPLACE` request).
+- Never return a product of `excludeProductIds`, the same product twice, or more than `limit`
+  items. Fewer items, even none, is a valid answer.
+- No answer may depend on an inferred health condition.
+- An unknown `villagerId` is not an error: answer like for a villager without history.
+
+### Rules for the site
+
+- **Timeout: 1 second.** Past it, or on any error, the site uses its fallback.
+- **The site checks every item again** before showing it (allergens, stock, product exists), and
+  drops the ones that fail.
+- **Fallback** (AI slow, down, error, or no item left): the site shows its own best sellers,
+  computed from its database, filtered the same way. For `SIMILAR` and `REPLACE`, the best sellers
+  of the same subcategory. A fallback shows no personal reason.
+- A suggestion can always be ignored, and nothing is added to the cart without an action from the
+  customer.
+
+### Errors
+
+| Status | When |
+|---|---|
+| `400` | Invalid request (with `errors`) |
+| `401` | Missing or wrong key |
+| `503` | The model is not ready (for example, during training) |
+
+---
+
+## 4. Events
+
+### 4.1 Sending
+
+The site stores the events first (outbox), then sends them in batches:
+
+```http
+POST /v1/events
+```
+
+```json
+{
+  "events": [
+    {
+      "id": "0b9e…",
+      "type": "product_viewed",
+      "contractVersion": "1.0.0",
+      "occurredAt": "2026-11-25T10:15:00Z",
+      "sessionId": "6f1c…",
+      "villagerId": "V-0001",
+      "simulated": false,
+      "payload": { "productId": "FS-0001", "source": "search" }
+    }
+  ]
+}
+```
+
+| Field | Rule |
+|---|---|
+| `id` | UUID, unique: an event received twice is accepted and counted once |
+| `type` | one of the types below |
+| `contractVersion` | the version the event follows |
+| `occurredAt` | when it happened on the site; batches are not sorted |
+| `sessionId`, `villagerId` | `null` for catalog events |
+| `simulated` | `true` for the traffic simulator: the AI can leave it out of training and evaluation |
+| `payload` | depends on the type |
+
+At most **100 events** per call. Response:
+
+```json
+{
+  "success": true,
+  "code": 200,
+  "data": {
+    "accepted": ["0b9e…"],
+    "rejected": [{ "id": "7c2d…", "reason": "unknown type \"product_seen\"" }]
+  }
+}
+```
+
+The site marks accepted events `SENT` and rejected ones `REJECTED` (never sent again). When the
+call fails (timeout, `5xx`), the events stay `FAILED` and are sent again later.
+
+### 4.2 Catalog
+
+Not linked to a villager: always sent.
+
+| Type | Payload | When |
+|---|---|---|
+| `product_upserted` | `{ "product": { "id", "name", "categoryId", "priceCents", "unit", "labels", "allergens", "allergenStatus", "nutriScore" } }` | Product created or changed |
+| `stock_changed` | `{ "productId", "quantity" }` | Stock changed (quantity after the change) |
+
+`allergenStatus` is `KNOWN` or `UNKNOWN`. With `UNKNOWN`, `allergens` is empty and means "we do
+not know", never "no allergen".
+
+### 4.3 Browsing, cart and orders
+
+Only with the PERSONALIZATION consent.
+
+| Type | Payload |
+|---|---|
+| `product_viewed` | `{ "productId", "source": "search" \| "category" \| "recommendation" \| "direct" }` |
+| `search_performed` | `{ "query", "resultCount" }` |
+| `cart_item_added` | `{ "productId", "quantity" }` |
+| `cart_item_removed` | `{ "productId", "quantity" }` |
+| `order_confirmed` | `{ "orderId", "items": [{ "productId", "quantity", "unitPriceCents" }], "totalCents" }` |
+| `preferences_updated` | `{ "preferences" }` (§ 2) |
+
+### 4.4 Reactions to recommendations
+
+Only with the PERSONALIZATION consent. Used to evaluate the recommendations.
+
+| Type | Payload |
+|---|---|
+| `reco_shown` | `{ "type", "productIds", "fallback": true \| false }` |
+| `reco_clicked` | `{ "type", "productId" }` |
+| `reco_dismissed` | `{ "type", "productId" }` |
+| `reco_added_to_cart` | `{ "type", "productId", "quantity" }` (also sent as `cart_item_added`) |
+
+`type` is the recommendation type of § 3.
+
+---
+
+## 5. Erasure
+
+```http
+DELETE /v1/villagers/{villagerId}
+```
+
+The AI deletes everything it holds about this villager (events, features, history) and answers
+once it is done:
+
+```json
+{ "success": true, "code": 200, "data": { "villagerId": "V-0001", "erased": true } }
+```
+
+- An unknown villager also gets `200`: the call can be repeated safely.
+- The site sends it when a villager asks for erasure or withdraws the PERSONALIZATION consent, and
+  repeats it until it gets `200` (`ErasureRequest` on the site side).
+- After `200`, the AI never uses this villager's data again, including for the next training.
+
+---
+
+## 6. Health
+
+```http
+GET /health
+```
+
+No key needed. Read by Docker and the back-office.
+
+```json
+{
+  "success": true,
+  "code": 200,
+  "data": { "contractVersion": "1.0.0", "modelVersion": "2026-11-20", "modelReady": true }
+}
+```
+
+---
+
+## 7. Versions
+
+- The version follows SemVer: **MAJOR** for an incompatible change (new `/v2` path), **MINOR** for
+  a backward-compatible addition (new optional field, new event type, new recommendation type),
+  **PATCH** for a clarification.
+- Every event carries the version it follows (`contractVersion`), and `/health` gives the version
+  the AI implements.
+
+---
+
+## 8. Mocks
+
+Each team develops against the other team's mock, which follows this contract exactly:
+
+| Mock | Folder | Owner | Does |
+|---|---|---|---|
+| Recommendation API | `mocks/reco-mock/` | Web | Answers § 3, § 4.1, § 5 and § 6 with fixed data that follows the rules of § 3 |
+| Site | `mocks/site-mock/` | AI | Sends events of § 4 and calls § 3 and § 5 like the site |
+
+When the contract changes, both mocks are updated (CONTRIBUTING.md § 9).
+
+---
+
+## 9. Open questions
+
+To settle before version 1.0.0:
+
+1. **Content of a recommendation item** beyond `productId`: the reason shown to the customer
+   (a code that the site turns into text, or a text written by the AI) and a possible score.
+   To be proposed by the AI team.
+2. **Allergens without consent**: may the site send `preferences.allergens` with
+   `villagerId: null`, so that the AI filters for visitors too? (The site filters again in any
+   case.)
+
+---
+
+## 10. Changelog
+
+| Version | Date | Change |
+|---|---|---|
+| 1.0.0-draft | 2026-11-25 | First draft (Web team), to complete with the AI team |

@@ -37,7 +37,7 @@ Closes #
 - [ ] Coverage is ≥ 60 %
 - [ ] About 400 changed lines at most (otherwise, explain why)
 - [ ] The CI is green before merging (never merge a red CI)
-- [ ] Backend code follows `backend/CODING.md`
+- [ ] Code follows `backend/CODING.md` or `frontend/CODING.md`
 
 ### Subject rules
 
@@ -49,9 +49,20 @@ Closes #
 
 ### Accessibility
 
-- [ ] Works with the keyboard only, with a visible focus
-- [ ] Labels for screen readers
+- [ ] Works with the keyboard only, in a logical order, with a visible focus
+- [ ] Checked with a screen reader (NVDA, VoiceOver or TalkBack): labels, headings, messages
 - [ ] Checked on desktop and phone, in portrait and landscape
+- [ ] Works at 200 % zoom, with no horizontal scrolling
+- [ ] New pages have an axe check in `e2e/`
+
+### Database schema
+
+<!-- Only if prisma/schema.prisma changes. Otherwise tick and mark "N/A". -->
+
+- [ ] One migration, with a clear name; no merged migration is changed
+- [ ] The seed still works; tried from an empty database (`docker compose down -v`)
+- [ ] `docs/ARCHITECTURE.md` § Data model is up to date
+- [ ] A removal or a rename is done in two PRs (`backend/CODING.md` § Migrations)
 
 ### Configuration and data
 
