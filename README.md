@@ -187,14 +187,17 @@ contain "test".
 Store, from `frontend/`:
 
 ```bash
-npm run lint                 # ESLint
+npm run format:check         # Prettier (npm run format fixes it)
+npm run lint                 # ESLint, with the strict accessibility rules (jsx-a11y)
+npm test                     # unit tests (Vitest + Testing Library)
 npm run build                # production build, also checks the types
+npx playwright install chromium   # once
+npm run e2e                  # end-to-end tests on desktop and phone, with axe (after the build)
 ```
 
 Docker images, from the repository root: `docker compose build migrate server site`.
 
-TODO: store tests, end-to-end tests (including the phone screen), accessibility checks, and the
-AI cases (allergens, cold start).
+TODO: the AI cases (allergens, cold start).
 
 ## Documentation
 

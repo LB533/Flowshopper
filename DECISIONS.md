@@ -7,6 +7,47 @@ Each entry has: Date and title, Context, Positions, Decision, Impact, Contract c
 
 ---
 
+## 2026-11-25 — Store coding rules
+
+**Context.** The store was still the Next.js starter. Before the first pages, the Web team needs
+simple shared rules and tools that check them. The store is designed for people who are not
+comfortable with computers or who have a disability, so accessibility is checked from the start.
+See issue #16.
+
+**Positions.**
+
+- Proposed by the repository admin.
+- Web team: TODO: confirm in the review of this PR.
+- AI team: not concerned (no change to the contract).
+
+**Decision.**
+
+1. The rules are in [frontend/CODING.md](frontend/CODING.md). Folders: `app/` (routes only),
+   `features/<name>/`, `ui/`, `lib/`. Server Components by default, `'use client'` only in small
+   interactive components.
+2. Reads go through the store's server (`lib/api/server.ts`, which checks the response format
+   with zod). Writes are sent by the browser with `fetch` to the site server, which will allow the
+   store's origin (CORS) with the first write. The cart and the session live in the site server;
+   no state library.
+3. Tailwind with the theme's tokens only; no library of components; native forms with zod.
+4. Accessibility: WCAG 2.2 AA, plus 7:1 text contrast, 44 px targets, no time limits, 18 px base
+   text in `rem`, 200 % zoom. Font: Atkinson Hyperlegible. Checked by the strict `jsx-a11y` rules,
+   axe in the end-to-end tests, and a manual checklist in the PR template.
+5. English only. Recommendations are marked "Suggestion", can be dismissed, are never added to
+   the cart by themselves, and show nothing when the list is empty.
+6. `async`/`await` only: ESLint refuses `.then()`, in the store and in the backend.
+7. Prettier with the backend's settings plus Tailwind class sorting; Vitest + Testing Library;
+   Playwright + axe on desktop and phone (portrait, landscape). The CI runs all of them. No extra
+   size limits: the Next.js ESLint rules only.
+
+**Impact.** New `frontend/CODING.md`; CONTRIBUTING.md §1, §6 and §7; the PR template
+(accessibility checks); README.md § Tests; `frontend/README.md`; the CI's Frontend job (about one
+more minute per PR for Playwright); `backend/eslint.config.js` (no `.then()`).
+
+**Contract change.** None.
+
+---
+
 ## 2026-11-25 — Backend coding rules and API response format
 
 **Context.** The backend only has a few modules, written slightly differently from each other.
