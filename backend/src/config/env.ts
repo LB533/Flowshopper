@@ -16,11 +16,15 @@ const envSchema = z.object({
   DATABASE_URL: z.url().optional(),
   // Optional: the site must work without the recommendation service.
   RECO_API_URL: z.url().optional(),
+  // The store's address: the only origin allowed by CORS and by the write check (auth module).
+  SITE_ORIGIN: z.url().default('http://localhost:3000'),
   // Secret key of the villager pseudonyms (HMAC-SHA256). Changing it changes every pseudonym.
   PSEUDONYM_SECRET: z.string().min(16, 'PSEUDONYM_SECRET must be at least 16 characters'),
   // Secret added to every password before hashing (bcrypt), never stored in the database.
   // Changing it makes every existing password invalid.
   PASSWORD_PEPPER: z.string().min(32, 'PASSWORD_PEPPER must be at least 32 characters'),
+  // Key that signs the login JWTs (HS256). Changing it logs everyone out.
+  JWT_SECRET: z.string().min(32, 'JWT_SECRET must be at least 32 characters'),
   // Seed only: folder holding the provided CSV files, and stock used when the catalog has none.
   SEED_DATA_DIR: z.string().default('../Data'),
   SEED_INITIAL_STOCK: z.coerce.number().int().nonnegative().default(50),
