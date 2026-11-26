@@ -28,6 +28,12 @@ const envSchema = z.object({
   // Seed only: folder holding the provided CSV files, and stock used when the catalog has none.
   SEED_DATA_DIR: z.string().default('../Data'),
   SEED_INITIAL_STOCK: z.coerce.number().int().nonnegative().default(50),
+  // Seed only: password of every demo account (villagers of the CSV files and Nook's team).
+  // Without it, the seed creates no account.
+  SEED_DEMO_PASSWORD: z
+    .string()
+    .min(12, 'SEED_DEMO_PASSWORD must be at least 12 characters')
+    .optional(),
 });
 
 export type Env = z.infer<typeof envSchema> & { DATABASE_URL: string };

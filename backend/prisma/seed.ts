@@ -10,6 +10,7 @@ async function main(): Promise<void> {
     dataDir: resolve(env.SEED_DATA_DIR),
     pseudonymSecret: env.PSEUDONYM_SECRET,
     defaultStock: env.SEED_INITIAL_STOCK,
+    demoPassword: env.SEED_DEMO_PASSWORD,
   });
   console.log(formatReport(report));
   console.log(`  done in ${((Date.now() - started) / 1000).toFixed(1)} s`);
