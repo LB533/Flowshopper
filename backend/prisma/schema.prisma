@@ -131,6 +131,7 @@ model Villager {
   orders     Order[]
   sessions   SiteSession[]
   outbox     OutboxEvent[]
+  account    Account?
 }
 
 /// Only what the villager states. Nothing in this table is ever inferred.
@@ -180,11 +181,58 @@ enum StaffRole {
   PRODUCT_ANALYST // "Recommendations and usage"
 }
 
+/// Replaced by Account (role ADMIN, STORE_MANAGER…); no longer used, removed in a later migration.
 model StaffUser {
   id        String    @id @default(uuid())
   username  String    @unique
   role      StaffRole
   createdAt DateTime  @default(now())
+}
+
+// ─────────────────────────────────────────── Accounts and login sessions
+
+/// What an account is allowed to do. A customer shops in the store; the other roles are Nook's
+/// team in the back-office (same meaning as StaffRole).
+enum AccountRole {
+  CUSTOMER
+  ADMIN
+  STORE_MANAGER
+  DATA_STEWARD
+  PRODUCT_ANALYST
+}
+
+/// Which application a login session belongs to: each one has its own cookie.
+enum SessionApp {
+  STORE // cookie fs_store
+  BACKOFFICE // cookie fs_backoffice
+}
+
+/// Login of a villager (role CUSTOMER, linked to the villager) or of a member of Nook's team.
+model Account {
+  id           String      @id @default(uuid())
+  email        String      @unique // personal data: stored lowercase, never logged
+  passwordHash String // scrypt, with its own salt (src/lib/password.ts)
+  role         AccountRole
+  /// Only for CUSTOMER. Erasing the villager erases the account and its sessions.
+  villagerId   String?     @unique
+  villager     Villager?   @relation(fields: [villagerId], references: [id], onDelete: Cascade)
+  createdAt    DateTime    @default(now())
+
+  sessions AuthSession[]
+}
+
+/// A login session. The cookie holds a JWT signed by the server (JWT_SECRET) that carries this
+/// row's id: deleting the row revokes the JWT at once (logout, erasure).
+model AuthSession {
+  id         String     @id @default(uuid())
+  accountId  String
+  account    Account    @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  app        SessionApp
+  expiresAt  DateTime
+  lastUsedAt DateTime   @default(now())
+  createdAt  DateTime   @default(now())
+
+  @@index([accountId])
 }
 
 // ─────────────────────────────────────────── Cart, orders, payment

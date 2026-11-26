@@ -45,14 +45,21 @@ src/
 │   ├── db.ts           # shared Prisma client (one instance per process)
 │   ├── http-error.ts   # HttpError(status, message), sent by the error middleware
 │   ├── logger.ts       # shared logger (pino), never with personal data
+│   ├── password.ts     # password hashing: HMAC pepper, then bcrypt with its own salt
 │   └── pseudonym.ts    # villager pseudonyms (HMAC-SHA256), used by the seed and the signup
-├── middlewares/        # cross-module middlewares (error format; later auth, consent)
+├── middlewares/        # cross-module middlewares
+│   ├── auth.ts         # session cookie, requireAuth, requireRole
+│   ├── check-origin.ts # refuses writes that do not come from the store (CSRF)
+│   ├── rate-limit.ts   # at most 5 sign-up or login attempts per minute per IP and email
+│   └── error-handler.ts
 ├── modules/
+│   ├── auth/           # sign-up, login, logout, me; sessions (JWT + AuthSession row)
 │   ├── health/         # GET /health, read by the store
 │   └── privacy/        # consents (append-only, latest row per purpose wins)
 ├── seed/               # CSV parsing (parse.ts, pure) and database import (run.ts)
 │   └── __fixtures__/   # small fictional CSV files for the tests
 ├── test/               # integration test helpers and schema rule tests (*.int.test.ts)
+├── types/              # Express type additions (res.locals.account)
 └── generated/          # Prisma client, generated, not committed
 ```
 
@@ -63,7 +70,8 @@ PostgreSQL.
 
 | File | Role |
 |---|---|
-| `<module>.routes.ts` | Express `Router`: validation, call to the service, response. Mounted in `app.ts` |
+| `<module>.routes.ts` | Express `Router`, paths only: one line per route (`path → middlewares → controller`). Mounted in `app.ts` |
+| `<module>.controller.ts` | One function per route: validation, call to the service, response |
 | `<module>.service.ts` | Business logic and database access. No `req` or `res` here |
 | `<module>.schemas.ts` | Input validation (zod) and the types it gives |
 | `<module>.*.test.ts` | Tests, next to the code they test |

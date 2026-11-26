@@ -1,5 +1,6 @@
 import { join } from 'node:path';
 import { Prisma, type PrismaClient } from '../generated/prisma/client.js';
+import { hashPassword } from '../lib/password.js';
 import { pseudonymFor } from '../lib/pseudonym.js';
 import { readCsv } from './csv.js';
 import {
@@ -18,6 +19,9 @@ export const CSV_FILES = {
   users: 'flowshopper_users.csv',
 } as const;
 
+/** Domain of the demo accounts' emails: reserved for tests, it never delivers mail. */
+export const DEMO_EMAIL_DOMAIN = 'nook.test';
+
 /** Fictional staff accounts, one per role. */
 export const STAFF_ACCOUNTS = [
   { username: 'nook.admin', role: 'ADMIN' },
@@ -31,6 +35,8 @@ export type SeedOptions = {
   pseudonymSecret: string;
   /** Stock given to a product when the catalog has no stock value. */
   defaultStock: number;
+  /** Password of every demo account. Without it, no account is created. */
+  demoPassword?: string;
 };
 
 export type SeedReport = {
@@ -47,6 +53,8 @@ export type SeedReport = {
   historyOrderItems: number;
   skippedOrderItems: number;
   staffUsers: number;
+  /** Demo accounts created (villagers and staff); null when SEED_DEMO_PASSWORD is not set. */
+  accounts: number | null;
 };
 
 const BATCH = 5000;
@@ -81,6 +89,7 @@ function emptyReport(): SeedReport {
     historyOrderItems: 0,
     skippedOrderItems: 0,
     staffUsers: 0,
+    accounts: null,
   };
 }
 
@@ -109,6 +118,7 @@ export async function runSeed(prisma: PrismaClient, options: SeedOptions): Promi
   await savePreferences(ctx, { declared, kept, categories: catalog.categories });
   await saveHistoryOrders(ctx, { orders: [...orders.values()], kept, prices });
   await saveStaff(ctx);
+  await saveAccounts(ctx, kept);
 
   return ctx.report;
 }
@@ -338,6 +348,39 @@ async function saveStaff({ prisma, report }: SeedContext): Promise<void> {
   report.staffUsers = STAFF_ACCOUNTS.length;
 }
 
+/** Fictional email of a demo account: `V-0001` gives `v-0001@nook.test`. */
+export function demoEmail(name: string): string {
+  return `${name.toLowerCase()}@${DEMO_EMAIL_DOMAIN}`;
+}
+
+/**
+ * One account per villager kept and per staff member, all with the demo password. An account
+ * that already exists is left as it is (its password is never reset).
+ */
+async function saveAccounts(
+  { prisma, options, report }: SeedContext,
+  villagerIds: Set<string>,
+): Promise<void> {
+  if (!options.demoPassword) return;
+  // Hashed once for every demo account: hashing it 1,000 times would add several minutes.
+  const passwordHash = await hashPassword(options.demoPassword);
+  const villagers = [...villagerIds].map((id) => ({
+    email: demoEmail(id),
+    passwordHash,
+    role: 'CUSTOMER' as const,
+    villagerId: id,
+  }));
+  const staff = STAFF_ACCOUNTS.map((s) => ({
+    email: demoEmail(s.username),
+    passwordHash,
+    role: s.role,
+  }));
+  for (const batch of chunks([...villagers, ...staff])) {
+    await prisma.account.createMany({ data: batch, skipDuplicates: true });
+  }
+  report.accounts = villagers.length + staff.length;
+}
+
 /** The report printed by `npm run db:seed`. */
 export function formatReport(report: SeedReport): string {
   const lines = [
@@ -354,6 +397,7 @@ export function formatReport(report: SeedReport): string {
       : []),
     `  history orders:        ${report.historyOrders} (${report.historyOrderItems} items, ${report.skippedOrderItems} lines skipped)`,
     `  staff accounts:        ${report.staffUsers}`,
+    `  login accounts:        ${report.accounts ?? 'none (SEED_DEMO_PASSWORD is not set)'}`,
   ];
   return lines.join('\n');
 }

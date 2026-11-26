@@ -7,37 +7,32 @@ Each entry has: Date and title, Context, Positions, Decision, Impact, Contract c
 
 ---
 
-## 2026-11-25 — Database migration rules
+## 2026-11-26 — Login method and security of the accounts
 
-**Context.** The schema will change with every new module. Without shared rules, two branches can
-create conflicting migrations, a merged migration can be edited (the databases that applied it
-then diverge), or `schema.prisma` can change without a migration. See issue #18.
+**Context.** Issue #26: villagers of the history, new sign-ups and Nook's team must log in. The
+team's plan (Notion, #21) proposed a login with the villager identifier only, without password.
 
 **Positions.**
 
-- Proposed by the repository admin.
-- Web team: TODO: confirm in the review of this PR.
-- AI team: not concerned, except when a shared identifier changes (contract PR).
+- Web team: email + password, decided on 2026-11-26 (Web 1).
+- AI team: not concerned (no change to the contract).
 
-**Decision.** The rules are in [backend/CODING.md § Migrations](backend/CODING.md):
+**Decision.**
 
-1. A merged migration is never edited, renamed or deleted: it is fixed by a new migration.
-2. One migration per Pull Request, in snake_case with a verb (`add_cart_tables`). Never
-   `prisma db push`.
-3. When two branches add a migration, the one merged second deletes its own migration and
-   creates it again after rebasing, so that it comes last.
-4. Removing or renaming a column or a table takes two Pull Requests (add and use the new one,
-   then remove the old one).
-5. Manual SQL only for what Prisma cannot describe, with a `-- Manual:` comment. Data copies go
-   in the migration.
-6. A schema PR keeps the seed working, updates docs/ARCHITECTURE.md § Data model, is tried from
-   an empty database, and is a contract PR if a shared identifier changes.
-7. The CI checks rules 1 and 3 (`.github/scripts/check-migrations.sh`) and that `schema.prisma`
-   matches the migrations (`npm run db:check`, with a shadow database).
+1. Login with email + password. Passwords: 12 characters minimum, no complexity rule; hashed
+   with bcrypt (cost 12, salt inside the hash) after an HMAC with a server secret (pepper).
+2. Session: a JWT (HS256, `jose`) in an httpOnly `SameSite=Lax` cookie, carrying the id of a
+   row of `AuthSession`. Deleting the row revokes the JWT at once (logout, erasure).
+3. Rights through roles on one `Account` table; one cookie per application (`fs_store`
+   30 days sliding, `fs_backoffice` 8 hours, later).
+4. CSRF: writes are refused unless they come from the store's origin; at most 5 sign-up or login
+   attempts per minute per IP address and email.
+5. Modules get a controller: `x.routes.ts` only lists the paths, `x.controller.ts` handles HTTP
+   (backend/CODING.md § 1).
 
-**Impact.** `backend/CODING.md`; CONTRIBUTING.md §6; the PR template (database schema checks);
-README.md and `backend/README.md` (`db:check`); `backend/.env.example` (`SHADOW_DATABASE_URL`);
-the `db-test` service creates the shadow database; the CI.
+**Impact.** New `Account` and `AuthSession` tables (`StaffUser` removed in a later PR); new
+variables `SITE_ORIGIN`, `PASSWORD_PEPPER`, `JWT_SECRET`, `SEED_DEMO_PASSWORD`; demo accounts in
+the seed; issues #21 and #26 to update (no more "identifier only").
 
 **Contract change.** None.
 

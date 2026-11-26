@@ -2,9 +2,10 @@ import { cp, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, beforeEach, describe, expect, it } from 'vitest';
+import { verifyPassword } from '../lib/password.js';
 import { pseudonymFor } from '../lib/pseudonym.js';
 import { resetDatabase, testPrisma as prisma } from '../test/db.js';
-import { runSeed, type SeedOptions } from './run.js';
+import { demoEmail, runSeed, type SeedOptions } from './run.js';
 
 const options: SeedOptions = {
   dataDir: join(import.meta.dirname, '__fixtures__'),
@@ -144,6 +145,31 @@ describe('runSeed', () => {
 
     const roles = (await prisma.staffUser.findMany()).map((s) => s.role).sort();
     expect(roles).toEqual(['ADMIN', 'DATA_STEWARD', 'PRODUCT_ANALYST', 'STORE_MANAGER']);
+  });
+
+  it('creates no login account without a demo password', async () => {
+    const report = await runSeed(prisma, options);
+
+    expect(report.accounts).toBeNull();
+    expect(await prisma.account.count()).toBe(0);
+  });
+
+  it('gives each villager and staff member a demo account, once', async () => {
+    const withPassword = { ...options, demoPassword: 'demo-password-for-tests' };
+    await runSeed(prisma, withPassword);
+
+    const report = await runSeed(prisma, withPassword);
+
+    const villagers = await prisma.villager.count();
+    expect(report.accounts).toBe(villagers + 4);
+    expect(await prisma.account.count()).toBe(villagers + 4);
+    const tv1 = await prisma.account.findUniqueOrThrow({ where: { email: demoEmail('TV-001') } });
+    expect(tv1).toMatchObject({ role: 'CUSTOMER', villagerId: 'TV-001' });
+    expect(await verifyPassword('demo-password-for-tests', tv1.passwordHash)).toBe(true);
+    const admin = await prisma.account.findUniqueOrThrow({
+      where: { email: 'nook.admin@nook.test' },
+    });
+    expect(admin).toMatchObject({ role: 'ADMIN', villagerId: null });
   });
 
   it('does not bring back a villager who erased their data', async () => {

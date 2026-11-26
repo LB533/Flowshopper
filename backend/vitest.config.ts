@@ -13,6 +13,8 @@ const baseEnv = {
   NODE_ENV: 'test',
   LOG_LEVEL: 'silent',
   PSEUDONYM_SECRET: 'test-secret-for-pseudonyms-only',
+  PASSWORD_PEPPER: 'test-pepper-for-passwords-only-0123456789',
+  JWT_SECRET: 'test-secret-for-jwt-signatures-only-0123456789',
 };
 
 export default defineConfig({

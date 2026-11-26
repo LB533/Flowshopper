@@ -1,13 +1,25 @@
+import cookieParser from 'cookie-parser';
+import cors from 'cors';
 import express from 'express';
+import { env } from './config/env.js';
+import { checkOrigin } from './middlewares/check-origin.js';
 import { errorHandler, notFound } from './middlewares/error-handler.js';
+import { authRouter } from './modules/auth/auth.routes.js';
 import { healthRouter } from './modules/health/health.routes.js';
 
 export const app = express();
 
+const siteOrigin = new URL(env.SITE_ORIGIN).origin;
+
+// Only the store may call the server from a browser, with its cookies.
+app.use(cors({ origin: siteOrigin, credentials: true }));
 app.use(express.json());
+app.use(cookieParser());
+app.use(checkOrigin([siteOrigin]));
 
 // One router per module (see backend/README.md).
 app.use('/health', healthRouter);
+app.use('/auth', authRouter);
 
 app.use(notFound);
 app.use(errorHandler);
