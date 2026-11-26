@@ -85,6 +85,42 @@ store reads it; new CI step `npm run format:check`.
 
 ---
 
+## 2026-11-25 — First version of the interface contract
+
+**Context.** `CONTRACT.md` did not exist, but the rules, the templates and the database schema
+(`OutboxEvent.contractVersion`, `RecoFeature`, `ErasureRequest`) rely on it. Both teams need it to
+work in parallel, each against the other team's mock. See issue #14.
+
+**Positions.**
+
+- Web team: proposes the draft.
+- AI team: TODO: confirm in the review of this PR, and answer the open questions (§ 9).
+
+**Decision.** Version `1.0.0-draft` of [CONTRACT.md](CONTRACT.md):
+
+1. HTTP + JSON under `/v1`, with the same response format as the site
+   (`{ success, code, data }`) and a shared key (`Authorization: Bearer`).
+2. One `POST` URL per recommendation type (the 8 types of `RecoFeature`). The site sends the
+   declared preferences with every request; `limit` is 1 to 50, 10 by default.
+3. Allergens are filtered by both sides: never a product with a declared allergen, nor one whose
+   allergens are `UNKNOWN`.
+4. The site waits 1 second at most, then shows its own best sellers (same subcategory for
+   `SIMILAR` and `REPLACE`).
+5. Events are stored, then sent in batches of at most 100 (`POST /v1/events`), with a unique `id`
+   and a `simulated` flag. Catalog events are always sent; events about a villager only with the
+   PERSONALIZATION consent.
+6. `DELETE /v1/villagers/{id}` erases a villager on the AI side, also when the consent is
+   withdrawn. An unknown villager is not an error.
+7. The contract becomes `1.0.0` once the AI team agrees and the open questions are settled.
+
+**Impact.** New `CONTRACT.md`; README.md (the contract is no longer TODO). Next: `RECO_API_KEY`
+in `backend/.env.example`, the `mocks/reco-mock/` and `mocks/site-mock/` mocks, and the client
+`backend/src/lib/reco.ts`.
+
+**Contract change.** Version `1.0.0-draft` (first version).
+
+---
+
 ## 2026-11-25 — Continuous integration on every Pull Request
 
 **Context.** At the start of the project, GitHub Actions checks were left out on purpose: commit

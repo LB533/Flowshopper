@@ -16,7 +16,7 @@ To change a rule, open an issue, agree on it with both teams, and record the out
 
 | Folder | Content | Owner team |
 |---|---|---|
-| `frontend/` | Store | Web |
+| `frontend/` | Store ([coding rules](frontend/CODING.md)) | Web |
 | `backoffice/` | Nook's back-office | Web |
 | `backend/` | Site API, payment webhooks, WebSockets, event collection ([coding rules](backend/CODING.md)) | Web |
 | `simulator/` | Traffic simulator | Web |
@@ -224,7 +224,7 @@ than ignoring a check. The same checks run locally: see README.md § Tests.
 The reviewer checks that:
 
 - the CI is green;
-- backend code follows [`backend/CODING.md`](backend/CODING.md);
+- code follows [`backend/CODING.md`](backend/CODING.md) or [`frontend/CODING.md`](frontend/CODING.md);
 - there is no inference about health or abilities;
 - the allergen filter is respected (an unknown allergen field is never safe);
 - no event is collected without the matching consent;

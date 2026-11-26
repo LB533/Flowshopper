@@ -29,7 +29,7 @@ phone, in portrait and landscape.
 | Site mock | `mocks/site-mock/` | AI |
 
 The interface between the site and the recommendation system is described in
-[`CONTRACT.md`](CONTRACT.md) (TODO: to be written).
+[`CONTRACT.md`](CONTRACT.md).
 
 Everything runs locally, except payment, which uses a provider in test mode.
 
@@ -188,21 +188,24 @@ contain "test".
 Store, from `frontend/`:
 
 ```bash
-npm run lint                 # ESLint
+npm run format:check         # Prettier (npm run format fixes it)
+npm run lint                 # ESLint, with the strict accessibility rules (jsx-a11y)
+npm test                     # unit tests (Vitest + Testing Library)
 npm run build                # production build, also checks the types
+npx playwright install chromium   # once
+npm run e2e                  # end-to-end tests on desktop and phone, with axe (after the build)
 ```
 
 Docker images, from the repository root: `docker compose build migrate server site`.
 
-TODO: store tests, end-to-end tests (including the phone screen), accessibility checks, and the
-AI cases (allergens, cold start).
+TODO: the AI cases (allergens, cold start).
 
 ## Documentation
 
 | Document | Content | Team |
 |---|---|---|
 | [`CONTRIBUTING.md`](CONTRIBUTING.md) | Branches, commits, Pull Requests, review, merge rules | Both |
-| `CONTRACT.md` | Interface contract between the site and the recommendation system. TODO: to be written | Both |
+| `CONTRACT.md` | Interface contract between the site and the recommendation system | Both |
 | [`DECISIONS.md`](DECISIONS.md) | Decisions taken by both teams | Both |
 | [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) | Data model and technical choices. TODO: rest of the document | Web |
 | `docs/ACCESSIBILITY.md` | Accessibility. TODO: to be written | Web |
