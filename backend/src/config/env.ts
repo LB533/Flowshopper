@@ -18,6 +18,9 @@ const envSchema = z.object({
   RECO_API_URL: z.url().optional(),
   // Secret key of the villager pseudonyms (HMAC-SHA256). Changing it changes every pseudonym.
   PSEUDONYM_SECRET: z.string().min(16, 'PSEUDONYM_SECRET must be at least 16 characters'),
+  // Secret added to every password before hashing (bcrypt), never stored in the database.
+  // Changing it makes every existing password invalid.
+  PASSWORD_PEPPER: z.string().min(32, 'PASSWORD_PEPPER must be at least 32 characters'),
   // Seed only: folder holding the provided CSV files, and stock used when the catalog has none.
   SEED_DATA_DIR: z.string().default('../Data'),
   SEED_INITIAL_STOCK: z.coerce.number().int().nonnegative().default(50),
