@@ -7,6 +7,37 @@ Each entry has: Date and title, Context, Positions, Decision, Impact, Contract c
 
 ---
 
+## 2026-11-26 — Login method and security of the accounts
+
+**Context.** Issue #26: villagers of the history, new sign-ups and Nook's team must log in. The
+team's plan (Notion, #21) proposed a login with the villager identifier only, without password.
+
+**Positions.**
+
+- Web team: email + password, decided on 2026-11-26 (Web 1).
+- AI team: not concerned (no change to the contract).
+
+**Decision.**
+
+1. Login with email + password. Passwords: 12 characters minimum, no complexity rule; hashed
+   with bcrypt (cost 12, salt inside the hash) after an HMAC with a server secret (pepper).
+2. Session: a JWT (HS256, `jose`) in an httpOnly `SameSite=Lax` cookie, carrying the id of a
+   row of `AuthSession`. Deleting the row revokes the JWT at once (logout, erasure).
+3. Rights through roles on one `Account` table; one cookie per application (`fs_store`
+   30 days sliding, `fs_backoffice` 8 hours, later).
+4. CSRF: writes are refused unless they come from the store's origin; at most 5 sign-up or login
+   attempts per minute per IP address and email.
+5. Modules get a controller: `x.routes.ts` only lists the paths, `x.controller.ts` handles HTTP
+   (backend/CODING.md § 1).
+
+**Impact.** New `Account` and `AuthSession` tables (`StaffUser` removed in a later PR); new
+variables `SITE_ORIGIN`, `PASSWORD_PEPPER`, `JWT_SECRET`, `SEED_DEMO_PASSWORD`; demo accounts in
+the seed; issues #21 and #26 to update (no more "identifier only").
+
+**Contract change.** None.
+
+---
+
 ## 2026-11-25 — Backend coding rules and API response format
 
 **Context.** The backend only has a few modules, written slightly differently from each other.

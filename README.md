@@ -73,7 +73,7 @@ All the configuration of the site server and its database is in **`backend/.env`
 
 ```bash
 cp backend/.env.example backend/.env
-# then set PSEUDONYM_SECRET:
+# then set PSEUDONYM_SECRET, PASSWORD_PEPPER and JWT_SECRET, each with its own value from:
 node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
 ```
 
@@ -89,8 +89,12 @@ Use test keys only. Never commit `backend/.env`. `docker-compose.yml` gives it o
 | `DATABASE_URL` | Optional: a full URL that replaces the variables above. Not to be set with Docker | — |
 | `TEST_DATABASE_URL` | Test database of the integration tests (`db-test` service) | `postgresql://flowshopper_test:flowshopper_test@localhost:5434/flowshopper_test` |
 | `PSEUDONYM_SECRET` | Secret key of the villager pseudonyms (HMAC-SHA256), at least 16 characters. Changing it changes every pseudonym | a 64-character random hex string |
+| `PASSWORD_PEPPER` | Secret added to every password before hashing (bcrypt), never stored in the database, at least 32 characters. Changing it makes every password invalid | a 64-character random hex string |
+| `JWT_SECRET` | Key that signs the login JWTs (HS256), at least 32 characters. Changing it logs everyone out | a 64-character random hex string |
+| `SITE_ORIGIN` | Address of the store: the only origin allowed to call the server from a browser (CORS, write check) | `http://localhost:3000` |
 | `SEED_DATA_DIR` | Folder of the provided CSV files, relative to `backend/` (`/data` inside Docker) | `../Data` |
 | `SEED_INITIAL_STOCK` | Stock of a product when the catalog gives none | `50` |
+| `SEED_DEMO_PASSWORD` | Optional: password of every demo account created by the seed (`v-0001@nook.test`…, `nook.admin@nook.test`…), at least 12 characters. Without it, the seed creates no account | — |
 | `RECO_API_URL` | Optional: recommendation API. The site works without it | `http://localhost:8000` |
 | `LOG_LEVEL` | Log level of the server: `fatal`, `error`, `warn`, `info`, `debug`, `trace` or `silent` | `info` |
 

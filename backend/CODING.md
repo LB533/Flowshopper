@@ -18,7 +18,8 @@ A module is one folder in `src/modules/` for one part of the site:
 
 ```text
 src/modules/cart/
-├── cart.routes.ts        # HTTP: paths, validation, response
+├── cart.routes.ts        # paths only: path → middlewares → controller
+├── cart.controller.ts    # HTTP: validation, call to the service, response
 ├── cart.service.ts       # logic and database access
 ├── cart.schemas.ts       # zod schemas of the inputs
 ├── cart.service.test.ts  # unit tests (no database)
@@ -29,12 +30,20 @@ Then add one line to `src/app.ts`: `app.use('/cart', cartRouter);`.
 
 | File | Does | Never does |
 |---|---|---|
-| `*.routes.ts` | Reads the request, validates it with a schema, calls the service, sends the response | Call Prisma, hold business logic |
+| `*.routes.ts` | Lists the paths: one line per route, `path → middlewares → controller` | Any logic, even validation |
+| `*.controller.ts` | One function per route: validates the request with a schema, calls the service, sends the response | Call Prisma, hold business logic |
 | `*.service.ts` | Business logic, database access through `prisma` from `lib/db.ts` | Read `req` or `res` |
 | `*.schemas.ts` | zod schemas and the types they give (`z.infer`) | Anything else |
 
 - **Only services call Prisma.**
-- A module uses another module **through its service only**, never its routes or other files.
+- A module uses another module **through its service only**, never its routes, controller or
+  other files.
+
+```ts
+// cart.routes.ts: as simple as that
+cartRouter.get('/', requireAuth, getCart);
+cartRouter.post('/items', requireAuth, addCartItem);
+```
 - Code shared by several modules goes to `src/lib/`.
 - Only `src/config/env.ts` reads `process.env`, and only `src/lib/db.ts` creates Prisma clients.
 
@@ -80,12 +89,13 @@ export type CartItemInput = z.infer<typeof cartItemSchema>;
 ```
 
 ```ts
-// cart.routes.ts
-cartRouter.post('/items', async (req, res) => {
+// cart.controller.ts
+/** POST /cart/items: adds a product to the villager's cart. */
+export const addCartItem: RequestHandler = async (req, res) => {
   const item = cartItemSchema.parse(req.body); // invalid -> 400, see § 6
-  await addItem(villagerId, item);
+  await addItem(currentAccount(res).villagerId, item);
   res.status(201).json({ success: true, code: 201, data: null });
-});
+};
 ```
 
 ## 5. Responses
@@ -197,8 +207,8 @@ count += 1;
 
 - `async` / `await` only, never `.then()`.
 - Every promise is awaited (checked by ESLint).
-- Express 5 sends the errors of async routes to the error middleware: no `try/catch` in routes
-  just to send an error.
+- Express 5 sends the errors of async controllers to the error middleware: no `try/catch` in
+  controllers just to send an error.
 
 ## 11. Database
 

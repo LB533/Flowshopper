@@ -35,6 +35,9 @@ erDiagram
     Villager |o--o{ OutboxEvent : concerns
     SiteSession ||--o{ AnalyticsEvent : records
 
+    Villager ||--o| Account : "logs in with"
+    Account ||--o{ AuthSession : opens
+
     WebhookEvent {
         string id PK "Stripe event id"
     }
@@ -42,7 +45,7 @@ erDiagram
         string villagerPseudonym "no personal data"
     }
     StaffUser {
-        enum role "ADMIN, STORE_MANAGER, DATA_STEWARD, PRODUCT_ANALYST"
+        enum role "replaced by Account, removed later"
     }
 ```
 
@@ -86,8 +89,15 @@ the contract's format: they are stored first and sent in batches (outbox pattern
 never waits for the AI, and the "Data flow" view reads this table. `AnalyticsEvent` records how
 the store's features are used; it requires the ANALYTICS consent and is never sent to the AI.
 
+**Accounts.** `Account` holds the login of a villager (role `CUSTOMER`, linked to its `Villager`)
+or of a member of Nook's team (roles `ADMIN`, `STORE_MANAGER`, `DATA_STEWARD`,
+`PRODUCT_ANALYST`, no villager). The email is stored lowercase and unique; the password only as a
+bcrypt hash. `AuthSession` is one login session: the cookie holds a signed JWT that carries its
+id, so deleting the row ends the session at once. `StaffUser` is no longer used and will be
+removed by a later migration.
+
 **Erasure.** Deleting a `Villager` deletes, by `ON DELETE CASCADE`, their preferences, consents,
-cart, sessions and events. Their orders are kept for accounting (`villagerId` becomes null,
+cart, sessions and events, and their account with its login sessions. Their orders are kept for accounting (`villagerId` becomes null,
 `ON DELETE SET NULL`). `ErasureRequest` tracks the propagation to the recommendation service, with
 retries, and only keeps the pseudonym; the AI-side id is cleared once the AI confirmed. The seed
 skips villagers whose pseudonym has an erasure request, so re-running it never brings them back.
@@ -127,6 +137,43 @@ Limits of the chosen option:
 - Arrays have no foreign key: `favoriteCategoryIds` may point to a category that no longer exists,
   and the code must tolerate it.
 - Imported history orders use today's prices, not the prices paid.
+
+**Login: email + password, JWT in a cookie, session in the database.** (Issue #26.)
+
+- A villager signs up and logs in with an email and a password of at least 12 characters, with no
+  complexity rule. Villagers of the purchase history get a demo account from the seed
+  (`v-0001@nook.test`…, password `SEED_DEMO_PASSWORD`), as do the 4 staff accounts.
+- Passwords are hashed with **bcrypt** (cost 12, a random salt stored in the hash) after an
+  **HMAC-SHA256 with a server secret** (the pepper, `PASSWORD_PEPPER`), so a copy of the database
+  is not enough to test passwords, and bcrypt's 72-byte limit never cuts a password.
+- The session cookie (`fs_store`, httpOnly, `SameSite=Lax`, `Secure` in production) holds a
+  **JWT** (HS256, library `jose`, audience `store`) with the account id and the id of an
+  `AuthSession` row. The server checks the signature, then that the row still exists: logout and
+  erasure revoke the session at once. A session lasts 30 days after the last visit (extended at
+  most once a day, with a new JWT). The back-office will have its own cookie and audience.
+- Rights come from the account's **role** (`requireRole`); the store only accepts `CUSTOMER`.
+- Writes are refused unless they come from the store's origin (`SITE_ORIGIN`): with
+  `SameSite=Lax`, this protects against CSRF. CORS only allows that origin. Sign-up and login are
+  limited to 5 attempts per minute per IP address and email, and a wrong email or password give
+  the same answer, in the same time.
+
+Alternatives considered and set aside:
+
+- **Villager identifier only, without password** (the team's first plan): simplest for the
+  customers, but anyone who knows or guesses an identifier could read a villager's data.
+- **A JWT alone, without a database row**: no revocation, so a copied JWT would stay valid until
+  it expires, even after logout or erasure.
+- **A short JWT + a refresh token**: revocable too, but two cookies, a refresh route and more
+  cases to test, for no need at our size.
+- **`express-session` with a PostgreSQL store**: its table lives outside Prisma; **Better Auth**:
+  its own schema and response format; **Redis** sessions: one more service.
+
+Limits:
+
+- No "forgotten password" and no email check yet.
+- Expired sessions are refused but not deleted: a cleanup will be needed if the table grows.
+- The attempts limit is kept in the server's memory: it is reset when the server restarts and is
+  not shared between several server instances.
 
 **Seed.** `backend/prisma/seed.ts` (logic in `backend/src/seed/`) reads the CSV files with
 `csv-parse`, stops if a file or a column is missing, and sets aside a product whose unit cannot
