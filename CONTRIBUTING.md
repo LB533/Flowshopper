@@ -201,9 +201,9 @@ Request to `dev` and `main`, and again on every push to it:
 
 | Job | Checks |
 |---|---|
-| Commits, title and target branch | Every commit message and the PR title follow Conventional Commits (same commitlint rules as the hook); a PR to `main` comes from `dev` |
-| Backend | Prettier, ESLint (including the rules of [`backend/CODING.md`](backend/CODING.md)), TypeScript, build, unit and integration tests on PostgreSQL, coverage ≥ 60 % |
-| Frontend | Prettier, ESLint (including the rules of [`frontend/CODING.md`](frontend/CODING.md) and the strict accessibility rules), unit tests (Vitest), build (which also checks the types), end-to-end tests on desktop and phone with an axe accessibility check (Playwright) |
+| Commits, title, target branch and migrations | Every commit message and the PR title follow Conventional Commits (same commitlint rules as the hook); a PR to `main` comes from `dev`; a merged migration is never changed, and new migrations come last ([`backend/CODING.md` § Migrations](backend/CODING.md)) |
+| Backend | `schema.prisma` matches the migrations, Prettier, ESLint (including the rules of [`backend/CODING.md`](backend/CODING.md)), TypeScript, build, unit and integration tests on PostgreSQL, coverage ≥ 60 % |
+| Frontend | ESLint, build (which also checks the types) |
 | Docker images | `docker-compose.yml` is valid and the `migrate`, `server` and `site` images build |
 
 **A Pull Request is never merged while the CI is red.** GitHub does not block the merge button on

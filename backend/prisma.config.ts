@@ -17,5 +17,8 @@ export default defineConfig({
     // `env('DATABASE_URL')`: it throws when the variable is missing, and `prisma generate` runs
     // at image build time without any database setting.
     url: buildDatabaseUrl(process.env),
+    // Only for `npm run db:check`, which compares the migrations with the schema. Prisma empties
+    // this database every time: never point it to a database that holds data.
+    shadowDatabaseUrl: process.env.SHADOW_DATABASE_URL,
   },
 });

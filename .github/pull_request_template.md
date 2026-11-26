@@ -55,6 +55,15 @@ Closes #
 - [ ] Works at 200 % zoom, with no horizontal scrolling
 - [ ] New pages have an axe check in `e2e/`
 
+### Database schema
+
+<!-- Only if prisma/schema.prisma changes. Otherwise tick and mark "N/A". -->
+
+- [ ] One migration, with a clear name; no merged migration is changed
+- [ ] The seed still works; tried from an empty database (`docker compose down -v`)
+- [ ] `docs/ARCHITECTURE.md` § Data model is up to date
+- [ ] A removal or a rename is done in two PRs (`backend/CODING.md` § Migrations)
+
 ### Configuration and data
 
 - [ ] No secret, no real data, no model weights

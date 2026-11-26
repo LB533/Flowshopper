@@ -21,6 +21,7 @@ Configuration: `backend/.env` (copy `backend/.env.example`, see the root README 
 | `npm run db:generate` | Generate the Prisma client into `src/generated/` (not committed) |
 | `npm run db:migrate` | Development: create and apply a migration after changing `prisma/schema.prisma` |
 | `npm run db:deploy` | Apply the committed migrations |
+| `npm run db:check` | Check that `schema.prisma` matches the migrations (needs `db-test`; also in the CI) |
 | `npm run db:seed` | Fill the database from the provided CSV files (idempotent) |
 | `npm run db:reset` | Development only: drop the database, re-apply the migrations, then seed |
 
