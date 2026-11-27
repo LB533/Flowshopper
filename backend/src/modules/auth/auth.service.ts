@@ -1,8 +1,8 @@
 import { randomBytes, randomUUID } from 'node:crypto';
 import { jwtVerify, SignJWT } from 'jose';
 import { env } from '../../config/env.js';
-import { Prisma, type AccountRole } from '../../generated/prisma/client.js';
-import { prisma } from '../../lib/db.js';
+import type { AccountRole } from '../../generated/prisma/client.js';
+import { isUniqueViolation, prisma } from '../../lib/db.js';
 import { HttpError } from '../../lib/http-error.js';
 import { hashPassword, verifyPassword } from '../../lib/password.js';
 import { pseudonymFor } from '../../lib/pseudonym.js';
@@ -35,10 +35,6 @@ const accountSelect = { id: true, email: true, role: true, villagerId: true } as
 
 function storeExpiry(from: Date): Date {
   return new Date(from.getTime() + STORE_SESSION_DAYS * DAY_MS);
-}
-
-function isUniqueViolation(error: unknown): boolean {
-  return error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002';
 }
 
 function signStoreJwt(accountId: string, sessionId: string, expiresAt: Date): Promise<string> {

@@ -6,6 +6,7 @@ import { checkOrigin } from './middlewares/check-origin.js';
 import { errorHandler, notFound } from './middlewares/error-handler.js';
 import { authRouter } from './modules/auth/auth.routes.js';
 import { healthRouter } from './modules/health/health.routes.js';
+import { stripeRouter } from './modules/payment/stripe.routes.js';
 
 export const app = express();
 
@@ -13,6 +14,9 @@ const siteOrigin = new URL(env.SITE_ORIGIN).origin;
 
 // Only the store may call the server from a browser, with its cookies.
 app.use(cors({ origin: siteOrigin, credentials: true }));
+// Stripe's webhooks come before express.json() (the signature is computed on the raw body) and
+// before checkOrigin (Stripe sends no Origin header: its signature authenticates it).
+app.use('/stripe', stripeRouter);
 app.use(express.json());
 app.use(cookieParser());
 app.use(checkOrigin([siteOrigin]));
