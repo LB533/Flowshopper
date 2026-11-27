@@ -15,6 +15,8 @@ const baseEnv = {
   PSEUDONYM_SECRET: 'test-secret-for-pseudonyms-only',
   PASSWORD_PEPPER: 'test-pepper-for-passwords-only-0123456789',
   JWT_SECRET: 'test-secret-for-jwt-signatures-only-0123456789',
+  STRIPE_SECRET_KEY: 'sk_test_fake_key_for_tests_only',
+  STRIPE_WEBHOOK_SECRET: 'whsec_fake_secret_for_tests_only',
 };
 
 export default defineConfig({
