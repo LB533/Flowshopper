@@ -29,6 +29,8 @@ French provider (Iliad group), was studied as an alternative to Stripe.
    - no short expiry of an unpaid checkout: the server would have to cancel old orders itself.
 3. Local webhooks through the Stripe CLI (`stripe listen`), run by docker compose (profile
    `stripe`), forwarding to `/stripe/webhook`.
+4. Currency: prices are in hundredths of a bell, and Stripe has no bell. 1 bell is charged as
+   1 euro: `priceCents` is sent to Stripe as euro cents, unchanged.
 
 **Impact.** New dependency `stripe`; new variables `STRIPE_SECRET_KEY` and
 `STRIPE_WEBHOOK_SECRET`; every developer needs a Stripe account in test mode.
