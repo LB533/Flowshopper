@@ -1,3 +1,4 @@
+import type { Prisma } from '../../generated/prisma/client.js';
 import { prisma } from '../../lib/db.js';
 import { HttpError } from '../../lib/http-error.js';
 import { stockStatusOf, type StockStatus } from '../products/products.service.js';
@@ -120,7 +121,18 @@ export async function clearCart(villagerId: string): Promise<CartView> {
 }
 
 /**
- * Takes the products of a paid order out of the villager's . */
+ * Takes the products of a paid order out of the villager's cart, inside the payment's
+ * transaction. A product added since the checkout stays.
+ */
+export async function removeOrderedFromCart(
+  tx: Prisma.TransactionClient,
+  villagerId: string,
+  productIds: string[],
+): Promise<void> {
+  await tx.cartItem.deleteMany({ where: { cart: { villagerId }, productId: { in: productIds } } });
+}
+
+/** Why a product of the last order was not put back in the cart. */
 export type UsualSkipReason = 'UNAVAILABLE' | 'OUT_OF_STOCK' | 'CART_FULL';
 
 export type UsualCart = {

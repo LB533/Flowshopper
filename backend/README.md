@@ -54,9 +54,9 @@ src/
 │   └── error-handler.ts
 ├── modules/
 │   ├── auth/           # sign-up, login, logout, me; sessions (JWT + AuthSession row)
-│   ├── cart/           # GET /cart, PUT/DELETE /cart/items/:productId, DELETE /cart (villagers only)
+│   ├── cart/           # /cart, /cart/items/:productId, POST /cart/usual (villagers only)
 │   ├── health/         # GET /health, read by the store
-│   ├── payment/        # Stripe checkout and webhooks (docs/PAYMENT.md)
+│   ├── payment/        # POST /checkout, Stripe webhooks (docs/PAYMENT.md)
 │   ├── products/       # GET /products (search bar and filters), /products/filters, /products/:id
 │   └── privacy/        # consents (append-only, latest row per purpose wins)
 ├── seed/               # CSV parsing (parse.ts, pure) and database import (run.ts)

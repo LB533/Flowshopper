@@ -63,8 +63,8 @@ sequenceDiagram
     participant ST as Stripe
 
     V->>S: Pay the cart
-    S->>API: POST /checkout (not built yet, see below)
-    API->>DB: Read prices, active flag and stock
+    S->>API: POST /checkout
+    API->>DB: Read the cart, then prices, active flag and stock
     API->>ST: Create Checkout session (prices from DB, order id only)
     ST-->>API: Session id + payment page URL
     API->>DB: Order PENDING + lines + Payment PENDING (one transaction)
@@ -73,19 +73,28 @@ sequenceDiagram
     V->>ST: Pay with a card
     ST->>API: Webhook checkout.session.completed (signed)
     API->>API: Check the signature
-    API->>DB: One transaction: store event id, order CONFIRMED,<br/>payment SUCCEEDED, stock decremented
+    API->>DB: One transaction: store event id, order CONFIRMED,<br/>payment SUCCEEDED, stock decremented,<br/>paid products out of the cart
     API-->>ST: 200
     ST-->>V: Redirect to /orders/{id}
 ```
 
-1. **Checkout** (`createCheckout`, `checkout.service.ts`): the server reads each product's price,
+1. **Checkout** (`POST /checkout`, logged-in villagers only): the server reads the villager's cart
+   (`checkoutCart`). An empty cart, or one with a line that cannot be ordered (product inactive,
+   not enough stock), gives 409 before Stripe is called. The cart is **not** emptied yet: if the
+   villager gives up the payment, they find it as it was. The response is
+   `201 { orderId, checkoutUrl }`; the store redirects to `checkoutUrl`.
+   Then `createCheckout` (`checkout.service.ts`) reads each product's price,
    `active` flag and stock from the database; the browser's prices are never trusted. An unknown
    or inactive product gives 404 and a quantity above the stock gives 409, before Stripe is
    called. The order id is generated first, the Stripe session is opened, then the order, its
    lines and its payment are stored in one transaction. If Stripe fails, nothing is stored (502).
    The session expires after 30 minutes.
 2. **Stock is not reserved** at checkout: it is taken out only when the order is confirmed.
-3. **Confirmation** (`confirmOrder`): see § Webhooks handled.
+3. **Confirmation** (`confirmOrder`): see § Webhooks handled. In the same transaction, the paid
+   products are taken out of the villager's cart; a product added since the checkout stays.
+4. **Double click on "Pay"**: two `PENDING` orders and two Stripe sessions are created. Only one
+   can be paid; the other expires after 30 minutes without touching the stock. The store disables
+   the button after the first click.
 
 Order and payment statuses:
 
@@ -104,20 +113,21 @@ Order and payment statuses:
 | `modules/payment/stripe.routes.ts` | `POST /stripe/webhook`, with the raw body |
 | `modules/payment/stripe.controller.ts` | Checks the signature, handles the event, answers 200 |
 | `modules/payment/stripe.service.ts` | Signature check, exactly-once processing, event → order action |
-| `modules/payment/checkout.service.ts` | `createCheckout`, `confirmOrder`, `closeUnpaidOrder` (knows no Stripe event) |
+| `modules/payment/checkout.routes.ts`, `checkout.controller.ts` | `POST /checkout` |
+| `modules/payment/checkout.service.ts` | `checkoutCart`, `createCheckout`, `confirmOrder`, `closeUnpaidOrder` (knows no Stripe event) |
+| `modules/cart/cart.service.ts` | `getCart` (read by the checkout), `removeOrderedFromCart` (called on confirmation) |
 | `modules/payment/checkout.schemas.ts` | Order lines: 1 to 50 products, each once, quantity 1 to 99 |
-| `scripts/try-checkout.ts` | Development only: opens a checkout without the cart |
+| `scripts/try-checkout.ts` | Development only: opens a checkout without going through the cart |
 
 ### Not built yet
 
-- **`POST /checkout`**: waits for the cart (#30). It will read the lines from the cart service,
-  then call `createCheckout`. Until then, `npm run payment:try` opens a checkout by hand.
 - **Order page** `/orders/{id}`: Stripe redirects there after payment; the store has no such page
   yet. It must show the status read from the server (`PENDING` until the webhook arrives), never
   assume the payment succeeded.
 - **Real-time message** when an order is confirmed: the server has no WebSocket yet.
-- **Telling the AI** when a product reaches zero (`Stock.outOfStockReportedAt`, through the
-  outbox): part of the contract, waiting for the AI lead.
+- **Events for the AI**: `order_confirmed` and `stock_changed` (CONTRACT.md § 4.3), to write to
+  `OutboxEvent` in the webhook's transaction. The contract already defines them; they wait for the
+  outbox sender (#40). `stock_changed` with `quantity: 0` tells the AI a product is sold out.
 - **Refunds**: none automatic (see § Failure cases, oversold product).
 
 ## Webhooks handled
@@ -179,6 +189,7 @@ received twice (stock decremented once). Checked on the product on 2026-11-30 wi
 | Stripe is down when opening the checkout | 502 "Payment is unavailable, please try again later"; no order stored |
 | Product unknown or inactive | 404 "Product not available"; Stripe not called |
 | Quantity above the stock | 409 "Not enough stock for {name}"; Stripe not called |
+| Empty cart, or a line that cannot be ordered | 409 "Your cart is empty" or "Some products in your cart cannot be ordered"; Stripe not called |
 | Card refused | Stripe Checkout shows the error and the villager may try another card: no event. If they give up, the session expires after 30 minutes: order `EXPIRED` |
 | Checkout abandoned | `checkout.session.expired` after 30 minutes: order `EXPIRED`, stock unchanged |
 | Delayed payment (bank transfer…) fails | `checkout.session.async_payment_failed`: order `CANCELLED`, stock unchanged |
