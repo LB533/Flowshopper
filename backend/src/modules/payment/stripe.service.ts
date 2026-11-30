@@ -33,14 +33,17 @@ export function constructStripeEvent(
  */
 export async function handleStripeEvent(event: Stripe.Event): Promise<void> {
   try {
-    await prisma.$transaction(async (tx) => {
+    const orderId = await prisma.$transaction(async (tx) => {
       await tx.webhookEvent.create({ data: { id: event.id, type: event.type } });
       const orderId = await processStripeEvent(tx, event);
       await tx.webhookEvent.update({
         where: { id: event.id },
         data: { processedAt: new Date(), orderId },
       });
+      return orderId;
     });
+    // Logged once committed: a rolled-back processing is never reported as done.
+    logger.info({ eventId: event.id, type: event.type, orderId }, 'Stripe event processed');
   } catch (error) {
     if (!isUniqueViolation(error)) throw error;
     logger.info({ eventId: event.id, type: event.type }, 'Stripe event already processed');

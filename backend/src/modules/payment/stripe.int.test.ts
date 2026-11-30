@@ -137,6 +137,7 @@ async function stockOf(productId: string): Promise<number | undefined> {
 describe('payment confirmed by the webhook', () => {
   it('confirms a paid order and takes its products out of the stock', async () => {
     const orderId = await createBreadAndMilkOrder();
+    const info = vi.spyOn(logger, 'info');
 
     const res = await sendCheckoutEvent('checkout.session.completed', PAID);
 
@@ -156,6 +157,10 @@ describe('payment confirmed by the webhook', () => {
     ]);
     const event = await prisma.webhookEvent.findUniqueOrThrow({ where: { id: 'evt_checkout_1' } });
     expect(event.orderId).toBe(orderId);
+    expect(info).toHaveBeenCalledWith(
+      { eventId: 'evt_checkout_1', type: 'checkout.session.completed', orderId },
+      'Stripe event processed',
+    );
   });
 
   it('takes the stock out only once when the payment event is received twice', async () => {
@@ -224,10 +229,12 @@ describe('payment confirmed by the webhook', () => {
       lines: [{ productId: 'P-NOSTOCK', quantity: 1, unitPriceCents: 100 }],
     });
     vi.spyOn(logger, 'error').mockImplementation(() => undefined);
+    const info = vi.spyOn(logger, 'info');
 
     const res = await sendCheckoutEvent('checkout.session.completed', PAID);
 
     expect(res.status).toBe(500);
+    expect(info).not.toHaveBeenCalledWith(expect.anything(), 'Stripe event processed');
     expect((await prisma.order.findUniqueOrThrow({ where: { id: orderId } })).status).toBe(
       'PENDING',
     );
