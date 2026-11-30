@@ -25,6 +25,14 @@ const envSchema = z.object({
   PASSWORD_PEPPER: z.string().min(32, 'PASSWORD_PEPPER must be at least 32 characters'),
   // Key that signs the login JWTs (HS256). Changing it logs everyone out.
   JWT_SECRET: z.string().min(32, 'JWT_SECRET must be at least 32 characters'),
+  // Stripe, test mode only: a live key is refused so no real payment can be made by mistake.
+  STRIPE_SECRET_KEY: z
+    .string()
+    .regex(/^sk_test_\w+$/, 'STRIPE_SECRET_KEY must be a test key (sk_test_...)'),
+  // Signing secret of the webhooks: printed by `stripe listen` in development.
+  STRIPE_WEBHOOK_SECRET: z
+    .string()
+    .regex(/^whsec_\w+$/, 'STRIPE_WEBHOOK_SECRET must start with whsec_'),
   // Seed only: folder holding the provided CSV files, and stock used when the catalog has none.
   SEED_DATA_DIR: z.string().default('../Data'),
   SEED_INITIAL_STOCK: z.coerce.number().int().nonnegative().default(50),

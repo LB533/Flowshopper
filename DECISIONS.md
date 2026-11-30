@@ -7,6 +7,38 @@ Each entry has: Date and title, Context, Positions, Decision, Impact, Contract c
 
 ---
 
+## 2026-11-27 — Payment provider: Stripe rather than Stancer
+
+**Context.** Issue #33: test payments with a hosted checkout page and signed webhooks. Stancer, a
+French provider (Iliad group), was studied as an alternative to Stripe.
+
+**Positions.**
+
+- Web team: Stripe, decided on 2026-11-27 (Web 1).
+- AI team: not concerned (no change to the contract).
+
+**Decision.**
+
+1. Stripe, in test mode only: the server refuses to start with a key that is not `sk_test_...`.
+2. Stancer was set aside for the development cost, not for its features (it has a test mode,
+   test cards, a hosted page and signed webhooks):
+   - no CLI to forward webhooks locally: each developer would need a public HTTPS tunnel and to
+     register its URL with the API;
+   - no official Node.js SDK (PHP, Python, Perl and Shell only): the client and the signature
+     check would be ours to write and test;
+   - no short expiry of an unpaid checkout: the server would have to cancel old orders itself.
+3. Local webhooks through the Stripe CLI (`stripe listen`), run by docker compose (profile
+   `stripe`), forwarding to `/stripe/webhook`.
+4. Currency: prices are in hundredths of a bell, and Stripe has no bell. 1 bell is charged as
+   1 euro: `priceCents` is sent to Stripe as euro cents, unchanged.
+
+**Impact.** New dependency `stripe`; new variables `STRIPE_SECRET_KEY` and
+`STRIPE_WEBHOOK_SECRET`; every developer needs a Stripe account in test mode.
+
+**Contract change.** None.
+
+---
+
 ## 2026-11-26 — Login method and security of the accounts
 
 **Context.** Issue #26: villagers of the history, new sign-ups and Nook's team must log in. The

@@ -1,6 +1,6 @@
 # Flowshopper local stack: store, site server, recommendation API and PostgreSQL.
 # Usage: cp backend/.env.example backend/.env, then see README.md § Launch.
-# Configuration lives in backend/.env, given only to the db, migrate and server services.
+# Configuration lives in backend/.env, given only to the db, migrate, server and stripe-cli services.
 # Published ports can be changed from the shell, e.g. POSTGRES_PORT=5433 docker compose up.
 
 name: flowshopper
@@ -112,6 +112,23 @@ services:
       - ./AI/models:/app/models:ro
     ports:
       - "${RECO_PORT:-8000}:8000"
+
+  # Development only: the Stripe CLI forwards the test-mode webhooks to the server.
+  # `docker compose --profile stripe up stripe-cli`, see README.md § Launch > Payment webhooks.
+  stripe-cli:
+    image: stripe/stripe-cli:v1.55.15
+    profiles: ["stripe"]
+    # STRIPE_SECRET_KEY: the CLI logs in with it, no `stripe login` needed.
+    env_file: ./backend/.env
+    # Only the events the server handles (backend/src/modules/payment/stripe.service.ts).
+    # Start the server first: the CLI only forwards, it does not need compose to start it.
+    entrypoint:
+      - sh
+      - -c
+      - >-
+        stripe listen --api-key "$$STRIPE_SECRET_KEY"
+        --events checkout.session.completed,checkout.session.async_payment_succeeded,checkout.session.async_payment_failed,checkout.session.expired
+        --forward-to server:4000/stripe/webhook
 
 volumes:
   db-data:

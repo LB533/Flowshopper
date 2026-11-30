@@ -1,6 +1,6 @@
 import { PrismaPg } from '@prisma/adapter-pg';
 import { env } from '../config/env.js';
-import { PrismaClient } from '../generated/prisma/client.js';
+import { Prisma, PrismaClient } from '../generated/prisma/client.js';
 
 export function createPrismaClient(connectionString: string): PrismaClient {
   return new PrismaClient({ adapter: new PrismaPg({ connectionString }) });
@@ -14,4 +14,9 @@ export const prisma = globalForPrisma.prisma ?? createPrismaClient(env.DATABASE_
 
 if (env.NODE_ENV !== 'production') {
   globalForPrisma.prisma = prisma;
+}
+
+/** True when a write failed on a unique constraint (Prisma code P2002). */
+export function isUniqueViolation(error: unknown): boolean {
+  return error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002';
 }

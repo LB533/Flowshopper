@@ -40,6 +40,7 @@ Everything runs locally, except payment, which uses a provider in test mode.
 | Git | ≥ 2.40 | Version control |
 | Node.js | ≥ 20 | Commit hook (husky + commitlint), needed by both teams |
 | Docker with Docker Compose | Compose v2 | Runs the store, site server, recommendation API and PostgreSQL |
+| Stripe account (test mode) | — | Payment test keys; free, no real payment |
 
 TODO: list the other tools needed by each part, and the minimum machine (CPU, RAM, disk).
 
@@ -78,7 +79,7 @@ node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
 ```
 
 Use test keys only. Never commit `backend/.env`. `docker-compose.yml` gives it only to the `db`,
-`migrate` and `server` services: the store and the recommendation API never receive it.
+`migrate`, `server` and `stripe-cli` services: the store and the recommendation API never receive it.
 
 | Variable | Role | Example |
 |---|---|---|
@@ -91,6 +92,8 @@ Use test keys only. Never commit `backend/.env`. `docker-compose.yml` gives it o
 | `PSEUDONYM_SECRET` | Secret key of the villager pseudonyms (HMAC-SHA256), at least 16 characters. Changing it changes every pseudonym | a 64-character random hex string |
 | `PASSWORD_PEPPER` | Secret added to every password before hashing (bcrypt), never stored in the database, at least 32 characters. Changing it makes every password invalid | a 64-character random hex string |
 | `JWT_SECRET` | Key that signs the login JWTs (HS256), at least 32 characters. Changing it logs everyone out | a 64-character random hex string |
+| `STRIPE_SECRET_KEY` | Stripe secret key, **test mode only** (`sk_test_...`, a live key is refused). Stripe dashboard in test mode, Developers > API keys | `sk_test_...` |
+| `STRIPE_WEBHOOK_SECRET` | Signing secret of the webhooks, printed by the Stripe CLI (see § Launch > Payment webhooks) | `whsec_...` |
 | `SITE_ORIGIN` | Address of the store: the only origin allowed to call the server from a browser (CORS, write check) | `http://localhost:3000` |
 | `SEED_DATA_DIR` | Folder of the provided CSV files, relative to `backend/` (`/data` inside Docker) | `../Data` |
 | `SEED_INITIAL_STOCK` | Stock of a product when the catalog gives none | `50` |
@@ -109,7 +112,7 @@ example `POSTGRES_PORT=5433 docker compose up`:
 | `SITE_PORT` | Store port on your machine | `3000` |
 | `RECO_PORT` | Recommendation API port on your machine | `8000` |
 
-TODO: the variables of each part (payment test keys, etc.) once they exist.
+TODO: the variables of each part once they exist.
 
 ## Launch
 
@@ -161,12 +164,66 @@ Database commands, from `backend/`:
 | PostgreSQL | `docker compose up db` | `localhost:5432` |
 | Back-office | TODO | TODO |
 | Traffic simulator | TODO | TODO |
-| Payment webhook forwarding | TODO | TODO |
+| Payment webhook forwarding | `docker compose --profile stripe up stripe-cli` | → http://server:4000/stripe/webhook |
 | Recommendation API mock | TODO | TODO |
 | Recommendation API | `docker compose up reco` | http://localhost:8000 |
 
 To run the stable version of the other team's work: `git checkout main && git pull`, then the
 commands above. If anything else is needed, it is a README bug.
+
+### Payment webhooks
+
+Payments use Stripe in **test mode**: no real money moves. An order is confirmed only by the
+webhook that Stripe sends to `/stripe/webhook`. Locally, the Stripe CLI receives these webhooks and
+forwards them to the server.
+
+1. Create a Stripe account, switch the dashboard to test mode and copy the secret key
+   (`sk_test_...`) into `STRIPE_SECRET_KEY` in `backend/.env`.
+2. Get the webhook signing secret. It stays the same for a given key:
+
+   ```bash
+   docker compose run --rm --no-deps --entrypoint sh stripe-cli \
+     -c 'stripe listen --api-key "$STRIPE_SECRET_KEY" --print-secret'
+   ```
+
+   Copy the `whsec_...` it prints into `STRIPE_WEBHOOK_SECRET`, then restart the server.
+3. Start the server, then the forwarding in another terminal:
+
+   ```bash
+   docker compose up --no-build --scale reco=0 server
+   docker compose --profile stripe up stripe-cli
+   ```
+
+   `--no-build`: build the images first (§ Launch); the `reco` image cannot be built until `AI/`
+   has code.
+4. Try a payment (until the cart exists, a script opens the checkout of a seed villager):
+
+   ```bash
+   cd backend && npm run payment:try
+   ```
+
+   Open the printed URL and pay with the test card. The server logs the webhook, and the order
+   moves to `CONFIRMED`:
+
+   ```bash
+   docker compose exec db sh -c \
+     'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "SELECT id, status FROM \"Order\" ORDER BY \"createdAt\" DESC LIMIT 1"'
+   ```
+
+   `stripe trigger checkout.session.completed` also sends an event, but for a session that has
+   no order here: the server only logs "Paid checkout session has no order".
+
+With `npm run dev` (server on your machine), install the
+[Stripe CLI](https://docs.stripe.com/stripe-cli) and run instead:
+
+```bash
+stripe listen --api-key "$STRIPE_SECRET_KEY" \
+  --events checkout.session.completed,checkout.session.async_payment_succeeded,checkout.session.async_payment_failed,checkout.session.expired \
+  --forward-to localhost:4000/stripe/webhook
+```
+
+Test card: `4242 4242 4242 4242`, any future date, any CVC. Others are listed in the
+[Stripe docs](https://docs.stripe.com/testing).
 
 ## Tests
 
@@ -214,7 +271,7 @@ TODO: the AI cases (allergens, cold start).
 | [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) | Data model and technical choices. TODO: rest of the document | Web |
 | `docs/ACCESSIBILITY.md` | Accessibility. TODO: to be written | Web |
 | `docs/PRIVACY.md` | Personal data and consents. TODO: to be written | Web |
-| `docs/PAYMENT.md` | Payment. TODO: to be written | Web |
+| [`docs/PAYMENT.md`](docs/PAYMENT.md) | Payment: provider, flow, webhooks, local testing | Web |
 | `docs/INSTRUMENTATION.md` | Event collection. TODO: to be written | Web |
 | `docs/SIMULATOR.md` | Traffic simulator. TODO: to be written | Web |
 | `docs/TESTING.md` | Test strategy. TODO: to be written | Web |
