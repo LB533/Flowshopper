@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import type Stripe from 'stripe';
 import { env } from '../../config/env.js';
+import type { OrderItem, Prisma } from '../../generated/prisma/client.js';
 import { prisma } from '../../lib/db.js';
 import { HttpError } from '../../lib/http-error.js';
 import { logger } from '../../lib/logger.js';
@@ -91,4 +92,69 @@ async function openCheckoutSession(
   }
   if (!session.url) throw new HttpError(502, 'Payment is unavailable, please try again later');
   return { id: session.id, url: session.url };
+}
+
+/**
+ * Confirms the order paid through this checkout session and takes its products out of the
+ * stock, inside the webhook's transaction. Returns the order id, or null for an unknown session.
+ */
+export async function confirmOrder(
+  tx: Prisma.TransactionClient,
+  checkoutSessionId: string,
+  paymentIntentId: string | null,
+): Promise<string | null> {
+  const payment = await tx.payment.findUnique({
+    where: { checkoutSessionId },
+    include: { order: { include: { items: { orderBy: { productId: 'asc' } } } } },
+  });
+  if (!payment) {
+    logger.warn({ checkoutSessionId }, 'Paid checkout session has no order');
+    return null;
+  }
+  const { order } = payment;
+  const confirmed = await tx.order.updateMany({
+    where: { id: order.id, status: 'PENDING' },
+    data: { status: 'CONFIRMED', confirmedAt: new Date() },
+  });
+  if (confirmed.count === 0) {
+    logger.warn({ orderId: order.id, status: order.status }, 'Paid order was not pending');
+    return order.id;
+  }
+  await tx.payment.update({
+    where: { id: payment.id },
+    data: { status: 'SUCCEEDED', paymentIntentId },
+  });
+  await takeOutOfStock(tx, order.id, order.items);
+  return order.id;
+}
+
+/**
+ * Takes the ordered quantities out of the stock. The customer has already paid: a product sold
+ * out in the meantime goes below zero and is logged, to be refunded by hand.
+ */
+async function takeOutOfStock(
+  tx: Prisma.TransactionClient,
+  orderId: string,
+  items: OrderItem[],
+): Promise<void> {
+  for (const item of items) {
+    const stock = await tx.stock.update({
+      where: { productId: item.productId },
+      data: { quantity: { decrement: item.quantity } },
+    });
+    if (stock.quantity < 0) {
+      logger.warn(
+        { orderId, productId: item.productId, stock: stock.quantity },
+        'Product oversold',
+      );
+    }
+  }
+  await tx.stockMovement.createMany({
+    data: items.map((item) => ({
+      productId: item.productId,
+      delta: -item.quantity,
+      reason: 'ORDER' as const,
+      orderId,
+    })),
+  });
 }

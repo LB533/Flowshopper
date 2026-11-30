@@ -5,6 +5,7 @@ import { env } from '../../config/env.js';
 import { logger } from '../../lib/logger.js';
 import { stripe } from '../../lib/stripe.js';
 import { resetDatabase, testPrisma as prisma } from '../../test/db.js';
+import { createPendingOrder, createProduct, createVillager } from '../../test/fixtures.js';
 
 beforeEach(resetDatabase);
 afterEach(() => {
@@ -93,6 +94,143 @@ describe('POST /stripe/webhook', () => {
   it('stores nothing for an event with an invalid signature', async () => {
     await postWebhook(sign(payload, 'whsec_another_secret'));
 
+    expect(await prisma.webhookEvent.count()).toBe(0);
+  });
+});
+
+const SESSION_ID = 'cs_test_1';
+const PAID = { id: SESSION_ID, payment_status: 'paid', payment_intent: 'pi_test_1' };
+
+/** Sends a signed checkout.session event, as Stripe would. */
+function sendCheckoutEvent(type: string, session: Record<string, unknown>, id = 'evt_checkout_1') {
+  const body = JSON.stringify({
+    id,
+    object: 'event',
+    type,
+    data: { object: { object: 'checkout.session', ...session } },
+  });
+  return request(app)
+    .post('/stripe/webhook')
+    .set('Content-Type', 'application/json')
+    .set('Stripe-Signature', sign(body))
+    .send(body);
+}
+
+/** A pending order of 2 breads (stock 10) and 1 milk (stock 3). */
+async function createBreadAndMilkOrder(): Promise<string> {
+  await createVillager();
+  await createProduct({ id: 'P-BREAD', name: 'Bread', priceCents: 250, stock: 10 });
+  await createProduct({ id: 'P-MILK', name: 'Milk', priceCents: 120, stock: 3 });
+  return createPendingOrder({
+    sessionId: SESSION_ID,
+    lines: [
+      { productId: 'P-BREAD', quantity: 2, unitPriceCents: 250 },
+      { productId: 'P-MILK', quantity: 1, unitPriceCents: 120 },
+    ],
+  });
+}
+
+async function stockOf(productId: string): Promise<number | undefined> {
+  return (await prisma.stock.findUnique({ where: { productId } }))?.quantity;
+}
+
+describe('payment confirmed by the webhook', () => {
+  it('confirms a paid order and takes its products out of the stock', async () => {
+    const orderId = await createBreadAndMilkOrder();
+
+    const res = await sendCheckoutEvent('checkout.session.completed', PAID);
+
+    expect(res.status).toBe(200);
+    const order = await prisma.order.findUniqueOrThrow({
+      where: { id: orderId },
+      include: { payment: true },
+    });
+    expect(order.status).toBe('CONFIRMED');
+    expect(order.confirmedAt).toBeInstanceOf(Date);
+    expect(order.payment).toMatchObject({ status: 'SUCCEEDED', paymentIntentId: 'pi_test_1' });
+    expect([await stockOf('P-BREAD'), await stockOf('P-MILK')]).toEqual([8, 2]);
+    const movements = await prisma.stockMovement.findMany({ orderBy: { productId: 'asc' } });
+    expect(movements).toMatchObject([
+      { productId: 'P-BREAD', delta: -2, reason: 'ORDER', orderId },
+      { productId: 'P-MILK', delta: -1, reason: 'ORDER', orderId },
+    ]);
+    const event = await prisma.webhookEvent.findUniqueOrThrow({ where: { id: 'evt_checkout_1' } });
+    expect(event.orderId).toBe(orderId);
+  });
+
+  it('takes the stock out only once when the payment event is received twice', async () => {
+    await createBreadAndMilkOrder();
+
+    await sendCheckoutEvent('checkout.session.completed', PAID);
+    await sendCheckoutEvent('checkout.session.completed', PAID);
+
+    expect([await stockOf('P-BREAD'), await stockOf('P-MILK')]).toEqual([8, 2]);
+    expect(await prisma.stockMovement.count()).toBe(2);
+  });
+
+  it('keeps an unpaid completed checkout pending, then confirms it on async_payment_succeeded', async () => {
+    const orderId = await createBreadAndMilkOrder();
+
+    await sendCheckoutEvent('checkout.session.completed', { ...PAID, payment_status: 'unpaid' });
+
+    expect((await prisma.order.findUniqueOrThrow({ where: { id: orderId } })).status).toBe(
+      'PENDING',
+    );
+    expect(await stockOf('P-BREAD')).toBe(10);
+
+    await sendCheckoutEvent('checkout.session.async_payment_succeeded', PAID, 'evt_checkout_2');
+
+    expect((await prisma.order.findUniqueOrThrow({ where: { id: orderId } })).status).toBe(
+      'CONFIRMED',
+    );
+    expect(await stockOf('P-BREAD')).toBe(8);
+  });
+
+  it('ignores a paid session that has no order', async () => {
+    const warn = vi.spyOn(logger, 'warn').mockImplementation(() => undefined);
+
+    const res = await sendCheckoutEvent('checkout.session.completed', PAID);
+
+    expect(res.status).toBe(200);
+    expect(warn).toHaveBeenCalledWith(
+      { checkoutSessionId: SESSION_ID },
+      'Paid checkout session has no order',
+    );
+    expect(await prisma.stockMovement.count()).toBe(0);
+  });
+
+  it('confirms an oversold order and lets the stock go below zero', async () => {
+    const orderId = await createBreadAndMilkOrder();
+    await prisma.stock.update({ where: { productId: 'P-MILK' }, data: { quantity: 0 } });
+    const warn = vi.spyOn(logger, 'warn').mockImplementation(() => undefined);
+
+    await sendCheckoutEvent('checkout.session.completed', PAID);
+
+    expect((await prisma.order.findUniqueOrThrow({ where: { id: orderId } })).status).toBe(
+      'CONFIRMED',
+    );
+    expect(await stockOf('P-MILK')).toBe(-1);
+    expect(warn).toHaveBeenCalledWith(
+      { orderId, productId: 'P-MILK', stock: -1 },
+      'Product oversold',
+    );
+  });
+
+  it('stores nothing when the processing fails, so Stripe sends the event again', async () => {
+    await createVillager();
+    await createProduct({ id: 'P-NOSTOCK', name: 'No stock row', priceCents: 100 });
+    const orderId = await createPendingOrder({
+      sessionId: SESSION_ID,
+      lines: [{ productId: 'P-NOSTOCK', quantity: 1, unitPriceCents: 100 }],
+    });
+    vi.spyOn(logger, 'error').mockImplementation(() => undefined);
+
+    const res = await sendCheckoutEvent('checkout.session.completed', PAID);
+
+    expect(res.status).toBe(500);
+    expect((await prisma.order.findUniqueOrThrow({ where: { id: orderId } })).status).toBe(
+      'PENDING',
+    );
     expect(await prisma.webhookEvent.count()).toBe(0);
   });
 });

@@ -5,6 +5,7 @@ import { isUniqueViolation, prisma } from '../../lib/db.js';
 import { HttpError } from '../../lib/http-error.js';
 import { logger } from '../../lib/logger.js';
 import { stripe } from '../../lib/stripe.js';
+import { confirmOrder } from './checkout.service.js';
 
 /**
  * The Stripe event of a webhook, once its signature is checked. A missing or invalid signature
@@ -48,10 +49,25 @@ export async function handleStripeEvent(event: Stripe.Event): Promise<void> {
 
 /** Applies an event to the orders; returns the id of the order it concerns, if any. */
 function processStripeEvent(
-  _tx: Prisma.TransactionClient,
+  tx: Prisma.TransactionClient,
   event: Stripe.Event,
 ): Promise<string | null> {
-  // checkout.session.completed / expired / async_payment_failed: next pieces.
-  logger.info({ eventId: event.id, type: event.type }, 'Stripe event not handled');
-  return Promise.resolve(null);
+  switch (event.type) {
+    case 'checkout.session.completed':
+    case 'checkout.session.async_payment_succeeded': {
+      const session = event.data.object;
+      // A delayed payment method completes unpaid: async_payment_succeeded comes later.
+      if (session.payment_status !== 'paid') return Promise.resolve(null);
+      return confirmOrder(tx, session.id, paymentIntentIdOf(session));
+    }
+    // checkout.session.expired / async_payment_failed: next piece.
+    default:
+      logger.info({ eventId: event.id, type: event.type }, 'Stripe event not handled');
+      return Promise.resolve(null);
+  }
+}
+
+function paymentIntentIdOf(session: Stripe.Checkout.Session): string | null {
+  const intent = session.payment_intent;
+  return typeof intent === 'string' ? intent : (intent?.id ?? null);
 }

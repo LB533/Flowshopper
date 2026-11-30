@@ -4,6 +4,7 @@ import { HttpError } from '../../lib/http-error.js';
 import { logger } from '../../lib/logger.js';
 import { stripe } from '../../lib/stripe.js';
 import { resetDatabase, testPrisma as prisma } from '../../test/db.js';
+import { createProduct, createVillager } from '../../test/fixtures.js';
 import { createCheckout } from './checkout.service.js';
 
 const VILLAGER = 'V-1';
@@ -11,10 +12,7 @@ const SESSION = { id: 'cs_test_1', url: 'https://checkout.stripe.com/c/pay/cs_te
 
 beforeEach(async () => {
   await resetDatabase();
-  await prisma.villager.create({
-    data: { id: VILLAGER, pseudonym: 'Villager-00000001', origin: 'SIGNUP' },
-  });
-  await prisma.category.create({ data: { id: 'food', name: 'Food' } });
+  await createVillager(VILLAGER);
   await createProduct({ id: 'P-BREAD', name: 'Bread', priceCents: 250, stock: 10 });
   await createProduct({ id: 'P-MILK', name: 'Milk', priceCents: 120, stock: 3 });
 });
@@ -22,25 +20,6 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 afterAll(() => prisma.$disconnect());
-
-type ProductFixture = { id: string; name: string; priceCents: number; stock: number };
-
-async function createProduct({ id, name, priceCents, stock }: ProductFixture) {
-  await prisma.product.create({
-    data: {
-      id,
-      name,
-      categoryId: 'food',
-      priceCents,
-      quantity: '1',
-      unit: 'PIECE',
-      unitPriceCents: priceCents,
-      allergens: [],
-      allergenStatus: 'UNKNOWN',
-      stock: { create: { quantity: stock } },
-    },
-  });
-}
 
 // Stripe is outside the project: only its session creation is replaced.
 function mockStripeSession() {
