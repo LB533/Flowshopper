@@ -271,7 +271,7 @@ TODO: the AI cases (allergens, cold start).
 | [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) | Data model and technical choices. TODO: rest of the document | Web |
 | `docs/ACCESSIBILITY.md` | Accessibility. TODO: to be written | Web |
 | `docs/PRIVACY.md` | Personal data and consents. TODO: to be written | Web |
-| `docs/PAYMENT.md` | Payment. TODO: to be written | Web |
+| [`docs/PAYMENT.md`](docs/PAYMENT.md) | Payment: provider, flow, webhooks, local testing | Web |
 | `docs/INSTRUMENTATION.md` | Event collection. TODO: to be written | Web |
 | `docs/SIMULATOR.md` | Traffic simulator. TODO: to be written | Web |
 | `docs/TESTING.md` | Test strategy. TODO: to be written | Web |
