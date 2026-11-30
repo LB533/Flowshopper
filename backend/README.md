@@ -55,6 +55,8 @@ src/
 ├── modules/
 │   ├── auth/           # sign-up, login, logout, me; sessions (JWT + AuthSession row)
 │   ├── health/         # GET /health, read by the store
+│   ├── payment/        # Stripe checkout and webhooks (docs/PAYMENT.md)
+│   ├── products/       # GET /products (search bar and filters), /products/filters, /products/:id
 │   └── privacy/        # consents (append-only, latest row per purpose wins)
 ├── seed/               # CSV parsing (parse.ts, pure) and database import (run.ts)
 │   └── __fixtures__/   # small fictional CSV files for the tests
@@ -81,8 +83,9 @@ module = a new folder in `modules/` + one `app.use()` line in `app.ts`.
 
 ### Planned modules
 
-These follow the commit scopes in [CONTRIBUTING.md](../CONTRIBUTING.md). Only `privacy` has started
-(consent service, no route yet); the others do not exist yet.
+These follow the commit scopes in [CONTRIBUTING.md](../CONTRIBUTING.md). `auth`, `health`,
+`payment` and `products` exist; `privacy` has started (consent service, no route yet); the others
+do not exist yet.
 
 | Module | Scope | Content |
 |---|---|---|
