@@ -7,6 +7,7 @@ import { errorHandler, notFound } from './middlewares/error-handler.js';
 import { authRouter } from './modules/auth/auth.routes.js';
 import { cartRouter } from './modules/cart/cart.routes.js';
 import { healthRouter } from './modules/health/health.routes.js';
+import { checkoutRouter } from './modules/payment/checkout.routes.js';
 import { stripeRouter } from './modules/payment/stripe.routes.js';
 import { productsRouter } from './modules/products/products.routes.js';
 
@@ -28,6 +29,7 @@ app.use('/health', healthRouter);
 app.use('/auth', authRouter);
 app.use('/products', productsRouter);
 app.use('/cart', cartRouter);
+app.use('/checkout', checkoutRouter);
 
 app.use(notFound);
 app.use(errorHandler);

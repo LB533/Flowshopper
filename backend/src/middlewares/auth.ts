@@ -55,6 +55,13 @@ export function currentAccount(res: Response): SessionAccount {
   return account;
 }
 
+/** The logged-in villager's id; Nook's team accounts are not villagers (403). After `requireAuth`. */
+export function currentVillagerId(res: Response): string {
+  const { villagerId } = currentAccount(res);
+  if (!villagerId) throw new HttpError(403, 'Only villagers can do this');
+  return villagerId;
+}
+
 /** Lets the request through only for these roles. Place it after `requireAuth`. */
 export function requireRole(...roles: AccountRole[]): RequestHandler {
   return (_req, res, next) => {

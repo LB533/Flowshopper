@@ -6,6 +6,7 @@ import { prisma } from '../../lib/db.js';
 import { HttpError } from '../../lib/http-error.js';
 import { logger } from '../../lib/logger.js';
 import { stripe } from '../../lib/stripe.js';
+import { getCart, removeOrderedFromCart } from '../cart/cart.service.js';
 import type { CheckoutLine } from './checkout.schemas.js';
 
 /** Prices are in hundredths of a bell; 1 bell is charged as 1 euro (DECISIONS.md). */
@@ -57,6 +58,19 @@ export async function createCheckout(
     },
   });
   return { orderId, checkoutUrl: session.url };
+}
+
+/** Opens the payment of the villager's cart as it is now. */
+export async function checkoutCart(villagerId: string): Promise<NewCheckout> {
+  const cart = await getCart(villagerId);
+  if (cart.items.length === 0) throw new HttpError(409, 'Your cart is empty');
+  if (!cart.canCheckout) {
+    throw new HttpError(409, 'Some products in your cart cannot be ordered');
+  }
+  return createCheckout(
+    villagerId,
+    cart.items.map(({ productId, quantity }) => ({ productId, quantity })),
+  );
 }
 
 /** Opens the Stripe session. Only the order id is sent: no personal data goes to Stripe. */
@@ -125,6 +139,14 @@ export async function confirmOrder(
     data: { status: 'SUCCEEDED', paymentIntentId },
   });
   await takeOutOfStock(tx, order.id, order.items);
+  // An order of an erased villager has no villager any more, hence no cart.
+  if (order.villagerId) {
+    await removeOrderedFromCart(
+      tx,
+      order.villagerId,
+      order.items.map((item) => item.productId),
+    );
+  }
   return order.id;
 }
 

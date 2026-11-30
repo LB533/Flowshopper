@@ -59,7 +59,7 @@ describe('access to the cart', () => {
     expect(staff.body).toEqual({
       success: false,
       code: 403,
-      message: 'Only villagers have a cart',
+      message: 'Only villagers can do this',
     });
   });
 
@@ -193,5 +193,92 @@ describe('removing products', () => {
 
     expect(res.status).toBe(200);
     expect(cartOf(res)).toEqual({ items: [], totalCents: 0, canCheckout: false });
+  });
+});
+
+type OrderFixture = {
+  source: 'SITE' | 'HISTORY';
+  status?: 'CONFIRMED' | 'PENDING' | 'EXPIRED';
+  confirmedAt: string;
+  lines: { productId: string; quantity: number }[];
+};
+
+async function createOrder({ source, status = 'CONFIRMED', confirmedAt, lines }: OrderFixture) {
+  await prisma.order.create({
+    data: {
+      villagerId: 'V-1',
+      source,
+      status,
+      totalCents: 0,
+      confirmedAt: status === 'CONFIRMED' ? new Date(confirmedAt) : null,
+      createdAt: new Date(confirmedAt),
+      items: { create: lines.map((l) => ({ ...l, unitPriceCents: 100 })) },
+    },
+  });
+}
+
+function redoUsualCart(origin = ORIGIN) {
+  return request(app).post('/cart/usual').set('Cookie', cookie).set('Origin', origin);
+}
+
+type UsualBody = { cart: CartBody; added: number; skipped: unknown[] };
+
+describe('POST /cart/usual', () => {
+  it('puts back the products of the latest confirmed order, from the site or the history', async () => {
+    await createOrder({
+      source: 'HISTORY',
+      confirmedAt: '2026-10-01',
+      lines: [{ productId: 'P-MILK', quantity: 1 }],
+    });
+    await createOrder({
+      source: 'SITE',
+      confirmedAt: '2026-11-20',
+      lines: [{ productId: 'P-BREAD', quantity: 2 }],
+    });
+    await createOrder({
+      source: 'SITE',
+      status: 'EXPIRED',
+      confirmedAt: '2026-11-25',
+      lines: [{ productId: 'P-MILK', quantity: 3 }],
+    });
+
+    const res = await redoUsualCart();
+
+    expect(res.status).toBe(200);
+    const body = (res.body as { data: UsualBody }).data;
+    expect(body.added).toBe(1);
+    expect(body.cart.items).toMatchObject([{ productId: 'P-BREAD', quantity: 2 }]);
+    const item = await prisma.cartItem.findFirstOrThrow({ where: { productId: 'P-BREAD' } });
+    expect(item.addedFrom).toBeNull();
+  });
+
+  it('uses the history when the villager never ordered on the site', async () => {
+    await createOrder({
+      source: 'HISTORY',
+      confirmedAt: '2026-10-01',
+      lines: [{ productId: 'P-MILK', quantity: 5 }],
+    });
+
+    const res = await redoUsualCart();
+
+    // 5 ordered, 3 in stock.
+    expect((res.body as { data: UsualBody }).data.cart.items).toMatchObject([
+      { productId: 'P-MILK', quantity: 3 },
+    ]);
+  });
+
+  it('returns 404 when there is no previous order', async () => {
+    const res = await redoUsualCart();
+
+    expect(res.status).toBe(404);
+    expect(res.body).toEqual({ success: false, code: 404, message: 'No previous order to repeat' });
+  });
+
+  it('needs a logged-in villager and the store origin', async () => {
+    const anonymous = await request(app).post('/cart/usual').set('Origin', ORIGIN);
+    const otherSite = await redoUsualCart('https://evil.example');
+
+    expect(anonymous.status).toBe(401);
+    expect(otherSite.status).toBe(403);
   });
 });

@@ -1,10 +1,13 @@
+import request from 'supertest';
 import type Stripe from 'stripe';
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { app } from '../../app.js';
+import { env } from '../../config/env.js';
 import { HttpError } from '../../lib/http-error.js';
 import { logger } from '../../lib/logger.js';
 import { stripe } from '../../lib/stripe.js';
 import { resetDatabase, testPrisma as prisma } from '../../test/db.js';
-import { createProduct, createVillager } from '../../test/fixtures.js';
+import { createProduct, createVillager, loginAs } from '../../test/fixtures.js';
 import { createCheckout } from './checkout.service.js';
 
 const VILLAGER = 'V-1';
@@ -112,5 +115,75 @@ describe('createCheckout', () => {
 
     expect(await prisma.order.count()).toBe(0);
     expect(await prisma.payment.count()).toBe(0);
+  });
+});
+
+describe('POST /checkout', () => {
+  const ORIGIN = new URL(env.SITE_ORIGIN).origin;
+
+  async function fillCart(lines: { productId: string; quantity: number }[]) {
+    await prisma.cart.create({ data: { villagerId: VILLAGER, items: { create: lines } } });
+  }
+
+  async function checkout(cookie: string) {
+    return request(app).post('/checkout').set('Cookie', cookie).set('Origin', ORIGIN);
+  }
+
+  it('opens the payment of the cart, and leaves the cart as it is until it is paid', async () => {
+    mockStripeSession();
+    const cookie = await loginAs({ email: 'v1@nook.test', villagerId: VILLAGER });
+    await fillCart([
+      { productId: 'P-BREAD', quantity: 2 },
+      { productId: 'P-MILK', quantity: 1 },
+    ]);
+
+    const res = await checkout(cookie);
+
+    expect(res.status).toBe(201);
+    const { orderId, checkoutUrl } = (
+      res.body as { data: { orderId: string; checkoutUrl: string } }
+    ).data;
+    expect(checkoutUrl).toBe(SESSION.url);
+    const order = await prisma.order.findUniqueOrThrow({
+      where: { id: orderId },
+      include: { items: { orderBy: { productId: 'asc' } } },
+    });
+    expect(order).toMatchObject({ villagerId: VILLAGER, status: 'PENDING', totalCents: 620 });
+    expect(order.items).toMatchObject([
+      { productId: 'P-BREAD', quantity: 2 },
+      { productId: 'P-MILK', quantity: 1 },
+    ]);
+    expect(await prisma.cartItem.count()).toBe(2);
+  });
+
+  it('refuses an empty cart, or one that cannot be ordered, without calling Stripe', async () => {
+    const create = mockStripeSession();
+    const cookie = await loginAs({ email: 'v1@nook.test', villagerId: VILLAGER });
+
+    const empty = await checkout(cookie);
+    await fillCart([{ productId: 'P-MILK', quantity: 3 }]);
+    await prisma.stock.update({ where: { productId: 'P-MILK' }, data: { quantity: 1 } });
+    const notEnough = await checkout(cookie);
+
+    expect(empty.status).toBe(409);
+    expect(empty.body).toEqual({ success: false, code: 409, message: 'Your cart is empty' });
+    expect(notEnough.status).toBe(409);
+    expect(notEnough.body).toEqual({
+      success: false,
+      code: 409,
+      message: 'Some products in your cart cannot be ordered',
+    });
+    expect(create).not.toHaveBeenCalled();
+    expect(await prisma.order.count()).toBe(0);
+  });
+
+  it('needs a logged-in villager', async () => {
+    const staffCookie = await loginAs({ email: 'nook.store@nook.test', role: 'STORE_MANAGER' });
+
+    const anonymous = await request(app).post('/checkout').set('Origin', ORIGIN);
+    const staff = await checkout(staffCookie);
+
+    expect(anonymous.status).toBe(401);
+    expect(staff.status).toBe(403);
   });
 });

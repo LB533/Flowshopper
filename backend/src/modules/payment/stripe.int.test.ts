@@ -163,6 +163,28 @@ describe('payment confirmed by the webhook', () => {
     );
   });
 
+  it('takes the paid products out of the cart, and keeps one added since the checkout', async () => {
+    await createBreadAndMilkOrder();
+    await createProduct({ id: 'P-JAM', name: 'Jam', priceCents: 300, stock: 5 });
+    await prisma.cart.create({
+      data: {
+        villagerId: 'V-1',
+        items: {
+          create: [
+            { productId: 'P-BREAD', quantity: 2 },
+            { productId: 'P-MILK', quantity: 1 },
+            { productId: 'P-JAM', quantity: 1 },
+          ],
+        },
+      },
+    });
+
+    await sendCheckoutEvent('checkout.session.completed', PAID);
+
+    const left = await prisma.cartItem.findMany({ select: { productId: true } });
+    expect(left).toEqual([{ productId: 'P-JAM' }]);
+  });
+
   it('takes the stock out only once when the payment event is received twice', async () => {
     await createBreadAndMilkOrder();
 
