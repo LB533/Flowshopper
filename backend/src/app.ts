@@ -5,6 +5,7 @@ import { env } from './config/env.js';
 import { checkOrigin } from './middlewares/check-origin.js';
 import { errorHandler, notFound } from './middlewares/error-handler.js';
 import { authRouter } from './modules/auth/auth.routes.js';
+import { cartRouter } from './modules/cart/cart.routes.js';
 import { healthRouter } from './modules/health/health.routes.js';
 import { stripeRouter } from './modules/payment/stripe.routes.js';
 import { productsRouter } from './modules/products/products.routes.js';
@@ -26,6 +27,7 @@ app.use(checkOrigin([siteOrigin]));
 app.use('/health', healthRouter);
 app.use('/auth', authRouter);
 app.use('/products', productsRouter);
+app.use('/cart', cartRouter);
 
 app.use(notFound);
 app.use(errorHandler);
