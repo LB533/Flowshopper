@@ -15,7 +15,7 @@ export default tseslint.config(
       parserOptions: {
         projectService: {
           // Config files are outside tsconfig.json's `include`.
-          allowDefaultProject: ['*.config.ts', '*.config.js', 'prisma/seed.ts'],
+          allowDefaultProject: ['*.config.ts', '*.config.js', 'prisma/seed.ts', 'scripts/*.ts'],
         },
         tsconfigRootDir: import.meta.dirname,
       },
@@ -58,8 +58,8 @@ export default tseslint.config(
     rules: { 'max-lines-per-function': 'off' },
   },
   {
-    // The seed is a command-line script: it prints its report.
-    files: ['prisma/seed.ts'],
+    // Command-line scripts: they print their result.
+    files: ['prisma/seed.ts', 'scripts/*.ts'],
     rules: { 'no-console': 'off' },
   },
   {

@@ -192,6 +192,22 @@ forwards them to the server.
    ```bash
    docker compose --profile stripe up stripe-cli
    ```
+4. Try a payment (until the cart exists, a script opens the checkout of a seed villager):
+
+   ```bash
+   cd backend && npm run payment:try
+   ```
+
+   Open the printed URL and pay with the test card. The server logs the webhook, and the order
+   moves to `CONFIRMED`:
+
+   ```bash
+   docker compose exec db sh -c \
+     'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "SELECT id, status FROM \"Order\" ORDER BY \"createdAt\" DESC LIMIT 1"'
+   ```
+
+   `stripe trigger checkout.session.completed` also sends an event, but for a session that has
+   no order here: the server only logs "Paid checkout session has no order".
 
 With `npm run dev` (server on your machine), install the
 [Stripe CLI](https://docs.stripe.com/stripe-cli) and run instead:
