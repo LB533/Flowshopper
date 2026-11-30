@@ -7,6 +7,7 @@ import { errorHandler, notFound } from './middlewares/error-handler.js';
 import { authRouter } from './modules/auth/auth.routes.js';
 import { healthRouter } from './modules/health/health.routes.js';
 import { stripeRouter } from './modules/payment/stripe.routes.js';
+import { productsRouter } from './modules/products/products.routes.js';
 
 export const app = express();
 
@@ -24,6 +25,7 @@ app.use(checkOrigin([siteOrigin]));
 // One router per module (see backend/README.md).
 app.use('/health', healthRouter);
 app.use('/auth', authRouter);
+app.use('/products', productsRouter);
 
 app.use(notFound);
 app.use(errorHandler);
