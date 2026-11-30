@@ -187,11 +187,15 @@ forwards them to the server.
    ```
 
    Copy the `whsec_...` it prints into `STRIPE_WEBHOOK_SECRET`, then restart the server.
-3. Start the forwarding (with Docker, the server runs as the `server` service):
+3. Start the server, then the forwarding in another terminal:
 
    ```bash
+   docker compose up --no-build --scale reco=0 server
    docker compose --profile stripe up stripe-cli
    ```
+
+   `--no-build`: build the images first (§ Launch); the `reco` image cannot be built until `AI/`
+   has code.
 4. Try a payment (until the cart exists, a script opens the checkout of a seed villager):
 
    ```bash
@@ -213,7 +217,9 @@ With `npm run dev` (server on your machine), install the
 [Stripe CLI](https://docs.stripe.com/stripe-cli) and run instead:
 
 ```bash
-stripe listen --api-key "$STRIPE_SECRET_KEY" --forward-to localhost:4000/stripe/webhook
+stripe listen --api-key "$STRIPE_SECRET_KEY" \
+  --events checkout.session.completed,checkout.session.async_payment_succeeded,checkout.session.async_payment_failed,checkout.session.expired \
+  --forward-to localhost:4000/stripe/webhook
 ```
 
 Test card: `4242 4242 4242 4242`, any future date, any CVC. Others are listed in the

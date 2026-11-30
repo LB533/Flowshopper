@@ -120,13 +120,15 @@ services:
     profiles: ["stripe"]
     # STRIPE_SECRET_KEY: the CLI logs in with it, no `stripe login` needed.
     env_file: ./backend/.env
+    # Only the events the server handles (backend/src/modules/payment/stripe.service.ts).
+    # Start the server first: the CLI only forwards, it does not need compose to start it.
     entrypoint:
       - sh
       - -c
-      - stripe listen --api-key "$$STRIPE_SECRET_KEY" --forward-to server:4000/stripe/webhook
-    depends_on:
-      server:
-        condition: service_healthy
+      - >-
+        stripe listen --api-key "$$STRIPE_SECRET_KEY"
+        --events checkout.session.completed,checkout.session.async_payment_succeeded,checkout.session.async_payment_failed,checkout.session.expired
+        --forward-to server:4000/stripe/webhook
 
 volumes:
   db-data:
