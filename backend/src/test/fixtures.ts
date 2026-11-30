@@ -1,5 +1,7 @@
 // Rows created directly in the test database by the integration tests (*.int.test.ts).
-import type { AllergenStatus, NutriScore } from '../generated/prisma/enums.js';
+import type { AccountRole, AllergenStatus, NutriScore } from '../generated/prisma/enums.js';
+import { STORE_COOKIE } from '../middlewares/auth.js';
+import { createStoreSession } from '../modules/auth/auth.service.js';
 import { testPrisma as prisma } from './db.js';
 
 export async function createVillager(id = 'V-1'): Promise<void> {
@@ -74,4 +76,18 @@ export async function createPendingOrder({
     },
   });
   return order.id;
+}
+
+type LoginFixture = { email: string; role?: AccountRole; villagerId?: string };
+
+/**
+ * An account with an open store session; returns the Cookie header to send. The password is never
+ * used: the session is created directly, without the login route and its attempts limiter.
+ */
+export async function loginAs({ email, role = 'CUSTOMER', villagerId }: LoginFixture) {
+  const account = await prisma.account.create({
+    data: { email, passwordHash: 'not-used-by-the-tests', role, villagerId },
+  });
+  const { token } = await createStoreSession(account.id);
+  return `${STORE_COOKIE}=${token}`;
 }
