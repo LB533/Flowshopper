@@ -158,3 +158,33 @@ async function takeOutOfStock(
     })),
   });
 }
+
+/** Status of an unpaid order once its payment ends: abandoned checkout, or failed payment. */
+const ORDER_STATUS_AFTER = { EXPIRED: 'EXPIRED', FAILED: 'CANCELLED' } as const;
+
+/**
+ * Closes the pending order of a checkout session that will not be paid. The stock is not
+ * touched: it is only taken out when an order is confirmed. Returns the order id, or null for an
+ * unknown session.
+ */
+export async function closeUnpaidOrder(
+  tx: Prisma.TransactionClient,
+  checkoutSessionId: string,
+  paymentStatus: keyof typeof ORDER_STATUS_AFTER,
+): Promise<string | null> {
+  const payment = await tx.payment.findUnique({ where: { checkoutSessionId } });
+  if (!payment) {
+    logger.warn({ checkoutSessionId }, 'Checkout session has no order');
+    return null;
+  }
+  const closed = await tx.order.updateMany({
+    where: { id: payment.orderId, status: 'PENDING' },
+    data: { status: ORDER_STATUS_AFTER[paymentStatus] },
+  });
+  if (closed.count === 0) {
+    logger.warn({ orderId: payment.orderId }, 'Unpaid order was not pending');
+    return payment.orderId;
+  }
+  await tx.payment.update({ where: { id: payment.id }, data: { status: paymentStatus } });
+  return payment.orderId;
+}

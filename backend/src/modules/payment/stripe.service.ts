@@ -5,7 +5,7 @@ import { isUniqueViolation, prisma } from '../../lib/db.js';
 import { HttpError } from '../../lib/http-error.js';
 import { logger } from '../../lib/logger.js';
 import { stripe } from '../../lib/stripe.js';
-import { confirmOrder } from './checkout.service.js';
+import { closeUnpaidOrder, confirmOrder } from './checkout.service.js';
 
 /**
  * The Stripe event of a webhook, once its signature is checked. A missing or invalid signature
@@ -60,7 +60,12 @@ function processStripeEvent(
       if (session.payment_status !== 'paid') return Promise.resolve(null);
       return confirmOrder(tx, session.id, paymentIntentIdOf(session));
     }
-    // checkout.session.expired / async_payment_failed: next piece.
+    // A card refused on the checkout page does not end the session: the customer may try
+    // another card. If they give up, the session expires.
+    case 'checkout.session.expired':
+      return closeUnpaidOrder(tx, event.data.object.id, 'EXPIRED');
+    case 'checkout.session.async_payment_failed':
+      return closeUnpaidOrder(tx, event.data.object.id, 'FAILED');
     default:
       logger.info({ eventId: event.id, type: event.type }, 'Stripe event not handled');
       return Promise.resolve(null);

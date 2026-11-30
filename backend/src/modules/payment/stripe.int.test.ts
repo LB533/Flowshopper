@@ -234,3 +234,63 @@ describe('payment confirmed by the webhook', () => {
     expect(await prisma.webhookEvent.count()).toBe(0);
   });
 });
+
+describe('unpaid order closed by the webhook', () => {
+  it('expires a pending order whose checkout was abandoned, without touching the stock', async () => {
+    const orderId = await createBreadAndMilkOrder();
+
+    const res = await sendCheckoutEvent('checkout.session.expired', { id: SESSION_ID });
+
+    expect(res.status).toBe(200);
+    const order = await prisma.order.findUniqueOrThrow({
+      where: { id: orderId },
+      include: { payment: true },
+    });
+    expect(order.status).toBe('EXPIRED');
+    expect(order.payment?.status).toBe('EXPIRED');
+    expect([await stockOf('P-BREAD'), await stockOf('P-MILK')]).toEqual([10, 3]);
+    expect(await prisma.stockMovement.count()).toBe(0);
+  });
+
+  it('cancels a pending order whose delayed payment failed', async () => {
+    const orderId = await createBreadAndMilkOrder();
+
+    await sendCheckoutEvent('checkout.session.async_payment_failed', { id: SESSION_ID });
+
+    const order = await prisma.order.findUniqueOrThrow({
+      where: { id: orderId },
+      include: { payment: true },
+    });
+    expect(order.status).toBe('CANCELLED');
+    expect(order.payment?.status).toBe('FAILED');
+    expect(await stockOf('P-BREAD')).toBe(10);
+  });
+
+  it('never closes an order that is already confirmed', async () => {
+    const orderId = await createBreadAndMilkOrder();
+    vi.spyOn(logger, 'warn').mockImplementation(() => undefined);
+
+    await sendCheckoutEvent('checkout.session.completed', PAID);
+    await sendCheckoutEvent('checkout.session.expired', { id: SESSION_ID }, 'evt_checkout_2');
+
+    const order = await prisma.order.findUniqueOrThrow({
+      where: { id: orderId },
+      include: { payment: true },
+    });
+    expect(order.status).toBe('CONFIRMED');
+    expect(order.payment?.status).toBe('SUCCEEDED');
+    expect(await stockOf('P-BREAD')).toBe(8);
+  });
+
+  it('ignores an expired session that has no order', async () => {
+    const warn = vi.spyOn(logger, 'warn').mockImplementation(() => undefined);
+
+    const res = await sendCheckoutEvent('checkout.session.expired', { id: SESSION_ID });
+
+    expect(res.status).toBe(200);
+    expect(warn).toHaveBeenCalledWith(
+      { checkoutSessionId: SESSION_ID },
+      'Checkout session has no order',
+    );
+  });
+});
