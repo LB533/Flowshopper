@@ -30,6 +30,8 @@ at the repository root (README.md § Installation), or from the `DATA_DIR` varia
 |---|---|
 | `notebooks/01_data_exploration.ipynb` | Exploration of the provided CSV files (#20) |
 
+[`eval/DATA.md`](eval/DATA.md): summary of the provided data, for both teams.
+
 ## Dependencies
 
 - `uv add <lib>`: a dependency of the recommendation API (#27).
