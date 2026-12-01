@@ -268,6 +268,7 @@ TODO: the AI cases (allergens, cold start).
 | [`CONTRIBUTING.md`](CONTRIBUTING.md) | Branches, commits, Pull Requests, review, merge rules | Both |
 | `CONTRACT.md` | Interface contract between the site and the recommendation system | Both |
 | [`DECISIONS.md`](DECISIONS.md) | Decisions taken by both teams | Both |
+| [`AI/eval/DATA.md`](AI/eval/DATA.md) | Provided data: columns, identifiers, allergens, import | Both |
 | [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) | Data model and technical choices. TODO: rest of the document | Web |
 | `docs/ACCESSIBILITY.md` | Accessibility. TODO: to be written | Web |
 | `docs/PRIVACY.md` | Personal data and consents. TODO: to be written | Web |

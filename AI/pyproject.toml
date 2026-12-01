@@ -1,0 +1,19 @@
+[project]
+name = "flowshopper-reco"
+version = "0.1.0"
+description = "Flowshopper recommendation system: API, models and evaluation"
+requires-python = ">=3.13"
+# The API's dependencies (FastAPI…) come with #27.
+dependencies = []
+
+[dependency-groups]
+dev = [
+    "nbstripout>=0.9.2",
+]
+# Exploration only: never installed in the API image.
+notebooks = [
+    "ipykernel>=7.4.0",
+    "jupyterlab>=4.6.6",
+    "matplotlib>=3.11.2",
+    "pandas>=3.1.2",
+]
