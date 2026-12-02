@@ -29,6 +29,7 @@ at the repository root (README.md § Installation), or from the `DATA_DIR` varia
 | Notebook | Content |
 |---|---|
 | `notebooks/01_data_exploration.ipynb` | Exploration of the provided CSV files (#20) |
+| `notebooks/02_buy_again.ipynb` | Buy it again: dataset, models, threshold, rules, evaluation ([docs/BUY_AGAIN.md](../docs/BUY_AGAIN.md)) |
 
 [`eval/DATA.md`](eval/DATA.md): summary of the provided data, for both teams.
 
