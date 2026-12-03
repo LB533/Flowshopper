@@ -1,6 +1,7 @@
 # Flowshopper local stack: store, site server, recommendation API and PostgreSQL.
 # Usage: cp backend/.env.example backend/.env, then see README.md § Launch.
 # Configuration lives in backend/.env, given only to the db, migrate, server and stripe-cli services.
+# The recommendation API (reco) reads only AI/.env, which holds RECO_API_KEY and no other secret.
 # Published ports can be changed from the shell, e.g. POSTGRES_PORT=5433 docker compose up.
 
 name: flowshopper
@@ -106,10 +107,19 @@ services:
     build:
       context: ./AI
     restart: unless-stopped
+    # RECO_API_KEY only (cp AI/.env.example AI/.env). Optional for compose, so that the rest of the
+    # stack starts without it; the API itself refuses to start without a key.
+    env_file:
+      - path: ./AI/.env
+        required: false
     environment:
       MODELS_DIR: /app/models
+      STATE_DIR: /app/state
     volumes:
+      # Written by the training (python -m reco.buy_again.train), read-only for the API.
       - ./AI/models:/app/models:ro
+      # The API's own state: erased villagers must stay erased after a restart (CONTRACT.md § 5).
+      - reco-state:/app/state
     ports:
       - "${RECO_PORT:-8000}:8000"
 
@@ -132,3 +142,4 @@ services:
 
 volumes:
   db-data:
+  reco-state:

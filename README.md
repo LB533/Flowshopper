@@ -100,6 +100,7 @@ Use test keys only. Never commit `backend/.env`. `docker-compose.yml` gives it o
 | `SEED_INITIAL_STOCK` | Stock of a product when the catalog gives none | `50` |
 | `SEED_DEMO_PASSWORD` | Optional: password of every demo account created by the seed (`v-0001@nook.test`…, `nook.admin@nook.test`…), at least 12 characters. Without it, the seed creates no account | — |
 | `RECO_API_URL` | Optional: recommendation API. The site works without it | `http://localhost:8000` |
+| `RECO_API_KEY` | Key sent to the recommendation API, the same value as in `AI/.env`. Not read by the server yet (#39) | a 64-character random hex string |
 | `LOG_LEVEL` | Log level of the server: `fatal`, `error`, `warn`, `info`, `debug`, `trace` or `silent` | `info` |
 
 Published ports have defaults in `docker-compose.yml` and can be changed from the shell, for
@@ -113,7 +114,18 @@ example `POSTGRES_PORT=5433 docker compose up`:
 | `SITE_PORT` | Store port on your machine | `3000` |
 | `RECO_PORT` | Recommendation API port on your machine | `8000` |
 
-TODO: the variables of each part once they exist.
+### Recommendation API (`AI/.env`)
+
+The recommendation API reads **`AI/.env`** only (`cp AI/.env.example AI/.env`), never
+`backend/.env`. Never commit it.
+
+| Variable | Role | Example |
+|---|---|---|
+| `RECO_API_KEY` | Key every call must send (`Authorization: Bearer …`, CONTRACT.md § 1), at least 32 characters; the same value as `RECO_API_KEY` in `backend/.env`. The API refuses to start without it | a 64-character random hex string |
+| `MODELS_DIR` | Outside Docker only: folder of the files written by the training | `models` (in `AI/`) |
+| `STATE_DIR` | Outside Docker only: what the API writes itself, such as the erased villagers. In Docker, the `reco-state` volume | `state` (in `AI/`) |
+
+TODO: the variables of the other parts once they exist.
 
 ## Launch
 
@@ -136,10 +148,19 @@ orders). On an empty database this gives a ready store. The home page shows whet
 the site server and the database. Stop everything with `docker compose down`; add `-v` to also
 delete the database.
 
-TODO: `AI/` has no code yet, so the `reco` image does not build. Once it has a `requirements.txt`,
-`app/main.py` and a `GET /health` route, the whole stack starts with `docker compose up --build`.
-Model weights are not part of the images: put them in `AI/models/`, which is mounted read-only
-into the recommendation API.
+The recommendation API needs its key (§ Configuration > Recommendation API) and its model files,
+which are not part of the images: the training writes them to `AI/models/`, mounted read-only into
+the API. From the repository root:
+
+```bash
+cp AI/.env.example AI/.env                       # then set RECO_API_KEY
+(cd AI && uv sync --group train && uv run --group train python -m reco.buy_again.train)  # ~20 s
+docker compose up --build reco
+```
+
+Without the model files, the API still starts, `GET /health` answers `"modelReady": false` and Buy
+it again answers `503`. Without `RECO_API_KEY`, it refuses to start; the rest of the stack works
+without it.
 
 Without Docker, for development with hot reload (PostgreSQL still runs in Docker):
 
@@ -220,8 +241,7 @@ forwards them to the server.
    docker compose --profile stripe up stripe-cli
    ```
 
-   `--no-build`: build the images first (§ Launch); the `reco` image cannot be built until `AI/`
-   has code.
+   `--no-build`: build the images first (§ Launch).
 4. Try a payment (until the cart exists, a script opens the checkout of a seed villager):
 
    ```bash
@@ -271,6 +291,14 @@ npm run coverage             # all tests; fails under 60 %
 
 The integration tests empty every table: they refuse to run on a database whose name does not
 contain "test".
+
+Recommendation API, from `AI/` (no CSV file or trained model needed, except for the latency test,
+which is skipped without the model):
+
+```bash
+uv sync
+uv run pytest                # API format, key, errors, allergen and diet filters, erasure, Buy it again
+```
 
 Store, from `frontend/`:
 

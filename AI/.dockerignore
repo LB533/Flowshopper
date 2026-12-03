@@ -9,6 +9,8 @@ coverage/
 .env.*
 !.env.example
 models/
+# Local state of the API (erased villagers): the container has its own volume
+state/
 *.pt
 *.pth
 *.ckpt
