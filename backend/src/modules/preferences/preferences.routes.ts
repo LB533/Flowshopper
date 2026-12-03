@@ -3,10 +3,7 @@ import { env } from '../../config/env.js';
 import { requireAuth, requireRole } from '../../middlewares/auth.js';
 import { checkOrigin } from '../../middlewares/check-origin.js';
 import { validateBody } from '../../middlewares/validate.js';
-import {
-  getPreferencesController,
-  updatePreferencesController,
-} from './preferences.controller.js';
+import { getPreferencesController, updatePreferencesController } from './preferences.controller.js';
 import { updatePreferencesSchema } from './preferences.schemas.js';
 
 export const preferencesRouter = Router();

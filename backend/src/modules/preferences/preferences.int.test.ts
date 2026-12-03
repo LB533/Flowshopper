@@ -45,11 +45,7 @@ function get(cookie: string) {
 }
 
 function put(cookie: string, body: object) {
-  return request(app)
-    .put(PATH)
-    .set('Origin', ORIGIN)
-    .set('Cookie', cookie)
-    .send(body);
+  return request(app).put(PATH).set('Origin', ORIGIN).set('Cookie', cookie).send(body);
 }
 
 describe('GET /me/preferences', () => {
@@ -89,10 +85,7 @@ describe('GET /me/preferences', () => {
 
 describe('PUT /me/preferences', () => {
   it('answers 401 without a session', async () => {
-    const res = await request(app)
-      .put(PATH)
-      .set('Origin', ORIGIN)
-      .send({});
+    const res = await request(app).put(PATH).set('Origin', ORIGIN).send({});
 
     expect(res.status).toBe(401);
   });
@@ -164,12 +157,8 @@ describe('PUT /me/preferences', () => {
     const first = await put(cookie, { onboardingDone: true });
     const second = await put(cookie, { onboardingDone: true });
 
-    expect(first.body.data.onboardingDoneAt).toEqual(
-      expect.any(String),
-    );
+    expect(first.body.data.onboardingDoneAt).toEqual(expect.any(String));
 
-    expect(second.body.data.onboardingDoneAt).toBe(
-      first.body.data.onboardingDoneAt,
-    );
+    expect(second.body.data.onboardingDoneAt).toBe(first.body.data.onboardingDoneAt);
   });
 });

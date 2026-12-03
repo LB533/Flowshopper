@@ -34,9 +34,7 @@ const NOTHING_DECLARED: Preferences = {
 };
 
 /** Returns what the villager declared, or empty preferences if they declared nothing. */
-export async function getPreferences(
-  villagerId: string,
-): Promise<Preferences> {
+export async function getPreferences(villagerId: string): Promise<Preferences> {
   const preferences = await prisma.villagerPreference.findUnique({
     where: { villagerId },
     select: PREFERENCE_FIELDS,

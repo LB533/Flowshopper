@@ -1,9 +1,6 @@
 import type { RequestHandler } from 'express';
 import { currentVillagerId } from '../../middlewares/auth.js';
-import {
-  getPreferences,
-  savePreferences,
-} from './preferences.service.js';
+import { getPreferences, savePreferences } from './preferences.service.js';
 
 /** Returns the authenticated villager's preferences. */
 export const getPreferencesController: RequestHandler = async (_req, res) => {
