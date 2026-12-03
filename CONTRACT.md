@@ -67,7 +67,9 @@ A validation error adds one entry per invalid field:
 | Session id | UUID, created by the site | `"6f1c…"` |
 | Date and time | ISO 8601, UTC | `"2026-11-25T10:15:00Z"` |
 | Price | integer, hundredths of a bell | `1250` (12.50 bells) |
-| Allergen, diet, label | lowercase token, `_` instead of spaces | `"peanut"`, `"gluten_free"` |
+| Allergen | one of the 13 tokens of the catalog: `milk`, `gluten`, `eggs`, `nuts`, `soy`, `fish`, `celery`, `mustard`, `sulphites`, `peanuts`, `sesame`, `crustaceans`, `molluscs` | `"peanuts"` |
+| Diet | `vegetarian`, `vegan` or `gluten_free` | `"gluten_free"` |
+| Label | lowercase token of the catalog, `_` instead of spaces | `"organic"` |
 | Recommendation type | one of the values of § 3 | `"BUY_AGAIN"` |
 
 Unknown fields are ignored by the receiver, so adding an optional field is a MINOR change.
@@ -83,7 +85,7 @@ Only what the villager **declared**. Nothing is inferred (no health inference, e
 ```json
 {
   "diets": ["vegetarian"],
-  "allergens": ["peanut", "milk"],
+  "allergens": ["peanuts", "milk"],
   "favoriteCategoryIds": ["food-bakery"]
 }
 ```
@@ -128,7 +130,7 @@ One URL per recommendation type. All of them are `POST` (the request holds the p
 {
   "villagerId": "V-0001",
   "sessionId": "6f1c2a3e-…",
-  "preferences": { "diets": [], "allergens": ["peanut"], "favoriteCategoryIds": [] },
+  "preferences": { "diets": [], "allergens": ["peanuts"], "favoriteCategoryIds": [] },
   "limit": 10,
   "excludeProductIds": ["FS-0042"]
 }
@@ -150,14 +152,45 @@ One URL per recommendation type. All of them are `POST` (the request holds the p
   "code": 200,
   "data": {
     "type": "BUY_AGAIN",
-    "modelVersion": "2026-11-20",
-    "items": [{ "productId": "FS-0001" }]
+    "modelVersion": "buy-again-2026-11-01",
+    "items": [
+      {
+        "productId": "FS-0006",
+        "score": 0.77,
+        "reasonCode": "FREQUENT",
+        "reasonParams": { "count": 9, "orders": 10 },
+        "reason": "In 9 of your last 10 orders"
+      }
+    ],
+    "emptyReason": null
   }
 }
 ```
 
-The content of an item beyond `productId` (the reason shown to the customer, a score…) is an
-**open question** (§ 9).
+| Field | Required | Rule |
+|---|---|---|
+| `items[].productId` | yes | |
+| `items[].score` | no | Confidence between 0 and 1. For `BUY_AGAIN`, a calibrated probability that the product is in the next order |
+| `items[].reasonCode` | no | Why this product, as a code of the type (below) |
+| `items[].reasonParams` | no | The numbers of the reason (integers), so that the site can write its own text |
+| `items[].reason` | no | The reason as a short text in English, ready to show |
+| `emptyReason` | no | `null` when `items` is not empty; otherwise why it is empty (below) |
+
+Reason codes of `BUY_AGAIN` (the other types add theirs when they are built):
+
+| `reasonCode` | `reasonParams` | `reason` |
+|---|---|---|
+| `STREAK` | `orders` | "You bought it in your last 3 orders" |
+| `FREQUENT` | `count`, `orders` | "In 8 of your last 10 orders" |
+| `REGULAR` | `everyDays`, `daysAgo` | "You buy it about every 2 weeks, last time 15 days ago" |
+| `LAST_ORDER` | — | "In your last order" |
+| `BOUGHT_BEFORE` | `count` | "You have bought it 4 times" |
+
+| `emptyReason` | When |
+|---|---|
+| `insufficient_history` | Unknown villager, or not enough orders (fewer than 2 for `BUY_AGAIN`): the site can use cold start |
+| `no_eligible_product` | Every candidate was removed by the rules below (allergens, stock, `excludeProductIds`) |
+| `not_confident_enough` | Candidates are left, but the AI is not confident enough in any of them |
 
 ### Rules for the AI
 
@@ -167,7 +200,8 @@ The content of an item beyond `productId` (the reason shown to the customer, a s
 - Never return an out-of-stock product (except as the `productId` of a `REPLACE` request).
 - Never return a product of `excludeProductIds`, the same product twice, or more than `limit`
   items. Fewer items, even none, is a valid answer.
-- No answer may depend on an inferred health condition.
+- No answer may depend on an inferred health condition. A `reason` comes from the villager's own
+  data (orders, declared preferences) and never mentions health, a diet or an allergy.
 - An unknown `villagerId` is not an error: answer like for a villager without history.
 
 ### Rules for the site
@@ -178,6 +212,10 @@ The content of an item beyond `productId` (the reason shown to the customer, a s
 - **Fallback** (AI slow, down, error, or no item left): the site shows its own best sellers,
   computed from its database, filtered the same way. For `SIMILAR` and `REPLACE`, the best sellers
   of the same subcategory. A fallback shows no personal reason.
+- The site shows `reason` as it is, or writes its own text from `reasonCode` and `reasonParams`.
+  An unknown `reasonCode` is shown without a reason.
+- An empty list is a valid answer: the site uses its fallback, or shows nothing, and may use
+  `emptyReason` to choose (for example cold start for `insufficient_history`).
 - A suggestion can always be ignored, and nothing is added to the cart without an action from the
   customer.
 
@@ -187,7 +225,7 @@ The content of an item beyond `productId` (the reason shown to the customer, a s
 |---|---|
 | `400` | Invalid request (with `errors`) |
 | `401` | Missing or wrong key |
-| `503` | The model is not ready (for example, during training) |
+| `503` | The model is not ready (for example, during training), or the recommendation type is not built yet. For `POST /v1/events`: the AI does not store events yet, so the site keeps them and sends them again later (§ 4.1) |
 
 ---
 
@@ -349,10 +387,7 @@ When the contract changes, both mocks are updated (CONTRIBUTING.md § 9).
 
 To settle before version 1.0.0:
 
-1. **Content of a recommendation item** beyond `productId`: the reason shown to the customer
-   (a code that the site turns into text, or a text written by the AI) and a possible score.
-   To be proposed by the AI team.
-2. **Allergens without consent**: may the site send `preferences.allergens` with
+1. **Allergens without consent**: may the site send `preferences.allergens` with
    `villagerId: null`, so that the AI filters for visitors too? (The site filters again in any
    case.)
 
@@ -363,3 +398,4 @@ To settle before version 1.0.0:
 | Version | Date | Change |
 |---|---|---|
 | 1.0.0-draft | 2026-11-25 | First draft (Web team), to complete with the AI team |
+| 1.0.0-draft | 2026-12-03 | Content of a recommendation item (`score`, `reasonCode`, `reasonParams`, `reason`) and `emptyReason` (§ 3, open question 1 settled); closed lists of allergen and diet tokens, `peanuts` in the examples (§ 1, § 2); the other cases of `503` (§ 3). #74 |

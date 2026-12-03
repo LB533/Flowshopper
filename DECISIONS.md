@@ -7,6 +7,43 @@ Each entry has: Date and title, Context, Positions, Decision, Impact, Contract c
 
 ---
 
+## 2026-12-03 — Content of a recommendation item, allergen tokens
+
+**Context.** Issue #74. CONTRACT.md § 9, question 1 left the content of a recommendation item beyond
+`productId` to the AI team. The Buy it again route (#34, merged in #73) already serves a proposal.
+Building it also showed that the contract's examples say `"peanut"` where the catalog says
+`peanuts`, and that `503` has two more cases than the contract listed.
+
+**Positions.**
+
+- AI team: proposes this change; the Buy it again route follows it. The store is in English, so
+  `reason` is in English.
+- Web team: TODO: confirm in the review of this PR.
+
+**Decision.**
+
+1. An item may carry, besides `productId`: `score` (confidence between 0 and 1), `reasonCode` (a
+   code per recommendation type), `reasonParams` (its integers) and `reason` (a short text in
+   English, ready to show). All optional. The site shows `reason` or writes its own text from the
+   code and its numbers; an unknown code is shown without a reason.
+2. `data.emptyReason` says why a list is empty: `insufficient_history`, `no_eligible_product` or
+   `not_confident_enough`; `null` otherwise. An empty list stays a valid answer.
+3. A reason comes from the villager's own data and never mentions health, a diet or an allergy.
+4. Allergen tokens are the 13 of the catalog (`peanuts`, not `peanut`), diet tokens are
+   `vegetarian`, `vegan` and `gluten_free`: both sides use exactly these, so the allergen filter
+   cannot miss one.
+5. `503` is also the answer for a recommendation type not built yet, and for `POST /v1/events`
+   while the AI does not store events: the site keeps them and sends them again (§ 4.1).
+
+**Impact.** AI: the Buy it again reasons move from French to English (`fix(buy-again)` PR). Web:
+the client of the recommendation API (#39) reads the new fields; the future `mocks/reco-mock/`
+follows them. Nothing breaks meanwhile: unknown fields are ignored (§ 1).
+
+**Contract change.** Still `1.0.0-draft` (question 2 of § 9 stays open), new Changelog line:
+optional fields added (MINOR), examples and `503` cases clarified.
+
+---
+
 ## 2026-11-27 — Payment provider: Stripe rather than Stancer
 
 **Context.** Issue #33: test payments with a hosted checkout page and signed webhooks. Stancer, a
