@@ -1,0 +1,25 @@
+"""Rules shared by every recommendation feature (CONTRACT.md § 3, Rules for the AI)."""
+
+from collections.abc import Iterable
+
+
+def tokens_of(cell: str) -> frozenset[str]:
+    # A "|"-separated cell of the CSV files as a set of tokens ("" gives an empty set).
+    return frozenset(t for t in cell.split("|") if t)
+
+
+def product_allergens(cell: str) -> frozenset[str] | None:
+    # An empty allergen cell means UNKNOWN (None), never "no allergen".
+    return tokens_of(cell) or None
+
+
+def is_safe(allergens: frozenset[str] | None, declared: Iterable[str]) -> bool:
+    # A product may be shown to a villager who declared these allergens. Nothing declared: every
+    # product is safe. Something declared: an unknown field is never safe, and no declared allergen
+    # may be in the product.
+    declared = frozenset(declared)
+    if not declared:
+        return True
+    if allergens is None:
+        return False
+    return not (allergens & declared)
