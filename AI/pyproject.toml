@@ -19,3 +19,8 @@ notebooks = [
     "pandas>=3.1.2",
     "scikit-learn>=1.9.1",
 ]
+train = [
+    "lightgbm>=4.7.0",
+    "pandas>=3.1.2",
+    "scikit-learn>=1.9.1",
+]

@@ -536,6 +536,11 @@ notebooks = [
     { name = "pandas" },
     { name = "scikit-learn" },
 ]
+train = [
+    { name = "lightgbm" },
+    { name = "pandas" },
+    { name = "scikit-learn" },
+]
 
 [package.metadata]
 
@@ -546,6 +551,11 @@ notebooks = [
     { name = "jupyterlab", specifier = ">=4.6.6" },
     { name = "lightgbm", specifier = ">=4.7.0" },
     { name = "matplotlib", specifier = ">=3.11.2" },
+    { name = "pandas", specifier = ">=3.1.2" },
+    { name = "scikit-learn", specifier = ">=1.9.1" },
+]
+train = [
+    { name = "lightgbm", specifier = ">=4.7.0" },
     { name = "pandas", specifier = ">=3.1.2" },
     { name = "scikit-learn", specifier = ">=1.9.1" },
 ]
