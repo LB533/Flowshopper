@@ -74,7 +74,8 @@ All the configuration of the site server and its database is in **`backend/.env`
 
 ```bash
 cp backend/.env.example backend/.env
-# then set PSEUDONYM_SECRET, PASSWORD_PEPPER and JWT_SECRET, each with its own value from:
+# then set POSTGRES_PASSWORD (any value, local only) before the first start,
+# and PSEUDONYM_SECRET, PASSWORD_PEPPER and JWT_SECRET, each with its own value from:
 node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
 ```
 
@@ -84,7 +85,7 @@ Use test keys only. Never commit `backend/.env`. `docker-compose.yml` gives it o
 | Variable | Role | Example |
 |---|---|---|
 | `POSTGRES_USER` | PostgreSQL user | `flowshopper` |
-| `POSTGRES_PASSWORD` | PostgreSQL password (local only) | `change-me` |
+| `POSTGRES_PASSWORD` | PostgreSQL password (local only). **Required**: PostgreSQL does not start without it. Set it before the first start: the database keeps its first password (see § Launch > Troubleshooting) | `change-me` |
 | `POSTGRES_DB` | PostgreSQL database name | `flowshopper` |
 | `DATABASE_HOST`, `DATABASE_PORT` | Where the database is, seen from your machine (`npm run db:*`, `npm run dev`). The URL is built from `POSTGRES_USER`, `POSTGRES_PASSWORD` and `POSTGRES_DB`, so the password is written only once. Inside Docker, compose sets `db` and `5432` | `localhost`, `5432` |
 | `DATABASE_URL` | Optional: a full URL that replaces the variables above. Not to be set with Docker | — |
@@ -122,6 +123,11 @@ Start the store, the site server and PostgreSQL with Docker:
 docker compose build site server migrate
 docker compose up --scale reco=0 site
 ```
+
+Starting `site` also starts `db`, `migrate` and `server`. Do not run a plain `docker compose up` for
+now: it also builds `reco`, which fails (see the TODO below). If port 5432 is already used on your
+machine, start with `POSTGRES_PORT=5433 docker compose up --scale reco=0 site` and set
+`DATABASE_PORT=5433` in `backend/.env`.
 
 Before the site server starts, the `migrate` service applies the Prisma migrations of
 `backend/prisma/migrations/`, then runs the seed from `Data/` (about 40 s the first time, a few
@@ -161,7 +167,7 @@ Database commands, from `backend/`:
 |---|---|---|
 | Store | `docker compose up site` | http://localhost:3000 |
 | Site server | `docker compose up server` | http://localhost:4000/health |
-| PostgreSQL | `docker compose up db` | `localhost:5432` |
+| PostgreSQL | `docker compose up db` | `localhost:5432` (or `POSTGRES_PORT`) |
 | Back-office | TODO | TODO |
 | Traffic simulator | TODO | TODO |
 | Payment webhook forwarding | `docker compose --profile stripe up stripe-cli` | → http://server:4000/stripe/webhook |
@@ -170,6 +176,26 @@ Database commands, from `backend/`:
 
 To run the stable version of the other team's work: `git checkout main && git pull`, then the
 commands above. If anything else is needed, it is a README bug.
+
+### Troubleshooting
+
+First look at the state of the services and at their last logs:
+
+```bash
+docker compose ps -a                    # db and server "healthy", migrate "Exited (0)"
+docker compose logs db --tail 20
+docker compose logs migrate --tail 20
+```
+
+| Symptom | Cause | Fix |
+|---|---|---|
+| `db` stops at once: "superuser password is not specified" | `POSTGRES_PASSWORD` is empty in `backend/.env` | Set it, then start again |
+| "password authentication failed", with the right password | The password was changed after the first start: the database volume keeps the first one | `docker compose down -v`, then start again. It deletes the local database (accounts, carts and orders made on the site); the seed fills it again |
+| "port is already allocated" or "address already in use" on 5432 | Another PostgreSQL runs on your machine | Start with `POSTGRES_PORT=5433`, and set `DATABASE_PORT=5433` in `backend/.env` |
+| `migrate` exits with an error | A CSV file or one of its columns is missing in `Data/` (the error names it), or the database is unreachable | Check `Data/` (§ Installation), then the `db` logs |
+| `docker compose up` fails while building `reco` | `AI/` has no API yet | `docker compose up --scale reco=0 site` |
+| `npm run dev` or `npm run db:*` cannot reach the database | `DATABASE_PORT` differs from the published port | Use the same value as `POSTGRES_PORT` (5432 by default) |
+| A database client (DBeaver, psql) finds nothing | It points to another port, or to the other PostgreSQL of the machine | Use `localhost` and the port of `POSTGRES_PORT` (5432 by default), with the user and password of `backend/.env` |
 
 ### Payment webhooks
 
