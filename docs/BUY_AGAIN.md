@@ -5,28 +5,34 @@ product already bought will be in the villager's **next** order, a confidence th
 silent, and rules applied after the model. Everything below is true today; what is not built yet is
 marked **Not built yet**.
 
-Code: [`AI/notebooks/02_buy_again.ipynb`](../AI/notebooks/02_buy_again.ipynb) · Data:
+Code: study [`AI/notebooks/02_buy_again.ipynb`](../AI/notebooks/02_buy_again.ipynb), training
+[`AI/reco/buy_again/`](../AI/reco/buy_again/), API [`AI/app/`](../AI/app/) · Data:
 [`AI/eval/DATA.md`](../AI/eval/DATA.md) · Contract: [`CONTRACT.md`](../CONTRACT.md) § 3,
 type `BUY_AGAIN`.
 
 ## Status
 
 - Built: dataset, features, baseline and three models, calibration, threshold, business rules,
-  reasons, final evaluation on the held-out month. All in one notebook, with its checks as `assert`
-  cells (the notebook stops if one fails).
-- **Not built yet**: the API endpoint (`/v1/recommendations/buy-again`), the saved model in
-  `AI/models/`, a retraining script outside the notebook.
+  reasons, final evaluation on the held-out month, in the notebook (its checks are `assert` cells:
+  it stops if one fails).
+- Built: the training command, which refits the chosen model and writes the files the API serves,
+  and the route `POST /v1/recommendations/buy-again` (§ API), with pytest tests.
+- **Not built yet**: taking the site's new orders and stock changes into account (§ Limits).
 
 ## Run it
 
 From `AI/` ([`AI/README.md`](../AI/README.md)), with the CSV files in `Data/`:
 
 ```bash
-uv sync --group notebooks
-uv run --group notebooks jupyter nbconvert --to notebook --execute --inplace notebooks/02_buy_again.ipynb
+uv sync --group notebooks --group train
+uv run --group notebooks jupyter nbconvert --to notebook --execute --inplace notebooks/02_buy_again.ipynb  # the study
+uv run --group train python -m reco.buy_again.train   # the files the API serves, in AI/models/buy_again/
+uv run pytest                                          # the API's tests
 ```
 
-About 3 minutes on a 12-core machine. Seeds are fixed (`SEED = 42`); scikit-learn 1.9.1 and
+The study takes about 3 minutes on a 12-core machine, the training about 20 seconds. The training
+command uses the same code path as the notebook, moved to `AI/reco/buy_again/`, and gives the same
+model: threshold 0.66, 445 trees, validation PR-AUC 0.806. Seeds are fixed (`SEED = 42`); scikit-learn 1.9.1 and
 LightGBM 4.7.0 are pinned in `uv.lock`. Training times below vary from one machine to another; the
 metrics do not.
 
@@ -207,7 +213,7 @@ In this order, without changing any score:
 
 Every empty answer carries a reason:
 
-| `empty_reason` | When |
+| `emptyReason` | When |
 |---|---|
 | `insufficient_history` | unknown villager, or fewer than 2 orders: the site uses cold start |
 | `no_eligible_product` | every candidate was removed by rules 1-3 |
@@ -225,7 +231,7 @@ list.
 Built from the villager's own purchases before the target order, never from anything inferred. The
 first true rule wins:
 
-| `reason_code` | Rule | Text | Share (validation) | Bought |
+| `reasonCode` | Rule | Text | Share (validation) | Bought |
 |---|---|---|---|---|
 | `STREAK` | in each of the last m ≥ 3 orders | « Vous l'avez acheté lors de vos 3 dernières commandes » | 58 % | 87.5 % |
 | `FREQUENT` | in at least half of the last N orders (N ≤ 10, N ≥ 3) | « Dans 8 de vos 10 dernières commandes » | 37 % | 85.0 % |
@@ -233,25 +239,59 @@ first true rule wins:
 | `LAST_ORDER` | in the last order | « Dans votre dernière commande » | 1.6 % | 71.6 % |
 | `BOUGHT_BEFORE` | otherwise | « Vous l'avez déjà acheté 4 fois » | 0.4 % | 83.3 % |
 
-Each item carries `reason_code`, `reason_params` (the numbers) and `reason` (French text), so the
+Each item carries `reasonCode`, `reasonParams` (the numbers) and `reason` (French text), so the
 site can write its own text: this is the AI team's proposal for CONTRACT.md § 9, question 1. "Il y
 a N jours" is counted from the day of the request. A check fails the notebook if any reason
 contains a word about health, diet or allergy.
 
-Answer for one villager, as the notebook builds it:
+## API
+
+`POST /v1/recommendations/buy-again` (CONTRACT.md § 3), with the key of § 1:
 
 ```json
 {
-  "villager_id": "V-0001",
-  "feature": "buy_again",
-  "model_version": "buy-again-lightgbm-2026-12-02",
-  "items": [
-    {"product_id": "FS-0182", "score": 0.846, "reason_code": "FREQUENT",
-     "reason_params": {"count": 8, "orders": 10}, "reason": "Dans 8 de vos 10 dernières commandes"}
-  ],
-  "empty_reason": null
+  "villagerId": "V-0004",
+  "sessionId": "6f1c2a3e-…",
+  "preferences": { "diets": [], "allergens": ["milk"], "favoriteCategoryIds": [] },
+  "limit": 5,
+  "excludeProductIds": []
 }
 ```
+
+```json
+{
+  "success": true,
+  "code": 200,
+  "data": {
+    "type": "BUY_AGAIN",
+    "modelVersion": "buy-again-2026-11-01",
+    "items": [
+      { "productId": "FS-0006", "score": 0.77, "reasonCode": "FREQUENT",
+        "reasonParams": { "count": 9, "orders": 10 }, "reason": "Dans 9 de vos 10 dernières commandes" }
+    ],
+    "emptyReason": null
+  }
+}
+```
+
+- **Precomputed**: the training scores every villager's next order from their whole history (orders
+  up to 2026-10-31) and writes them to `AI/models/buy_again/serving.joblib`, with the facts of the
+  reasons and the allergens and stock of every product. The API loads it once at startup (under
+  1 second) and answers from memory: rules, threshold, k, reasons. It needs neither the CSV files
+  nor LightGBM.
+- **Latency** on the real model, 200 calls through the whole HTTP stack: **1.6 ms median, 2.2 ms
+  p95** (target: 100 ms). A test checks the p95 when the model is trained on the machine.
+- `limit` (1 to 50 in the contract) is capped at 5. The allergens are those of the request
+  (`preferences.allergens`), declared by the villager.
+- **Unknown villager**: `200` with `insufficient_history`, as the contract asks (an unknown villager
+  is not an error). Same for a villager with fewer than 2 orders and an erased one.
+- **Errors**: `400` invalid request or `villagerId: null` (Buy it again needs the PERSONALIZATION
+  consent), `401` missing or wrong key, `503` model not loaded (`GET /health` then says
+  `"modelReady": false`).
+- **Erasure** (`DELETE /v1/villagers/{id}`): the villager leaves the memory at once, is never loaded
+  again, and the next training leaves out their orders.
+- `serving.joblib` is loaded with joblib, which can run code from the file: only files written by
+  our own training are loaded, from a folder mounted read-only.
 
 ## Final results (test, October 2026, run once)
 
@@ -275,9 +315,8 @@ since it has no probability):
 | **LightGBM + threshold + rules** | 97.9 % | **86.6 %** | 4.77 | **0.849** | **0.809** | **0.828** |
 | Gap [95 %] | | | | +3.6 [+2.1, +5.1] | +2.0 [+0.8, +3.3] | +2.7 [+1.5, +3.9] |
 
-Answers: 877 villagers served, 15 `insufficient_history`, 4 `not_confident_enough`. Once the
-candidates are scored, rules and reasons take 1.9 ms per villager (median, p95 2.1 ms); scoring
-takes about 2 ms more.
+Answers: 877 villagers served, 15 `insufficient_history`, 4 `not_confident_enough`. Served by the
+API from precomputed scores, an answer takes 1.6 ms (median, p95 2.2 ms, § API).
 
 **Villagers who declared an allergen** (123): LightGBM shows fewer suggestions (3.96 per list)
 but they are right 84.9 % of the time, against 71.8 % for the baseline with the same rules. Their
@@ -316,13 +355,18 @@ not prove a gain at k = 3.
   then be checked again on a later month.
 - **Synthetic data**: the provided history covers one year of a fictional island; behaviour on the
   live site may differ.
+- **The served history stops at 2026-10-31**: the API does not store the site's events yet, so an
+  order placed on the site does not change the suggestions until events are stored and the model is
+  trained again. Same for the stock: the API filters on the stock of the catalog file, and the site
+  checks every item again before showing it (CONTRACT.md § 3).
 
 ## Open points
 
-1. **Content of an item** (CONTRACT.md § 9, question 1): proposal above (`score`, `reason_code`,
-   `reason_params`, `reason`), to agree with the Web team.
+1. **Content of an item** (CONTRACT.md § 9, question 1): proposal above (`score`, `reasonCode`,
+   `reasonParams`, `reason`, and `emptyReason` in the data), already served by the API, to agree
+   with the Web team in a `docs(contract)` PR. Unknown fields are ignored (§ 1), so the site is not
+   broken meanwhile.
 2. **Allergen tokens**: the contract's example says `"peanut"`, the data says `peanuts`. The list of
    tokens must be the same on both sides, or the filter can miss an allergen.
-3. **Unknown villager**: the contract says it is not an error (answer like a villager without
-   history); the notebook answers `insufficient_history`. To confirm when the API is written.
-4. **Not built yet**: the API endpoint, the saved model in `AI/models/` and a retraining command.
+3. **Events**: `POST /v1/events` answers `503` until the AI stores them, so that the site keeps
+   them; storing them is the next step to serve recent orders.
