@@ -30,6 +30,7 @@ at the repository root (README.md § Installation), or from the `DATA_DIR` varia
 |---|---|
 | `notebooks/01_data_exploration.ipynb` | Exploration of the provided CSV files (#20) |
 | `notebooks/02_buy_again.ipynb` | Buy it again: dataset, models, threshold, rules, evaluation ([docs/BUY_AGAIN.md](../docs/BUY_AGAIN.md)) |
+| `notebooks/03_similar_products.ipynb` | Similar products: three models compared, and the choice for `replace` and `similar` (#35) |
 
 [`eval/DATA.md`](eval/DATA.md): summary of the provided data, for both teams.
 
