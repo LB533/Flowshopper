@@ -146,6 +146,29 @@ jobs:
           path: frontend/test-results/
           retention-days: 7
 
+  ai:
+    name: AI (dependencies, tests)
+    if: github.event.action != 'edited'
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: AI
+    steps:
+      - uses: actions/checkout@v7
+
+      # uv downloads Python 3.13 itself (AI/.python-version) and installs the locked dependencies.
+      - run: pipx install uv
+      - name: Dependencies match uv.lock
+        run: uv sync --locked
+      # The image installs requirements.txt: it must be the export of uv.lock (AI/README.md).
+      - name: requirements.txt is up to date
+        run: |
+          uv export --no-dev --no-emit-project --format requirements-txt -o requirements.txt
+          git diff --exit-code requirements.txt
+      # No CSV file or model needed; the latency test is skipped without the trained model.
+      - name: Tests (pytest)
+        run: uv run pytest
+
   docker:
     name: Docker images
     if: github.event.action != 'edited'
@@ -154,6 +177,7 @@ jobs:
       - uses: actions/checkout@v7
 
       # docker-compose.yml reads backend/.env; the template is enough to build the images.
+      # AI/.env is optional for compose: the reco image builds without it.
       - run: cp backend/.env.example backend/.env
       - run: docker compose config --quiet
-      - run: docker compose build migrate server site
+      - run: docker compose build migrate server site reco

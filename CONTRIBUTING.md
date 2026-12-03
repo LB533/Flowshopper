@@ -204,7 +204,8 @@ Request to `dev` and `main`, and again on every push to it:
 | Commits, title, target branch and migrations | Every commit message and the PR title follow Conventional Commits (same commitlint rules as the hook); a PR to `main` comes from `dev`; a merged migration is never changed, and new migrations come last ([`backend/CODING.md` § Migrations](backend/CODING.md)) |
 | Backend | `schema.prisma` matches the migrations, Prettier, ESLint (including the rules of [`backend/CODING.md`](backend/CODING.md)), TypeScript, build, unit and integration tests on PostgreSQL, coverage ≥ 60 % |
 | Frontend | ESLint, build (which also checks the types) |
-| Docker images | `docker-compose.yml` is valid and the `migrate`, `server` and `site` images build |
+| AI | The dependencies match `AI/uv.lock`, `AI/requirements.txt` is its up-to-date export, pytest tests of the recommendation API |
+| Docker images | `docker-compose.yml` is valid and the `migrate`, `server`, `site` and `reco` images build |
 
 **A Pull Request is never merged while the CI is red.** GitHub does not block the merge button on
 this repository, so the reviewer checks it. Fix the cause in a new commit (or a fixup commit) rather

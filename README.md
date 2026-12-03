@@ -275,7 +275,7 @@ Test card: `4242 4242 4242 4242`, any future date, any CVC. Others are listed in
 
 Every Pull Request is checked by the CI (`.github/workflows/ci.yml`, details in CONTRIBUTING.md
 § Continuous integration): commit messages and title, target branch, backend and store lint, types,
-build and tests, and the Docker images. A Pull Request is never merged while the CI is red.
+build and tests, the recommendation API's tests, and the Docker images. A Pull Request is never merged while the CI is red.
 
 The same checks, locally. Site server, from `backend/`:
 
