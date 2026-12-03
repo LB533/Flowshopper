@@ -12,6 +12,7 @@ AI_DIR = Path(__file__).resolve().parents[1]
 class Settings:
     api_key: str  # RECO_API_KEY, shared with the site server, never committed
     models_dir: Path  # where the training wrote its files (read-only in Docker)
+    state_dir: Path  # what the API writes itself, such as the erased villagers (writable)
 
 
 def load_settings() -> Settings:
@@ -19,4 +20,5 @@ def load_settings() -> Settings:
     key = os.environ.get("RECO_API_KEY", "")
     if len(key) < 32:
         raise RuntimeError("RECO_API_KEY must be set, with at least 32 characters")
-    return Settings(api_key=key, models_dir=Path(os.environ.get("MODELS_DIR", AI_DIR / "models")))
+    return Settings(api_key=key, models_dir=Path(os.environ.get("MODELS_DIR", AI_DIR / "models")),
+                    state_dir=Path(os.environ.get("STATE_DIR", AI_DIR / "state")))

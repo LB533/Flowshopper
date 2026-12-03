@@ -1,6 +1,6 @@
 """The allergen rule shared by every feature (CONTRACT.md § 3): an unknown field is never safe."""
 
-from reco.filters import is_safe, product_allergens, tokens_of
+from reco.filters import fits_diets, is_safe, product_allergens, tokens_of
 
 MILK = frozenset({"milk"})
 
@@ -32,3 +32,29 @@ def test_tokens_of_splits_on_pipes_and_ignores_empty_parts():
     assert tokens_of("eggs|gluten|milk") == frozenset({"eggs", "gluten", "milk"})
     assert tokens_of("") == frozenset()
     assert tokens_of("milk|") == MILK
+
+
+# Declared diets (used by the features that filter on them; Buy it again does not).
+NO_LABEL = frozenset()
+
+
+def test_no_declared_diet_everything_fits():
+    assert fits_diets(NO_LABEL, "Food", [])
+
+
+def test_a_diet_says_nothing_about_non_food_products():
+    assert fits_diets(NO_LABEL, "Household", ["vegan"])
+
+
+def test_a_missing_label_is_not_a_yes():
+    assert not fits_diets(NO_LABEL, "Food", ["vegetarian"])
+
+
+def test_a_vegan_product_suits_a_vegetarian():
+    assert fits_diets(frozenset({"vegan"}), "Food", ["vegetarian"])
+    assert not fits_diets(frozenset({"vegetarian"}), "Food", ["vegan"])
+
+
+def test_every_declared_diet_must_fit():
+    assert fits_diets(frozenset({"vegan", "gluten_free"}), "Beverages", ["vegan", "gluten_free"])
+    assert not fits_diets(frozenset({"vegan"}), "Food", ["vegan", "gluten_free"])

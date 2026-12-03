@@ -1,7 +1,9 @@
-"""Request and response bodies of CONTRACT.md § 2, § 3 and § 6. Unknown fields are ignored (§ 1)."""
+"""Request and response bodies of CONTRACT.md § 2 to § 6. Unknown fields are ignored (§ 1)."""
 
+from datetime import datetime
 from enum import StrEnum
 from typing import Annotated, Literal
+from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 
@@ -67,6 +69,29 @@ class RecommendationData(BaseModel):
     modelVersion: str
     items: list[RecommendationItem]
     emptyReason: EmptyReason | None = None  # proposal: why the list is empty, null otherwise
+
+
+class Event(BaseModel):
+    # One event of CONTRACT.md § 4.1. The type is checked per event once events are stored
+    # (an unknown type is then "rejected", not a 400 for the whole batch).
+    model_config = ConfigDict(extra="ignore")
+    id: UUID
+    type: str = Field(min_length=1, max_length=50)
+    contractVersion: str
+    occurredAt: datetime
+    sessionId: str | None
+    villagerId: Id | None
+    simulated: bool
+    payload: dict
+
+
+class EventBatch(BaseModel):
+    events: list[Event] = Field(min_length=1, max_length=100)  # at most 100 per call (§ 4.1)
+
+
+class ErasureData(BaseModel):
+    villagerId: str
+    erased: bool
 
 
 class HealthData(BaseModel):

@@ -23,3 +23,17 @@ def is_safe(allergens: frozenset[str] | None, declared: Iterable[str]) -> bool:
     if allergens is None:
         return False
     return not (allergens & declared)
+
+
+DIET_CATEGORIES = {"Food", "Beverages"}  # a diet says nothing about soap or pet food
+# The labels that satisfy each declared diet: a vegan product also suits a vegetarian.
+DIET_LABELS = {"vegetarian": {"vegetarian", "vegan"}, "vegan": {"vegan"}, "gluten_free": {"gluten_free"}}
+
+
+def fits_diets(labels: frozenset[str], category: str, declared: Iterable[str]) -> bool:
+    # A food or drink fits the declared diets only if its labels say so: a missing label is not a
+    # yes. Used by the features that filter on diets; Buy it again does not (team decision).
+    declared = frozenset(declared)
+    if not declared or category not in DIET_CATEGORIES:
+        return True
+    return all(labels & DIET_LABELS.get(diet, {diet}) for diet in declared)

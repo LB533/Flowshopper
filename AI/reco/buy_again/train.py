@@ -25,6 +25,7 @@ from sklearn.metrics import average_precision_score, roc_auc_score
 
 from reco.buy_again.features import MODEL_FEATURES, build_dataset, load_data, next_order_targets, training_targets
 from reco.buy_again.reasons import purchase_facts
+from reco.erasure import read_erased
 from reco.filters import product_allergens
 
 AI_DIR = Path(__file__).resolve().parents[2]
@@ -74,10 +75,13 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--data-dir", type=Path, default=Path(os.environ.get("DATA_DIR", AI_DIR.parent / "Data")))
     parser.add_argument("--models-dir", type=Path, default=Path(os.environ.get("MODELS_DIR", AI_DIR / "models")))
+    # Where the API keeps the erased villagers: their orders are never used again (CONTRACT.md § 5).
+    parser.add_argument("--state-dir", type=Path, default=Path(os.environ.get("STATE_DIR", AI_DIR / "state")))
     args = parser.parse_args()
     start = time.perf_counter()
 
-    lines, orders, catalog = load_data(args.data_dir)
+    erased = read_erased(args.state_dir)
+    lines, orders, catalog = load_data(args.data_dir, exclude=erased)
     dataset = build_dataset(lines, orders, catalog, training_targets(orders, VALID_START, TEST_START))
     booster, calibrated = fit(dataset)
 
@@ -112,6 +116,7 @@ def main() -> None:
         "validation": {"roc_auc": roc_auc_score(valid.label, valid.score),
                        "pr_auc": average_precision_score(valid.label, valid.score)},
         "villagers": int(candidates.villager_id.nunique()), "candidates": len(candidates),
+        "erased_villagers_left_out": len(erased),
     }
     joblib.dump({"booster": booster, "calibrated": calibrated, "features": MODEL_FEATURES}, out / "model.joblib")
     joblib.dump({"candidates": candidates, "products": products}, out / "serving.joblib")

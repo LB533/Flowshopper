@@ -23,6 +23,8 @@ coverage/
 # Everything the training writes in AI/models/ (weights, serving tables, meta.json)
 AI/models/*
 !AI/models/.gitkeep
+# What the recommendation API writes itself (erased villagers…): local state, never committed
+AI/state/
 
 # Local assistant workspace
 .CLAUDE/

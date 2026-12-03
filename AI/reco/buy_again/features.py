@@ -24,11 +24,13 @@ LENGTH_DEPENDENT = ["up_count", "u_orders", "u_distinct_products", "up_orders_si
 MODEL_FEATURES = [f for f in USER_PRODUCT + VILLAGER + PRODUCT if f not in LENGTH_DEPENDENT] + CATEGORICAL
 
 
-def load_data(data_dir: Path) -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]:
+def load_data(data_dir: Path, exclude: frozenset[str] | set[str] = frozenset()) -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]:
     # The provided CSV files: order lines, one row per order, and the catalog (cells kept as text,
-    # so that an empty cell stays "" and is never guessed).
+    # so that an empty cell stays "" and is never guessed). The orders of the villagers in
+    # `exclude` (erased, CONTRACT.md § 5) are dropped before anything is computed from them.
     lines = pd.read_csv(data_dir / "flowshopper_orders.csv", parse_dates=["order_date"],
                         dtype={"order_id": str, "user_id": str, "product_id": str})
+    lines = lines[~lines.user_id.isin(exclude)].reset_index(drop=True)
     catalog = pd.read_csv(data_dir / "flowshopper_catalog.csv", dtype=str, keep_default_na=False)
     orders = (
         lines.groupby("order_id", as_index=False)
