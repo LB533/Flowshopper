@@ -40,6 +40,11 @@ async function logIn(role: AccountRole = 'CUSTOMER'): Promise<string> {
   return `fs_store=${token}`;
 }
 
+/** The `data` of a response, typed for the assertions. */
+function data(res: request.Response): Record<string, unknown> {
+  return (res.body as { data: Record<string, unknown> }).data;
+}
+
 function get(cookie: string) {
   return request(app).get(PATH).set('Cookie', cookie);
 }
@@ -69,7 +74,7 @@ describe('GET /me/preferences', () => {
     const res = await get(cookie);
 
     expect(res.status).toBe(200);
-    expect(res.body.data).toEqual({
+    expect(data(res)).toEqual({
       diets: [],
       allergens: [],
       favoriteCategoryIds: [],
@@ -97,7 +102,7 @@ describe('PUT /me/preferences', () => {
     const res = await put(cookie, {});
 
     expect(res.status).toBe(200);
-    expect(res.body.data).toEqual(before.body.data);
+    expect(data(res)).toEqual(data(before));
   });
 
   it('changes only the fields that were sent', async () => {
@@ -117,7 +122,7 @@ describe('PUT /me/preferences', () => {
       largeText: true,
     });
 
-    expect(res.body.data).toMatchObject({
+    expect(data(res)).toMatchObject({
       diets: ['vegan'],
       favoriteCategoryIds: ['C-1'],
       allergens: ['peanuts'],
@@ -132,7 +137,7 @@ describe('PUT /me/preferences', () => {
 
     const res = await put(cookie, { allergens: [] });
 
-    expect(res.body.data.allergens).toEqual([]);
+    expect(data(res).allergens).toEqual([]);
   });
 
   it.each([
@@ -157,8 +162,8 @@ describe('PUT /me/preferences', () => {
     const first = await put(cookie, { onboardingDone: true });
     const second = await put(cookie, { onboardingDone: true });
 
-    expect(first.body.data.onboardingDoneAt).toEqual(expect.any(String));
+    expect(data(first).onboardingDoneAt).toEqual(expect.any(String));
 
-    expect(second.body.data.onboardingDoneAt).toBe(first.body.data.onboardingDoneAt);
+    expect(data(second).onboardingDoneAt).toBe(data(first).onboardingDoneAt);
   });
 });

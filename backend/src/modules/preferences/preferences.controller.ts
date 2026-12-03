@@ -1,21 +1,17 @@
 import type { RequestHandler } from 'express';
 import { currentVillagerId } from '../../middlewares/auth.js';
+import { updatePreferencesSchema } from './preferences.schemas.js';
 import { getPreferences, savePreferences } from './preferences.service.js';
 
-/** Returns the authenticated villager's preferences. */
+/** GET /me/preferences: the authenticated villager's preferences. */
 export const getPreferencesController: RequestHandler = async (_req, res) => {
-  const villagerId = currentVillagerId(res);
-
-  const preferences = await getPreferences(villagerId);
-
-  res.status(200).json({ data: preferences });
+  const data = await getPreferences(currentVillagerId(res));
+  res.status(200).json({ success: true, code: 200, data });
 };
 
-/** Updates the authenticated villager's preferences. */
+/** PUT /me/preferences: updates only the fields that were sent. */
 export const updatePreferencesController: RequestHandler = async (req, res) => {
-  const villagerId = currentVillagerId(res);
-
-  const preferences = await savePreferences(villagerId, req.body);
-
-  res.status(200).json({ data: preferences });
+  const input = updatePreferencesSchema.parse(req.body); // invalid -> 400, nothing saved
+  const data = await savePreferences(currentVillagerId(res), input);
+  res.status(200).json({ success: true, code: 200, data });
 };
