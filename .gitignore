@@ -20,6 +20,9 @@ coverage/
 *.onnx
 *.joblib
 *.pkl
+# Everything the training writes in AI/models/ (weights, serving tables, meta.json)
+AI/models/*
+!AI/models/.gitkeep
 
 # Local assistant workspace
 .CLAUDE/
