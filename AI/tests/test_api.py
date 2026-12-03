@@ -1,0 +1,95 @@
+"""The API skeleton: response format, key, validation errors, consent and routes (CONTRACT.md)."""
+
+import pytest
+from fastapi.testclient import TestClient
+
+ROUTES = ["popular", "cold-start", "buy-again", "usual", "similar", "replace", "for-you", "search-rerank"]
+
+
+def test_health_needs_no_key_and_follows_the_format(client):
+    response = client.get("/health")
+    assert response.status_code == 200
+    assert response.json() == {"success": True, "code": 200,
+                               "data": {"contractVersion": "1.0.0", "modelVersion": None, "modelReady": False}}
+
+
+@pytest.mark.parametrize("headers", [{}, {"Authorization": "Bearer wrong"}, {"Authorization": "Basic abc"}])
+def test_missing_or_wrong_key_is_401(client, body, headers):
+    response = client.post("/v1/recommendations/popular", json=body, headers=headers)
+    assert response.status_code == 401
+    assert response.json() == {"success": False, "code": 401, "message": "Missing or wrong key"}
+
+
+def test_invalid_field_is_400_with_its_name(client, auth, body):
+    response = client.post("/v1/recommendations/popular", json={**body, "limit": 0}, headers=auth)
+    assert response.status_code == 400
+    payload = response.json()
+    assert payload["success"] is False and payload["message"] == "Invalid request"
+    assert payload["errors"][0]["field"] == "limit"
+
+
+def test_malformed_json_is_400(client, auth):
+    response = client.post("/v1/recommendations/popular", content=b"{not json",
+                           headers={**auth, "Content-Type": "application/json"})
+    assert response.status_code == 400
+    assert response.json()["success"] is False
+
+
+def test_unknown_path_is_404_in_the_format(client, auth):
+    response = client.get("/v1/nothing", headers=auth)
+    assert response.status_code == 404
+    assert response.json() == {"success": False, "code": 404, "message": "Not found"}
+
+
+def test_personal_type_without_villager_is_400(client, auth, body):
+    response = client.post("/v1/recommendations/buy-again", json={**body, "villagerId": None}, headers=auth)
+    assert response.status_code == 400
+    assert response.json()["errors"][0]["field"] == "villagerId"
+
+
+def test_non_personal_type_without_villager_is_not_a_consent_error(client, auth, body):
+    # POPULAR works without consent: it gets the "not built" answer, not a 400.
+    response = client.post("/v1/recommendations/popular", json={**body, "villagerId": None}, headers=auth)
+    assert response.status_code == 503
+
+
+def test_not_built_feature_is_503_model_not_ready(client, auth, body):
+    response = client.post("/v1/recommendations/popular", json=body, headers=auth)
+    assert response.status_code == 503
+    assert response.json() == {"success": False, "code": 503,
+                               "message": "Model not ready: POPULAR is not built yet"}
+
+
+def test_similar_needs_a_product_id(client, auth, body):
+    response = client.post("/v1/recommendations/similar", json=body, headers=auth)
+    assert response.status_code == 400
+    assert response.json()["errors"][0]["field"] == "productId"
+
+
+def test_search_rerank_takes_at_most_100_candidates(client, auth, body):
+    request = {**body, "query": "bread", "productIds": [f"FS-{i:04d}" for i in range(101)]}
+    response = client.post("/v1/recommendations/search-rerank", json=request, headers=auth)
+    assert response.status_code == 400
+    assert response.json()["errors"][0]["field"] == "productIds"
+
+
+def test_unknown_fields_are_ignored(client, auth, body):
+    # CONTRACT.md § 1: adding an optional field must not break the receiver.
+    response = client.post("/v1/recommendations/popular", json={**body, "newField": 1}, headers=auth)
+    assert response.status_code == 503  # not a 400
+
+
+def test_openapi_lists_every_route_of_the_contract(client):
+    paths = client.get("/openapi.json").json()["paths"]
+    assert "/health" in paths
+    for route in ROUTES:
+        assert "post" in paths[f"/v1/recommendations/{route}"]
+
+
+def test_api_refuses_to_start_without_a_key(monkeypatch):
+    monkeypatch.delenv("RECO_API_KEY", raising=False)
+    from app.main import app
+
+    with pytest.raises(RuntimeError, match="RECO_API_KEY"):
+        with TestClient(app):
+            pass
