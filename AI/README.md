@@ -61,7 +61,8 @@ README.md § Launch.
 
 Every error follows the contract's format (`success`, `code`, `message`, `errors` per field),
 without internal details. The response items carry `score`, `reasonCode`, `reasonParams` and
-`reason`, and the data an `emptyReason`: a proposal of the AI team, not in CONTRACT.md yet.
+`reason` (English), and the data an `emptyReason`; allergen and diet tokens outside the closed lists
+are refused with `400`. Both are proposed to CONTRACT.md in #74 (PR #75).
 
 ## Tests
 

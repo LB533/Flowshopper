@@ -5,10 +5,26 @@ from enum import StrEnum
 from typing import Annotated, Literal
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, Field, StringConstraints
+from pydantic import AfterValidator, BaseModel, ConfigDict, Field, StringConstraints
 
-Token = Annotated[str, StringConstraints(pattern=r"^[a-z][a-z0-9_]*$", max_length=40)]  # "gluten_free"
+from reco.filters import ALLERGENS, DIETS
+
 Id = Annotated[str, StringConstraints(pattern=r"^[A-Za-z0-9-]{1,64}$")]  # "FS-0001", "V-0001", "V-<uuid>"
+
+
+def _one_of(kind: str, allowed: frozenset[str]):
+    # A token of the closed lists of CONTRACT.md § 1. Refused otherwise: a misspelt allergen
+    # ("peanut" for "peanuts") would silently filter nothing.
+    def check(token: str) -> str:
+        if token not in allowed:
+            raise ValueError(f"unknown {kind} {token!r}: one of {', '.join(sorted(allowed))}")
+        return token
+
+    return check
+
+
+Allergen = Annotated[str, AfterValidator(_one_of("allergen", ALLERGENS))]
+Diet = Annotated[str, AfterValidator(_one_of("diet", DIETS))]
 
 
 class RecommendationType(StrEnum):
@@ -29,8 +45,8 @@ PERSONAL_TYPES = {RecommendationType.BUY_AGAIN, RecommendationType.USUAL, Recomm
 class Preferences(BaseModel):
     # Only what the villager declared (§ 2); empty lists when nothing is declared.
     model_config = ConfigDict(extra="ignore")
-    diets: list[Token]
-    allergens: list[Token]
+    diets: list[Diet]
+    allergens: list[Allergen]
     favoriteCategoryIds: list[Id]
 
 

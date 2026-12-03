@@ -45,7 +45,7 @@ def recommend_buy_again(body: RecommendationRequest, request: Request) -> dict:
     model = request.app.state.models.get("buy_again")
     if model is None:
         raise ApiError(503, "Model not ready: BUY_AGAIN is not loaded")
-    today = pd.Timestamp.now(tz="UTC").normalize().tz_localize(None)  # "il y a N jours" counts from today
+    today = pd.Timestamp.now(tz="UTC").normalize().tz_localize(None)  # "N days ago" counts from today
     items, empty_reason = model.recommend(body.villagerId, body.preferences.allergens, body.limit,
                                           set(body.excludeProductIds), today)
     return ok({"type": "BUY_AGAIN", "modelVersion": model.version, "items": items, "emptyReason": empty_reason})

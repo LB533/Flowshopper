@@ -233,16 +233,17 @@ first true rule wins:
 
 | `reasonCode` | Rule | Text | Share (validation) | Bought |
 |---|---|---|---|---|
-| `STREAK` | in each of the last m ≥ 3 orders | « Vous l'avez acheté lors de vos 3 dernières commandes » | 58 % | 87.5 % |
-| `FREQUENT` | in at least half of the last N orders (N ≤ 10, N ≥ 3) | « Dans 8 de vos 10 dernières commandes » | 37 % | 85.0 % |
-| `REGULAR` | 3+ purchases at a steady rhythm (gaps vary by less than half their mean) | « Vous en achetez environ toutes les 2 semaines, la dernière fois il y a 15 jours » | 2.5 % | 89.2 % |
-| `LAST_ORDER` | in the last order | « Dans votre dernière commande » | 1.6 % | 71.6 % |
-| `BOUGHT_BEFORE` | otherwise | « Vous l'avez déjà acheté 4 fois » | 0.4 % | 83.3 % |
+| `STREAK` | in each of the last m ≥ 3 orders | "You bought it in your last 3 orders" | 58 % | 87.5 % |
+| `FREQUENT` | in at least half of the last N orders (N ≤ 10, N ≥ 3) | "In 8 of your last 10 orders" | 37 % | 85.0 % |
+| `REGULAR` | 3+ purchases at a steady rhythm (gaps vary by less than half their mean) | "You buy it about every 2 weeks, last time 15 days ago" | 2.5 % | 89.2 % |
+| `LAST_ORDER` | in the last order | "In your last order" | 1.6 % | 71.6 % |
+| `BOUGHT_BEFORE` | otherwise | "You have bought it 4 times" | 0.4 % | 83.3 % |
 
-Each item carries `reasonCode`, `reasonParams` (the numbers) and `reason` (French text), so the
-site can write its own text: this is the AI team's proposal for CONTRACT.md § 9, question 1. "Il y
-a N jours" is counted from the day of the request. A check fails the notebook if any reason
-contains a word about health, diet or allergy.
+Each item carries `reasonCode`, `reasonParams` (the numbers) and `reason`, a text in English, the
+store's language (CONTRACT.md § 3, #74), so the site can show it or write its own text. The notebook
+studied the same rules with French texts. "N days ago" is counted from the day of the request. A
+check fails the notebook, and a test fails the API, if any reason contains a word about health,
+diet or allergy.
 
 ## API
 
@@ -267,7 +268,7 @@ contains a word about health, diet or allergy.
     "modelVersion": "buy-again-2026-11-01",
     "items": [
       { "productId": "FS-0006", "score": 0.77, "reasonCode": "FREQUENT",
-        "reasonParams": { "count": 9, "orders": 10 }, "reason": "Dans 9 de vos 10 dernières commandes" }
+        "reasonParams": { "count": 9, "orders": 10 }, "reason": "In 9 of your last 10 orders" }
     ],
     "emptyReason": null
   }
@@ -285,8 +286,9 @@ contains a word about health, diet or allergy.
   (`preferences.allergens`), declared by the villager.
 - **Unknown villager**: `200` with `insufficient_history`, as the contract asks (an unknown villager
   is not an error). Same for a villager with fewer than 2 orders and an erased one.
-- **Errors**: `400` invalid request or `villagerId: null` (Buy it again needs the PERSONALIZATION
-  consent), `401` missing or wrong key, `503` model not loaded (`GET /health` then says
+- **Errors**: `400` invalid request, `villagerId: null` (Buy it again needs the PERSONALIZATION
+  consent) or an allergen or diet token outside the closed lists of CONTRACT.md § 1 (`"peanut"`
+  for `"peanuts"` would otherwise filter nothing), `401` missing or wrong key, `503` model not loaded (`GET /health` then says
   `"modelReady": false`).
 - **Erasure** (`DELETE /v1/villagers/{id}`): the villager leaves the memory at once, is never loaded
   again, and the next training leaves out their orders.
@@ -362,11 +364,9 @@ not prove a gain at k = 3.
 
 ## Open points
 
-1. **Content of an item** (CONTRACT.md § 9, question 1): proposal above (`score`, `reasonCode`,
-   `reasonParams`, `reason`, and `emptyReason` in the data), already served by the API, to agree
-   with the Web team in a `docs(contract)` PR. Unknown fields are ignored (§ 1), so the site is not
-   broken meanwhile.
-2. **Allergen tokens**: the contract's example says `"peanut"`, the data says `peanuts`. The list of
-   tokens must be the same on both sides, or the filter can miss an allergen.
-3. **Events**: `POST /v1/events` answers `503` until the AI stores them, so that the site keeps
+1. **Content of an item and allergen tokens**: proposed to the contract in #74 (PR #75), to approve
+   by both teams: `score`, `reasonCode`, `reasonParams`, `reason` (English) and `emptyReason`, and
+   closed lists of allergen and diet tokens (`peanuts`, not `peanut`). The API already follows it;
+   unknown fields are ignored (§ 1), so the site is not broken meanwhile.
+2. **Events**: `POST /v1/events` answers `503` until the AI stores them, so that the site keeps
    them; storing them is the next step to serve recent orders.

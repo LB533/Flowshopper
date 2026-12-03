@@ -2,6 +2,12 @@
 
 from collections.abc import Iterable
 
+# The only allergen and diet tokens both sides use (CONTRACT.md § 1): those of the catalog. A token
+# outside these lists is refused by the API, since a misspelt allergen would filter nothing.
+ALLERGENS = frozenset({"milk", "gluten", "eggs", "nuts", "soy", "fish", "celery", "mustard", "sulphites",
+                       "peanuts", "sesame", "crustaceans", "molluscs"})
+DIETS = frozenset({"vegetarian", "vegan", "gluten_free"})
+
 
 def tokens_of(cell: str) -> frozenset[str]:
     # A "|"-separated cell of the CSV files as a set of tokens ("" gives an empty set).

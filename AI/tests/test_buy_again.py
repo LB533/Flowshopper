@@ -15,7 +15,8 @@ from tests.conftest import KEY
 
 URL = "/v1/recommendations/buy-again"
 REAL_MODELS = Path(__file__).resolve().parents[1] / "models"
-FORBIDDEN = re.compile(r"santé|allerg|régime|gluten|lactose|vegan|végé|malad|médic|poids", re.IGNORECASE)
+# Words a reason must never contain: health, diets, allergies (CONTRACT.md § 3, Rules for the AI).
+FORBIDDEN = re.compile(r"health|allerg|diet|gluten|lactose|vegan|vegetarian|sick|ill|medic|weight", re.IGNORECASE)
 
 # Products: FS-0001 milk, FS-0002 unknown allergens, FS-0005 out of stock, the others known and safe for milk.
 PRODUCTS = pd.DataFrame({
@@ -122,7 +123,22 @@ def test_every_item_has_a_score_and_a_reason_without_health_words(served, auth):
     for item in ask(served, auth)["items"]:
         assert 0 <= item["score"] <= 1
         assert item["reasonCode"] and item["reason"] and not FORBIDDEN.search(item["reason"])
-    assert ask(served, auth)["items"][0]["reason"] == "Vous l'avez acheté lors de vos 4 dernières commandes"
+    assert ask(served, auth)["items"][0]["reason"] == "You bought it in your last 4 orders"
+
+
+@pytest.mark.parametrize("field, token", [("allergens", "peanut"), ("allergens", "Milk"), ("diets", "keto")])
+def test_unknown_allergen_or_diet_token_is_400(served, auth, field, token):
+    # Closed lists of CONTRACT.md § 1: a misspelt allergen would silently filter nothing.
+    body = {"villagerId": "V-0001", "sessionId": "s-1",
+            "preferences": {"diets": [], "allergens": [], "favoriteCategoryIds": [], field: [token]}}
+    response = served.post(URL, json=body, headers=auth)
+    assert response.status_code == 400
+    assert response.json()["errors"][0]["field"] == f"preferences.{field}.0"
+
+
+def test_every_catalog_token_is_accepted(served, auth):
+    data = ask(served, auth, allergens=["peanuts", "molluscs", "sulphites"])
+    assert data["type"] == "BUY_AGAIN"
 
 
 def test_erased_villager_is_forgotten_now_and_after_a_restart(served, auth):

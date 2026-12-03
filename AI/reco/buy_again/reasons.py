@@ -40,35 +40,36 @@ def purchase_facts(lines: pd.DataFrame, candidates: pd.DataFrame) -> pd.DataFram
 
 
 def _rhythm(mean_days: float) -> str:
-    # "tous les 5 jours", "toutes les semaines", "toutes les 3 semaines".
+    # "every 5 days", "every week", "every 3 weeks".
     if mean_days < 10:
-        return f"tous les {round(mean_days)} jours"
+        return f"every {round(mean_days)} days"
     weeks = round(mean_days / 7)
-    return "toutes les semaines" if weeks == 1 else f"toutes les {weeks} semaines"
+    return "every week" if weeks == 1 else f"every {weeks} weeks"
 
 
 def _ago(days: int) -> str:
-    return "aujourd'hui" if days == 0 else "hier" if days == 1 else f"il y a {days} jours"
+    return "today" if days == 0 else "yesterday" if days == 1 else f"{days} days ago"
 
 
 def explain(facts: Mapping, today: pd.Timestamp) -> dict:
-    # The first true rule wins. The text is French (shown to the villagers); the code and its
-    # numbers let the site write its own text. "Il y a N jours" counts from `today`, the request day.
+    # The first true rule wins. The text is in English, the store's language (CONTRACT.md § 3); the
+    # code and its numbers let the site write its own text. "N days ago" counts from `today`, the
+    # request day.
     if facts["streak"] >= 3:
         n = int(facts["streak"])
         return {"reasonCode": "STREAK", "reasonParams": {"orders": n},
-                "reason": f"Vous l'avez acheté lors de vos {n} dernières commandes"}
+                "reason": f"You bought it in your last {n} orders"}
     window, recent = int(facts["recent_window"]), int(facts["recent_count"])
     if window >= 3 and recent >= window / 2:
         return {"reasonCode": "FREQUENT", "reasonParams": {"count": recent, "orders": window},
-                "reason": f"Dans {recent} de vos {window} dernières commandes"}
+                "reason": f"In {recent} of your last {window} orders"}
     mean, std = facts["gap_days_mean"], facts["gap_days_std"]
     if facts["purchases"] >= 3 and std <= 0.5 * mean:
         days_ago = max(0, int((today - facts["last_purchase"]).days))
         return {"reasonCode": "REGULAR", "reasonParams": {"everyDays": round(mean), "daysAgo": days_ago},
-                "reason": f"Vous en achetez environ {_rhythm(mean)}, la dernière fois {_ago(days_ago)}"}
+                "reason": f"You buy it about {_rhythm(mean)}, last time {_ago(days_ago)}"}
     if facts["in_last_order"]:
-        return {"reasonCode": "LAST_ORDER", "reasonParams": {}, "reason": "Dans votre dernière commande"}
+        return {"reasonCode": "LAST_ORDER", "reasonParams": {}, "reason": "In your last order"}
     n = int(facts["purchases"])
     return {"reasonCode": "BOUGHT_BEFORE", "reasonParams": {"count": n},
-            "reason": f"Vous l'avez déjà acheté {n} fois" if n > 1 else "Vous l'avez déjà acheté"}
+            "reason": f"You have bought it {n} times" if n > 1 else "You have bought it before"}

@@ -58,3 +58,20 @@ def test_a_vegan_product_suits_a_vegetarian():
 def test_every_declared_diet_must_fit():
     assert fits_diets(frozenset({"vegan", "gluten_free"}), "Beverages", ["vegan", "gluten_free"])
     assert not fits_diets(frozenset({"vegan"}), "Food", ["vegan", "gluten_free"])
+
+
+def test_closed_allergen_list_matches_the_catalog():
+    # CONTRACT.md § 1: the allergen tokens are exactly those of the catalog (skipped without the CSV).
+    from pathlib import Path
+
+    import pytest
+
+    from reco.filters import ALLERGENS
+
+    catalog = Path(__file__).resolve().parents[2] / "Data" / "flowshopper_catalog.csv"
+    if not catalog.exists():
+        pytest.skip("the provided catalog is not in Data/")
+    import pandas as pd
+
+    cells = pd.read_csv(catalog, dtype=str, keep_default_na=False).allergens
+    assert frozenset().union(*(tokens_of(cell) for cell in cells)) == ALLERGENS
