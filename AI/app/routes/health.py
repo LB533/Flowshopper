@@ -11,6 +11,7 @@ router = APIRouter()
 
 @router.get("/health", response_model=Envelope[HealthData])
 def health(request: Request) -> dict:
-    models = request.app.state.models  # filled at startup; empty until a model is built (step C)
+    # Buy it again is the only model built so far: its version is the one reported.
+    buy_again = request.app.state.models.get("buy_again")
     return ok({"contractVersion": CONTRACT_VERSION,
-               "modelVersion": models.get("version"), "modelReady": bool(models)})
+               "modelVersion": buy_again.version if buy_again else None, "modelReady": buy_again is not None})
