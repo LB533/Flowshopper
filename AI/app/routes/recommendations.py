@@ -51,13 +51,36 @@ def recommend_buy_again(body: RecommendationRequest, request: Request) -> dict:
     return ok({"type": "BUY_AGAIN", "modelVersion": model.version, "items": items, "emptyReason": empty_reason})
 
 
+def similar_items(kind: RecommendationType, body: ProductRequest, request: Request) -> dict:
+    # SIMILAR and REPLACE follow the same rules (notebooks/03_similar_products § 7 and § 8): only the
+    # type in the answer differs. emptyReason stays in the answer, null when the list is served.
+    check_consent(kind, body)
+    model = request.app.state.models.get("similar")
+    if model is None:
+        raise ApiError(503, f"Model not ready: {kind} is not loaded")
+    items, empty_reason = model.recommend(body.productId, body.preferences.allergens, body.preferences.diets,
+                                          body.limit, set(body.excludeProductIds))
+    return ok({"type": kind, "modelVersion": model.version, "items": items, "emptyReason": empty_reason})
+
+
+@router.post("/similar", response_model=Envelope[RecommendationData], summary="SIMILAR recommendations")
+def recommend_similar(body: ProductRequest, request: Request) -> dict:
+    # Products like the one shown, on its page.
+    return similar_items(RecommendationType.SIMILAR, body, request)
+
+
+@router.post("/replace", response_model=Envelope[RecommendationData], summary="REPLACE recommendations")
+def recommend_replace(body: ProductRequest, request: Request) -> dict:
+    # Alternatives to a product out of stock or with a declared allergen. That product may itself be
+    # out of stock (CONTRACT.md § 3); it is never among the items.
+    return similar_items(RecommendationType.REPLACE, body, request)
+
+
 # The features not built yet: one route each, all answering 503 for now.
 for _path, _kind, _body in [
     ("/popular", RecommendationType.POPULAR, RecommendationRequest),
     ("/cold-start", RecommendationType.COLD_START, RecommendationRequest),
     ("/usual", RecommendationType.USUAL, RecommendationRequest),
-    ("/similar", RecommendationType.SIMILAR, ProductRequest),
-    ("/replace", RecommendationType.REPLACE, ProductRequest),
     ("/for-you", RecommendationType.FOR_YOU, RecommendationRequest),
     ("/search-rerank", RecommendationType.SEARCH_RERANK, SearchRerankRequest),
 ]:
