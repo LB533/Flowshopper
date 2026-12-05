@@ -361,9 +361,24 @@ No key needed. Read by Docker and the back-office.
 {
   "success": true,
   "code": 200,
-  "data": { "contractVersion": "1.0.0", "modelVersion": "2026-11-20", "modelReady": true }
+  "data": {
+    "contractVersion": "1.0.0",
+    "modelVersion": "buy-again-2026-11-01",
+    "modelReady": true,
+    "models": {
+      "BUY_AGAIN": "buy-again-2026-11-01",
+      "SIMILAR": "similar-2026-12-03",
+      "REPLACE": "similar-2026-12-03"
+    }
+  }
 }
 ```
+
+| Field | Rule |
+|---|---|
+| `models` | The version of each recommendation type whose model is loaded. A type that is not listed answers `503` |
+| `modelReady` | `true` when at least one model is loaded |
+| `modelVersion` | Kept for compatibility: the version of the first type of `models`, `null` when none is loaded. Read `models` instead |
 
 ---
 
@@ -397,10 +412,6 @@ To settle before version 1.0.0:
 1. **Allergens without consent**: may the site send `preferences.allergens` with
    `villagerId: null`, so that the AI filters for visitors too? (The site filters again in any
    case.)
-2. **Health with several models**: `GET /health` gives one `modelVersion` and one `modelReady`.
-   With several models (`BUY_AGAIN`, `SIMILAR` and `REPLACE`…), should it give one version per
-   type, and does `modelReady` mean every model or at least one? Meanwhile, every recommendation
-   answer gives its own `modelVersion`.
 
 ---
 
@@ -410,4 +421,4 @@ To settle before version 1.0.0:
 |---|---|---|
 | 1.0.0-draft | 2026-11-25 | First draft (Web team), to complete with the AI team |
 | 1.0.0-draft | 2026-12-03 | Content of a recommendation item (`score`, `reasonCode`, `reasonParams`, `reason`) and `emptyReason` (§ 3, open question 1 settled); closed lists of allergen and diet tokens, `peanuts` in the examples (§ 1, § 2); the other cases of `503` (§ 3). #74 |
-| 1.0.0-draft | 2026-12-05 | Reason code `SAME_KIND` of `SIMILAR` and `REPLACE`; a reason may come from facts of the catalog (§ 3); open question 2 on `/health` with several models (§ 9). #80 |
+| 1.0.0-draft | 2026-12-05 | Reason code `SAME_KIND` of `SIMILAR` and `REPLACE`; a reason may come from facts of the catalog (§ 3); `GET /health` gives the version of each loaded type (`models`), `modelReady` when at least one is loaded (§ 6). #80 |
