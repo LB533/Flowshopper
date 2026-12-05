@@ -83,7 +83,8 @@ def test_no_model_is_503_and_health_says_not_ready(client, auth, body):
 
 def test_health_reports_the_loaded_model(served):
     data = served.get("/health").json()["data"]
-    assert data == {"contractVersion": "1.0.0", "modelVersion": "buy-again-test", "modelReady": True}
+    assert data == {"contractVersion": "1.0.0", "modelVersion": "buy-again-test", "modelReady": True,
+                    "models": {"BUY_AGAIN": "buy-again-test"}}
 
 
 def test_model_order_without_out_of_stock_and_at_most_5(served, auth):

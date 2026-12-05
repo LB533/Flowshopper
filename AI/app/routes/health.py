@@ -7,11 +7,13 @@ from app.responses import Envelope, ok
 from app.schemas import HealthData
 
 router = APIRouter()
+# The recommendation types each loaded model serves.
+TYPES = {"buy_again": ["BUY_AGAIN"], "similar": ["SIMILAR", "REPLACE"]}
 
 
 @router.get("/health", response_model=Envelope[HealthData])
 def health(request: Request) -> dict:
-    # Buy it again is the only model built so far: its version is the one reported.
-    buy_again = request.app.state.models.get("buy_again")
-    return ok({"contractVersion": CONTRACT_VERSION,
-               "modelVersion": buy_again.version if buy_again else None, "modelReady": buy_again is not None})
+    # One version per recommendation type whose model is loaded (CONTRACT.md § 6).
+    models = {kind: model.version for name, model in request.app.state.models.items() for kind in TYPES[name]}
+    return ok({"contractVersion": CONTRACT_VERSION, "modelVersion": next(iter(models.values()), None),
+               "modelReady": bool(models), "models": models})
