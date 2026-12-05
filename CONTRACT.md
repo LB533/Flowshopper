@@ -186,6 +186,12 @@ Reason codes of `BUY_AGAIN` (the other types add theirs when they are built):
 | `LAST_ORDER` | — | "In your last order" |
 | `BOUGHT_BEFORE` | `count` | "You have bought it 4 times" |
 
+Reason codes of `SIMILAR` and `REPLACE`, from facts of the catalog only:
+
+| `reasonCode` | `reasonParams` | `reason` |
+|---|---|---|
+| `SAME_KIND` | `priceChange` (unit price gap in %, only for the same unit), `nutriScore` and `productNutriScore` (1 = A … 5 = E, only when both are known) | "Same shelf, 43% cheaper, Nutri-Score B, like this product" |
+
 | `emptyReason` | When |
 |---|---|
 | `insufficient_history` | Unknown villager, or not enough orders (fewer than 2 for `BUY_AGAIN`): the site can use cold start |
@@ -201,7 +207,8 @@ Reason codes of `BUY_AGAIN` (the other types add theirs when they are built):
 - Never return a product of `excludeProductIds`, the same product twice, or more than `limit`
   items. Fewer items, even none, is a valid answer.
 - No answer may depend on an inferred health condition. A `reason` comes from the villager's own
-  data (orders, declared preferences) and never mentions health, a diet or an allergy.
+  data (orders, declared preferences) or from facts of the catalog (shelf, unit price, Nutri-Score,
+  nutrition), and never mentions health, a diet or an allergy.
 - An unknown `villagerId` is not an error: answer like for a villager without history.
 
 ### Rules for the site
@@ -354,9 +361,24 @@ No key needed. Read by Docker and the back-office.
 {
   "success": true,
   "code": 200,
-  "data": { "contractVersion": "1.0.0", "modelVersion": "2026-11-20", "modelReady": true }
+  "data": {
+    "contractVersion": "1.0.0",
+    "modelVersion": "buy-again-2026-11-01",
+    "modelReady": true,
+    "models": {
+      "BUY_AGAIN": "buy-again-2026-11-01",
+      "SIMILAR": "similar-2026-12-03",
+      "REPLACE": "similar-2026-12-03"
+    }
+  }
 }
 ```
+
+| Field | Rule |
+|---|---|
+| `models` | The version of each recommendation type whose model is loaded. A type that is not listed answers `503` |
+| `modelReady` | `true` when at least one model is loaded |
+| `modelVersion` | Kept for compatibility: the version of the first type of `models`, `null` when none is loaded. Read `models` instead |
 
 ---
 
@@ -399,3 +421,4 @@ To settle before version 1.0.0:
 |---|---|---|
 | 1.0.0-draft | 2026-11-25 | First draft (Web team), to complete with the AI team |
 | 1.0.0-draft | 2026-12-03 | Content of a recommendation item (`score`, `reasonCode`, `reasonParams`, `reason`) and `emptyReason` (§ 3, open question 1 settled); closed lists of allergen and diet tokens, `peanuts` in the examples (§ 1, § 2); the other cases of `503` (§ 3). #74 |
+| 1.0.0-draft | 2026-12-05 | Reason code `SAME_KIND` of `SIMILAR` and `REPLACE`; a reason may come from facts of the catalog (§ 3); `GET /health` gives the version of each loaded type (`models`), `modelReady` when at least one is loaded (§ 6). #80 |
