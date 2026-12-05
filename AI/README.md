@@ -7,7 +7,8 @@ Python 3.13, managed with [uv](https://docs.astral.sh/uv/): dependencies are dec
 | Folder | Content |
 |---|---|
 | `app/` | The recommendation API (FastAPI), following [CONTRACT.md](../CONTRACT.md) |
-| `reco/` | Code shared by training and API: allergen and diet filters, erasures, Buy it again features, reasons and training |
+| `reco/` | Code shared by training and API: allergen and diet filters, erasures, Buy it again features, reasons and training, and the shared evaluation (`reco/eval/`) |
+| `eval/` | `DATA.md`, the summary of the provided data, and `results/`, the metrics of each feature (JSON) |
 | `tests/` | pytest tests of the API and the filters |
 | `notebooks/` | Studies (exploration, Buy it again) |
 | `models/` | Files written by the training, read by the API (not committed) |
@@ -40,6 +41,23 @@ It refits the model chosen in `notebooks/02_buy_again.ipynb` (seed fixed: the sa
 same model), leaves out the orders of the erased villagers listed in `state/`, scores every
 villager's next order and writes `models/buy_again/` (`serving.joblib`, `model.joblib`,
 `meta.json` with the version, threshold and validation metrics). Restart the API to load them.
+
+## Evaluation
+
+Every feature is measured with the same protocol (docs/BUY_AGAIN.md § Evaluation protocol, in
+`reco/eval/protocol.py`): split by date, the first order of each villager in September 2026
+(validation) or October 2026 (test, held out), every product of that order is relevant, and
+Precision@k, Recall@k and NDCG@k for k = 3 and 5, with the coverage, the share of the catalog
+shown and the popularity of the suggestions.
+
+```bash
+uv run python -m reco.eval run --feature baseline            # validation month
+uv run python -m reco.eval run --feature baseline --final    # held-out test month, once
+```
+
+A feature is a function of `reco/eval/recommenders.py` (history before the cut-off, villagers →
+ranked products). The summary goes to `eval/results/<feature>-<split>.json`, for the final
+comparison. `baseline` is the "usual products" baseline of Buy it again (frequency × recency).
 
 ## API
 
