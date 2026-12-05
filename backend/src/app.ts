@@ -11,6 +11,7 @@ import { checkoutRouter } from './modules/payment/checkout.routes.js';
 import { stripeRouter } from './modules/payment/stripe.routes.js';
 import { productsRouter } from './modules/products/products.routes.js';
 import { preferencesRouter } from './modules/preferences/preferences.routes.js';
+import { consentsRouter } from './modules/consents/consents.routes.js';
 
 export const app = express();
 
@@ -32,6 +33,7 @@ app.use('/products', productsRouter);
 app.use('/cart', cartRouter);
 app.use('/checkout', checkoutRouter);
 app.use('/me/preferences', preferencesRouter);
+app.use('/me/consents', consentsRouter);
 
 app.use(notFound);
 app.use(errorHandler);

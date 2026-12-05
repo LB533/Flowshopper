@@ -7,10 +7,10 @@ Python 3.13, managed with [uv](https://docs.astral.sh/uv/): dependencies are dec
 | Folder | Content |
 |---|---|
 | `app/` | The recommendation API (FastAPI), following [CONTRACT.md](../CONTRACT.md) |
-| `reco/` | Code shared by training and API: allergen and diet filters, erasures, Buy it again features, reasons and training, Popular and Usual (`reco/popular/`, `reco/usual/`), and the shared evaluation (`reco/eval/`) |
+| `reco/` | Code shared by training and API: allergen and diet filters, erasures, per feature its features, reasons and training (Buy it again, Similar products, Popular, Usual), and the shared evaluation (`reco/eval/`) |
 | `eval/` | `DATA.md`, the summary of the provided data, and `results/`, the metrics of each feature (JSON) |
 | `tests/` | pytest tests of the API and the filters |
-| `notebooks/` | Studies (exploration, Buy it again) |
+| `notebooks/` | Studies (exploration, Buy it again, Similar products) |
 | `models/` | Files written by the training, read by the API (not committed) |
 | `state/` | What the API writes itself, such as erased villagers (not committed) |
 
@@ -41,6 +41,16 @@ It refits the model chosen in `notebooks/02_buy_again.ipynb` (seed fixed: the sa
 same model), leaves out the orders of the erased villagers listed in `state/`, scores every
 villager's next order and writes `models/buy_again/` (`serving.joblib`, `model.joblib`,
 `meta.json` with the version, threshold and validation metrics). Restart the API to load them.
+
+```bash
+uv run --group train python -m reco.similar.train
+```
+
+Similar products (`similar` and `replace` routes) learn nothing from the villagers: the training
+precomputes, from the catalog only, the text and numeric similarities of every pair of products
+with the choices of `notebooks/03_similar_products.ipynb`, and writes `models/similar/`
+(`serving.joblib`, `meta.json` with the version, the weights and the catalog's fingerprint) in
+under a second. Run it again when the catalog changes, then restart the API.
 
 Popular and Usual (`notebooks/04_popular_usual.ipynb`) need no model, only the CSV files (about 2 s):
 
@@ -79,9 +89,10 @@ README.md § Launch.
 
 | Route | State |
 |---|---|
-| `GET /health` | Built: no key, `modelReady` is true once Buy it again is loaded |
+| `GET /health` | Built: no key; `models` gives the version of each loaded type, `modelReady` is true once one model is loaded |
 | `POST /v1/recommendations/buy-again` | Built ([docs/BUY_AGAIN.md](../docs/BUY_AGAIN.md)) |
-| `POST /v1/recommendations/{popular, cold-start, usual, similar, replace, for-you, search-rerank}` | Request checked, then `503` "not built yet": the site shows its fallback |
+| `POST /v1/recommendations/{similar, replace}` | Built: model 3 of `notebooks/03_similar_products.ipynb`, on the same shelf; reason code `SAME_KIND` |
+| `POST /v1/recommendations/{popular, cold-start, usual, for-you, search-rerank}` | Request checked, then `503` "not built yet": the site shows its fallback |
 | `POST /v1/events` | Batch checked, then `503`: events are not stored yet, so the site keeps them and sends them again later |
 | `DELETE /v1/villagers/{villagerId}` | Built: recorded in `state/` before the `200`, forgotten by the loaded models, left out of the next training |
 
@@ -96,8 +107,8 @@ are refused with `400`. Both are proposed to CONTRACT.md in #74 (PR #75).
 uv run pytest
 ```
 
-No CSV file or model needed: Buy it again is tested on a small fictitious model. The latency test
-uses the real files and is skipped when they are not there.
+No CSV file or model needed: Buy it again and Similar products are tested on small fictitious
+models. The latency tests use the real files and are skipped when they are not there.
 
 ## Notebooks
 
