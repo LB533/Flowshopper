@@ -7,7 +7,7 @@ Python 3.13, managed with [uv](https://docs.astral.sh/uv/): dependencies are dec
 | Folder | Content |
 |---|---|
 | `app/` | The recommendation API (FastAPI), following [CONTRACT.md](../CONTRACT.md) |
-| `reco/` | Code shared by training and API: allergen and diet filters, erasures, Buy it again features, reasons and training, and the shared evaluation (`reco/eval/`) |
+| `reco/` | Code shared by training and API: allergen and diet filters, erasures, Buy it again features, reasons and training, Popular and Usual (`reco/popular/`, `reco/usual/`), and the shared evaluation (`reco/eval/`) |
 | `eval/` | `DATA.md`, the summary of the provided data, and `results/`, the metrics of each feature (JSON) |
 | `tests/` | pytest tests of the API and the filters |
 | `notebooks/` | Studies (exploration, Buy it again) |
@@ -42,6 +42,13 @@ same model), leaves out the orders of the erased villagers listed in `state/`, s
 villager's next order and writes `models/buy_again/` (`serving.joblib`, `model.joblib`,
 `meta.json` with the version, threshold and validation metrics). Restart the API to load them.
 
+Popular and Usual (`notebooks/04_popular_usual.ipynb`) need no model, only the CSV files (about 2 s):
+
+```bash
+uv run python -m reco.popular.train   # models/popular/: the most purchases over the last 30 days
+uv run python -m reco.usual.train     # models/usual/: each villager's products, frequency × recency (half-life 30 days)
+```
+
 ## Evaluation
 
 Every feature is measured with the same protocol (docs/BUY_AGAIN.md § Evaluation protocol, in
@@ -57,7 +64,8 @@ uv run python -m reco.eval run --feature baseline --final    # held-out test mon
 
 A feature is a function of `reco/eval/recommenders.py` (history before the cut-off, villagers →
 ranked products). The summary goes to `eval/results/<feature>-<split>.json`, for the final
-comparison. `baseline` is the "usual products" baseline of Buy it again (frequency × recency).
+comparison. `baseline` is the "usual products" baseline of Buy it again (frequency × recency),
+`popular` and `usual` the definitions chosen in `notebooks/04_popular_usual.ipynb`.
 
 ## API
 

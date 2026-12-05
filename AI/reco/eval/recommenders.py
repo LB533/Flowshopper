@@ -6,6 +6,9 @@ reco.eval.protocol.Recommender says. Every feature adds its own here when it is 
 
 import pandas as pd
 
+from reco.popular.features import recent_purchases
+from reco.usual.features import usual_scores
+
 K = 5  # the longest list the protocol looks at (k = 3 and 5)
 
 
@@ -26,4 +29,16 @@ def usual_products(history: pd.DataFrame, villagers: list[str]) -> dict[str, lis
     return top(pairs)
 
 
-RECOMMENDERS = {"baseline": usual_products}
+def popular(history: pd.DataFrame, villagers: list[str]) -> dict[str, list[str]]:
+    # The same list for everyone: the most purchases over the last 30 days (reco/popular).
+    best = recent_purchases(history).product_id.head(K).tolist()
+    return {villager: best for villager in villagers}
+
+
+def usual(history: pd.DataFrame, villagers: list[str]) -> dict[str, list[str]]:
+    # Frequency × recency with a half-life of 30 days, among the villager's own products (reco/usual).
+    scored = usual_scores(history)
+    return top(scored[scored.user_id.isin(villagers)])
+
+
+RECOMMENDERS = {"baseline": usual_products, "popular": popular, "usual": usual}
