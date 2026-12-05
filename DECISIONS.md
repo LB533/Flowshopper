@@ -7,6 +7,40 @@ Each entry has: Date and title, Context, Positions, Decision, Impact, Contract c
 
 ---
 
+## 2026-12-05 — Reason codes and scores of popular and usual
+
+**Context.** Issue #83. Popular and Usual are chosen and computed (#28,
+`AI/notebooks/04_popular_usual.ipynb`): Popular counts the purchases of the last 30 days, Usual
+scores each product the villager already bought by frequency × recency (half-life of 30 days).
+CONTRACT.md § 3 has no reason code for them, says what `score` means for `BUY_AGAIN` only, and a
+reason of Popular comes from the purchases of every villager, neither the villager's own data nor
+the catalog.
+
+**Positions.**
+
+- AI team: proposes this change; the `popular` and `usual` routes follow it.
+- Web team: TODO: confirm in the review of this PR.
+
+**Decision.**
+
+1. `POPULAR` gives the reason code `BEST_SELLER`, with `count` and `days`. Its `score` is the
+   purchases of the product divided by those of the first product.
+2. `USUAL` gives the reason codes of `BUY_AGAIN`, from the villager's own purchases. Its `score` is
+   the share of the villager's orders that contain the product, recent orders weighing more. A
+   villager without any order gets `insufficient_history`.
+3. A reason may also come from counts of purchases over every villager: never who bought, and still
+   never health, a diet or an allergy.
+4. Filters: `POPULAR` follows the declared allergens and diets; `USUAL`, like `BUY_AGAIN`, the
+   allergens only, since it shows only what the villager already buys.
+
+**Impact.** Web: the client of the recommendation API (#39) can show `reason` as it is, or write
+its own text from `BEST_SELLER` and the codes it already knows. Nothing breaks meanwhile: an
+unknown code is shown without a reason (§ 3).
+
+**Contract change.** Still `1.0.0-draft`. New optional values (MINOR).
+
+---
+
 ## 2026-12-05 — Reason codes of similar and replace, health with several models
 
 **Context.** Issue #80. The `similar` and `replace` routes are built (#35, PR #79). CONTRACT.md
