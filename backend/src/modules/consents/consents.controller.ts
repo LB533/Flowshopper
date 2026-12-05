@@ -5,19 +5,19 @@ import { recordConsentSchema } from './consents.schemas.js';
 import { getConsents, saveConsent } from './consents.service.js';
 
 /** Returns the current consent choices for the authenticated villager. */
-export function getConsentsController(_req: Request, res: Response): void {
+export async function getConsentsController(_req: Request, res: Response): Promise<void> {
   const { villagerId } = currentAccount(res);
 
   if (!villagerId) {
     throw new HttpError(403, 'A villager account is required.');
   }
 
-  getConsents(villagerId).then((consents) => {
-    res.status(200).json({
-      success: true,
-      code: 200,
-      data: consents,
-    });
+  const consents = await getConsents(villagerId);
+
+  res.status(200).json({
+    success: true,
+    code: 200,
+    data: consents,
   });
 }
 
