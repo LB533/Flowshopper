@@ -7,6 +7,38 @@ Each entry has: Date and title, Context, Positions, Decision, Impact, Contract c
 
 ---
 
+## 2026-12-05 — Reason codes of similar and replace, health with several models
+
+**Context.** Issue #80. The `similar` and `replace` routes are built (#35, PR #79). CONTRACT.md
+§ 3 lists the reason codes of `BUY_AGAIN` only, and says that a reason comes from the villager's own
+data, while the reasons of these routes come from facts of the catalog. With a second model,
+`GET /health` (§ 6) no longer says which routes are served: it gives one `modelVersion` and one
+`modelReady`.
+
+**Positions.**
+
+- AI team: proposes this change; the `similar` and `replace` routes follow it.
+- Web team: TODO: confirm in the review of this PR.
+
+**Decision.**
+
+1. `SIMILAR` and `REPLACE` give the reason code `SAME_KIND`, with `priceChange`, `nutriScore` and
+   `productNutriScore` when they apply.
+2. A reason may come from the villager's own data or from facts of the catalog (shelf, unit price,
+   Nutri-Score, nutrition). It still never mentions health, a diet or an allergy.
+3. `GET /health` gives `models`, the version of each recommendation type whose model is loaded (a
+   type not listed answers `503`). `modelReady` is `true` when at least one model is loaded, and
+   `modelVersion` is kept for compatibility (the first type of `models`).
+
+**Impact.** Web: the client of the recommendation API (#39) can show `reason` as it is, or write its
+own text from `SAME_KIND` and its numbers. Nothing breaks meanwhile: an unknown code is shown
+without a reason (§ 3). Back-office: the reco usage view (#46) can show which model serves each
+type, and its version.
+
+**Contract change.** Still `1.0.0-draft`. New optional values and a new optional field (MINOR).
+
+---
+
 ## 2026-12-03 — Content of a recommendation item, allergen tokens
 
 **Context.** Issue #74. CONTRACT.md § 9, question 1 left the content of a recommendation item beyond
