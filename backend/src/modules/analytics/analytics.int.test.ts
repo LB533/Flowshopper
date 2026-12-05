@@ -1,5 +1,6 @@
 import request from 'supertest';
 import { afterAll, beforeEach, describe, expect, it } from 'vitest';
+import { z } from 'zod';
 import { app } from '../../app.js';
 import { env } from '../../config/env.js';
 import { resetDatabase, testPrisma as prisma } from '../../test/db.js';
@@ -16,6 +17,18 @@ const event = {
   feature: 'product_search',
   props: { source: 'home' },
 };
+
+const sessionResponseSchema = z.object({
+  data: z.object({
+    sessionId: z.uuid(),
+  }),
+});
+
+const analyticsResponseSchema = z.object({
+  data: z.object({
+    stored: z.number(),
+  }),
+});
 
 beforeEach(resetDatabase);
 
@@ -83,6 +96,16 @@ async function postAnalytics(authCookie: string, siteCookie: string, body: objec
     .send(body);
 }
 
+/** Extracts and validates a session ID from an API response. */
+function getSessionId(body: unknown): string {
+  return sessionResponseSchema.parse(body).data.sessionId;
+}
+
+/** Extracts and validates the stored event count from an API response. */
+function getStoredCount(body: unknown): number {
+  return analyticsResponseSchema.parse(body).data.stored;
+}
+
 describe('POST /analytics/session', () => {
   it('rejects unauthenticated visitors', async () => {
     const response = await request(app).post(`${PATH}/session`).set('Origin', ORIGIN);
@@ -109,11 +132,14 @@ describe('POST /analytics/session', () => {
     const { response, siteCookie } = await createSiteSession(authCookie);
 
     expect(response.status).toBe(200);
-    expect(response.body.data.sessionId).toBeDefined();
+
+    const sessionId = getSessionId(response.body);
+
+    expect(sessionId).toBeDefined();
     expect(siteCookie).toContain('fs_site_session=');
 
     const session = await prisma.siteSession.findUnique({
-      where: { id: response.body.data.sessionId },
+      where: { id: sessionId },
     });
 
     expect(session).toMatchObject({
@@ -133,7 +159,7 @@ describe('POST /analytics/session', () => {
       .set('Cookie', [authCookie, firstCookie]);
 
     expect(second.status).toBe(200);
-    expect(second.body.data.sessionId).toBe(first.response.body.data.sessionId);
+    expect(getSessionId(second.body)).toBe(getSessionId(first.response.body));
     expect(await prisma.siteSession.count()).toBe(1);
   });
 });
@@ -171,7 +197,7 @@ describe('POST /analytics', () => {
     });
 
     expect(response.status).toBe(202);
-    expect(response.body.data.stored).toBe(1);
+    expect(getStoredCount(response.body)).toBe(1);
 
     const stored = await prisma.analyticsEvent.findUnique({
       where: { id: EVENT_ID },
@@ -224,9 +250,9 @@ describe('POST /analytics', () => {
     });
 
     expect(first.status).toBe(202);
-    expect(first.body.data.stored).toBe(1);
+    expect(getStoredCount(first.body)).toBe(1);
     expect(second.status).toBe(202);
-    expect(second.body.data.stored).toBe(0);
+    expect(getStoredCount(second.body)).toBe(0);
     expect(await prisma.analyticsEvent.count()).toBe(1);
   });
 
@@ -258,7 +284,12 @@ describe('POST /analytics', () => {
     const { siteCookie } = await createSiteSession(authCookie);
 
     const response = await postAnalytics(authCookie, requireSiteCookie(siteCookie), {
-      events: [{ ...event, simulated: true }],
+      events: [
+        {
+          ...event,
+          simulated: true,
+        },
+      ],
     });
 
     expect(response.status).toBe(400);

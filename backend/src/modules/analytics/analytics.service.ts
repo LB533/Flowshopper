@@ -79,7 +79,7 @@ export async function saveAnalyticsEvents(input: SaveAnalyticsInput): Promise<nu
       sessionId,
       name: event.name,
       feature: event.feature,
-      ...(event.props === undefined ? {} : { props: event.props as Prisma.InputJsonObject }),
+      ...(event.props === undefined ? {} : { props: event.props }),
       simulated: false,
     })),
     skipDuplicates: true,

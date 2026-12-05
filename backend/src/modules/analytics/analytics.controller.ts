@@ -1,8 +1,8 @@
 import type { RequestHandler } from 'express';
 import { z } from 'zod';
 import { env } from '../../config/env.js';
-import { currentVillagerId } from '../../middlewares/auth.js';
 import { HttpError } from '../../lib/http-error.js';
+import { currentVillagerId } from '../../middlewares/auth.js';
 import { analyticsBatchSchema } from './analytics.schemas.js';
 import { getOrCreateSiteSession, saveAnalyticsEvents } from './analytics.service.js';
 
@@ -15,7 +15,7 @@ function readSiteSessionId(cookies: unknown): string | null {
     return null;
   }
 
-  const value = Reflect.get(cookies, SITE_SESSION_COOKIE);
+  const value: unknown = Reflect.get(cookies, SITE_SESSION_COOKIE);
 
   if (typeof value !== 'string') {
     return null;
@@ -36,7 +36,7 @@ function getDeviceClass(userAgent: string | undefined): string | null {
 /** Creates or resumes the authenticated villager's analytics session. */
 export const createAnalyticsSessionController: RequestHandler = async (req, res) => {
   const session = await getOrCreateSiteSession({
-    sessionId: readSiteSessionId(req.cookies),
+    sessionId: readSiteSessionId(req.cookies as unknown),
     villagerId: currentVillagerId(res),
     deviceClass: getDeviceClass(req.get('user-agent')),
   });
@@ -57,7 +57,7 @@ export const createAnalyticsSessionController: RequestHandler = async (req, res)
 
 /** Validates and stores a batch of consented analytics events. */
 export const recordAnalyticsController: RequestHandler = async (req, res) => {
-  const sessionId = readSiteSessionId(req.cookies);
+  const sessionId = readSiteSessionId(req.cookies as unknown);
 
   if (!sessionId) {
     throw new HttpError(401, 'A site session is required.');
