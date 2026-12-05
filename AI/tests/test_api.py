@@ -10,7 +10,7 @@ def test_health_needs_no_key_and_follows_the_format(client):
     response = client.get("/health")
     assert response.status_code == 200
     assert response.json() == {"success": True, "code": 200,
-                               "data": {"contractVersion": "1.0.0", "modelVersion": None, "modelReady": False}}
+                               "data": {"contractVersion": "1.0.0", "modelVersion": None, "modelReady": False, "models": {}}}
 
 
 @pytest.mark.parametrize("headers", [{}, {"Authorization": "Bearer wrong"}, {"Authorization": "Basic abc"}])

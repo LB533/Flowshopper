@@ -63,7 +63,7 @@ README.md § Launch.
 
 | Route | State |
 |---|---|
-| `GET /health` | Built: no key, `modelReady` is true once Buy it again is loaded (Similar products: see each answer's `modelVersion`) |
+| `GET /health` | Built: no key; `models` gives the version of each loaded type, `modelReady` is true once one model is loaded |
 | `POST /v1/recommendations/buy-again` | Built ([docs/BUY_AGAIN.md](../docs/BUY_AGAIN.md)) |
 | `POST /v1/recommendations/{similar, replace}` | Built: model 3 of `notebooks/03_similar_products.ipynb`, on the same shelf; reason code `SAME_KIND` |
 | `POST /v1/recommendations/{popular, cold-start, usual, for-you, search-rerank}` | Request checked, then `503` "not built yet": the site shows its fallback |

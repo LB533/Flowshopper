@@ -151,6 +151,13 @@ def test_unknown_allergen_token_is_400(served, auth, body):
     assert served.post("/v1/recommendations/replace", json=body, headers=auth).status_code == 400
 
 
+def test_health_lists_the_similar_and_replace_types(served):
+    # Only Similar products is loaded: ready, with its version for both types.
+    data = served.get("/health").json()["data"]
+    assert data == {"contractVersion": "1.0.0", "modelVersion": "similar-test", "modelReady": True,
+                    "models": {"SIMILAR": "similar-test", "REPLACE": "similar-test"}}
+
+
 def test_erasure_works_with_the_model_loaded(served, auth):
     # The model holds no villager data, but the erasure route asks every loaded model to forget.
     assert served.delete("/v1/villagers/V-0001", headers=auth).status_code == 200

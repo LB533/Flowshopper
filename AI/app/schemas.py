@@ -112,5 +112,6 @@ class ErasureData(BaseModel):
 
 class HealthData(BaseModel):
     contractVersion: str
-    modelVersion: str | None  # null while no model is loaded
-    modelReady: bool
+    modelVersion: str | None  # kept for compatibility: the first type of `models`, null when none is loaded
+    modelReady: bool  # at least one model is loaded
+    models: dict[str, str]  # version per loaded recommendation type; a type not listed answers 503
