@@ -1,0 +1,19 @@
+{
+  "feature": "baseline",
+  "split": "valid",
+  "villagers": 880,
+  "evaluated_at": "2026-12-05T12:25:56+00:00",
+  "metrics": {
+    "P@3": 0.8383,
+    "R@3": 0.1391,
+    "NDCG@3": 0.8444,
+    "P@5": 0.8145,
+    "R@5": 0.2228,
+    "NDCG@5": 0.8264,
+    "coverage": 1.0,
+    "P@3_served": 0.8383,
+    "P@5_served": 0.8145,
+    "catalog_coverage": 0.5714,
+    "popularity": 0.1654
+  }
+}

@@ -7,7 +7,8 @@ Python 3.13, managed with [uv](https://docs.astral.sh/uv/): dependencies are dec
 | Folder | Content |
 |---|---|
 | `app/` | The recommendation API (FastAPI), following [CONTRACT.md](../CONTRACT.md) |
-| `reco/` | Code shared by training and API: allergen and diet filters, erasures, and per feature its features, reasons and training (Buy it again, Similar products) |
+| `reco/` | Code shared by training and API: allergen and diet filters, erasures, per feature its features, reasons and training (Buy it again, Similar products), and the shared evaluation (`reco/eval/`) |
+| `eval/` | `DATA.md`, the summary of the provided data, and `results/`, the metrics of each feature (JSON) |
 | `tests/` | pytest tests of the API and the filters |
 | `notebooks/` | Studies (exploration, Buy it again, Similar products) |
 | `models/` | Files written by the training, read by the API (not committed) |
@@ -50,6 +51,23 @@ precomputes, from the catalog only, the text and numeric similarities of every p
 with the choices of `notebooks/03_similar_products.ipynb`, and writes `models/similar/`
 (`serving.joblib`, `meta.json` with the version, the weights and the catalog's fingerprint) in
 under a second. Run it again when the catalog changes, then restart the API.
+
+## Evaluation
+
+Every feature is measured with the same protocol (docs/BUY_AGAIN.md § Evaluation protocol, in
+`reco/eval/protocol.py`): split by date, the first order of each villager in September 2026
+(validation) or October 2026 (test, held out), every product of that order is relevant, and
+Precision@k, Recall@k and NDCG@k for k = 3 and 5, with the coverage, the share of the catalog
+shown and the popularity of the suggestions.
+
+```bash
+uv run python -m reco.eval run --feature baseline            # validation month
+uv run python -m reco.eval run --feature baseline --final    # held-out test month, once
+```
+
+A feature is a function of `reco/eval/recommenders.py` (history before the cut-off, villagers →
+ranked products). The summary goes to `eval/results/<feature>-<split>.json`, for the final
+comparison. `baseline` is the "usual products" baseline of Buy it again (frequency × recency).
 
 ## API
 
