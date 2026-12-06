@@ -92,7 +92,9 @@ README.md § Launch.
 | `GET /health` | Built: no key; `models` gives the version of each loaded type, `modelReady` is true once one model is loaded |
 | `POST /v1/recommendations/buy-again` | Built ([docs/BUY_AGAIN.md](../docs/BUY_AGAIN.md)) |
 | `POST /v1/recommendations/{similar, replace}` | Built: model 3 of `notebooks/03_similar_products.ipynb`, on the same shelf; reason code `SAME_KIND` |
-| `POST /v1/recommendations/{popular, cold-start, usual, for-you, search-rerank}` | Request checked, then `503` "not built yet": the site shows its fallback |
+| `POST /v1/recommendations/popular` | Built: the most purchases over the last 30 days, the same for everyone (no consent needed), filtered on allergens and diets; reason code `BEST_SELLER` |
+| `POST /v1/recommendations/usual` | Built: the villager's own products, frequency × recency (half-life 30 days), filtered on allergens; the reason codes of Buy it again |
+| `POST /v1/recommendations/{cold-start, for-you, search-rerank}` | Request checked, then `503` "not built yet": the site shows its fallback |
 | `POST /v1/events` | Batch checked, then `503`: events are not stored yet, so the site keeps them and sends them again later |
 | `DELETE /v1/villagers/{villagerId}` | Built: recorded in `state/` before the `200`, forgotten by the loaded models, left out of the next training |
 
@@ -107,8 +109,8 @@ are refused with `400`. Both are proposed to CONTRACT.md in #74 (PR #75).
 uv run pytest
 ```
 
-No CSV file or model needed: Buy it again and Similar products are tested on small fictitious
-models. The latency tests use the real files and are skipped when they are not there.
+No CSV file or model needed: Buy it again, Similar products, Popular and Usual are tested on small
+fictitious models. The latency tests use the real files and are skipped when they are not there.
 
 ## Notebooks
 
