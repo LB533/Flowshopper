@@ -7,6 +7,42 @@ Each entry has: Date and title, Context, Positions, Decision, Impact, Contract c
 
 ---
 
+## 2026-12-06 — Cold start, for you, search reranking and events
+
+**Context.** Issue #90. Cold start (#37), Picked for you (#36), search reranking (#38) and the events
+(#42) are built (PRs #87, #88, #89 and the events PR). CONTRACT.md § 3 had no reason code for
+`COLD_START` and `FOR_YOU`, did not say what `SEARCH_RERANK` answers (#38 left open whether a product
+with a declared allergen is removed or moved to the end), and § 4 did not say what the AI does with
+the events.
+
+**Positions.**
+
+- AI team: proposes this change; the routes follow it.
+- Web team: TODO: confirm in the review of this PR.
+
+**Decision.**
+
+1. `COLD_START` gives `BEST_SELLER` or `FAVORITE_CATEGORY` (`count`, `days`); its `score` is the
+   popularity plus 0.5 for a product of a favorite category, divided by 1.5.
+2. `FOR_YOU` gives `ALSO_BOUGHT` (`villagers`), quoting the bought product unless its name names a
+   diet or an allergen; its `score` is 1 for the first product. No order: `insufficient_history`.
+3. `SEARCH_RERANK` leaves out, and never moves up, an unknown product, out of stock, excluded, or with
+   a declared or `UNKNOWN` allergen (the rule of § 3 for every list). Without a villager or without
+   history, the site order is kept. A product moved up carries the reason of its tier.
+4. Events: each one is checked on its own and rejected with its reason. `reco_dismissed` removes the
+   product from that villager's lists for good (not from their own search); `stock_changed` to 0
+   removes it from every list until a newer event. An erasure deletes the villager's events.
+5. The AI does not create villagers nor store their preferences (planned in #42): the preferences
+   come with every request (§ 2).
+
+**Impact.** Web: the client of the recommendation API (#39) can show the new reasons, or write its
+own text from the codes. The search can call `search-rerank` and keep its own order when the service
+is down. The outbox can rely on `accepted` and `rejected`: a rejected event is never sent again.
+
+**Contract change.** Still `1.0.0-draft`. New optional values and rules (MINOR).
+
+---
+
 ## 2026-12-05 — Reason codes and scores of popular and usual
 
 **Context.** Issue #83. Popular and Usual are chosen and computed (#28,
