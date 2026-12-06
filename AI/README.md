@@ -30,8 +30,33 @@ is not shared: every clone must run the command above once.
 
 ## Training
 
-The API serves precomputed files. To write them (about 20 s, CSV files in `Data/` at the
-repository root, or `DATA_DIR`):
+The API serves **precomputed files**: each training reads the CSV files (`Data/` at the repository
+root, or `DATA_DIR`), does the heavy work once, and writes `models/<feature>/` (`serving.joblib` and
+`meta.json`). The API loads them at startup and only reads them afterwards, which keeps every answer
+under a few milliseconds.
+
+`models/` is **not in Git** (no model weights, no data derived from the CSV files): every clone, and
+every machine that runs Docker, trains once. A route whose files are missing answers `503` "model not
+ready" and the site shows its fallback; `GET /health` lists the types that are loaded.
+
+Train everything (about 30 s), then restart the API:
+
+```bash
+uv run --group train python -m reco.train
+```
+
+| Folder | Training | Routes |
+|---|---|---|
+| `models/buy_again/` | `reco.buy_again.train` | `buy-again` |
+| `models/similar/` | `reco.similar.train` | `similar`, `replace` |
+| `models/popular/` | `reco.popular.train` | `popular`, `cold-start`, `search-rerank` |
+| `models/usual/` | `reco.usual.train` | `usual`, and `search-rerank` for the villager's products |
+| `models/for_you/` | `reco.for_you.train` | `for-you`, and `search-rerank` for the new products |
+
+Train again when the CSV files or the catalog change, and after erasures: every training leaves out
+the villagers listed in `state/`. The same data gives the same files (fixed seed).
+
+Each training on its own, Buy it again first (about 20 s):
 
 ```bash
 uv run --group train python -m reco.buy_again.train
