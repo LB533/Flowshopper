@@ -11,6 +11,7 @@ from app.auth import require_key
 from app.responses import ApiError, Envelope, ok
 from app.schemas import (PERSONAL_TYPES, ProductRequest, RecommendationData, RecommendationRequest,
                          RecommendationType, SearchRerankRequest)
+from reco.cold_start.features import FAVORITE_WEIGHT
 
 router = APIRouter(prefix="/v1/recommendations", dependencies=[Depends(require_key)])
 
@@ -63,6 +64,21 @@ def recommend_popular(body: RecommendationRequest, request: Request) -> dict:
     return ok({"type": "POPULAR", "modelVersion": model.version, "items": items, "emptyReason": empty_reason})
 
 
+@router.post("/cold-start", response_model=Envelope[RecommendationData], summary="COLD_START recommendations")
+def recommend_cold_start(body: RecommendationRequest, request: Request) -> dict:
+    # A villager without any order: the best sellers, favorite categories first (notebooks/05_cold_start).
+    # From one order on, the site asks usual and buy-again instead. No consent needed: only what the
+    # villager declared, sent with the request.
+    check_consent(RecommendationType.COLD_START, body)
+    model = request.app.state.models.get("popular")
+    if model is None:
+        raise ApiError(503, "Model not ready: COLD_START is not loaded")
+    items, empty_reason = model.recommend(body.preferences.allergens, body.preferences.diets, body.limit,
+                                          set(body.excludeProductIds), body.preferences.favoriteCategoryIds,
+                                          FAVORITE_WEIGHT)
+    return ok({"type": "COLD_START", "modelVersion": model.version, "items": items, "emptyReason": empty_reason})
+
+
 @router.post("/usual", response_model=Envelope[RecommendationData], summary="USUAL recommendations")
 def recommend_usual(body: RecommendationRequest, request: Request) -> dict:
     # "Vos produits habituels": what the villager buys often, recent habits first.
@@ -103,7 +119,6 @@ def recommend_replace(body: ProductRequest, request: Request) -> dict:
 
 # The features not built yet: one route each, all answering 503 for now.
 for _path, _kind, _body in [
-    ("/cold-start", RecommendationType.COLD_START, RecommendationRequest),
     ("/for-you", RecommendationType.FOR_YOU, RecommendationRequest),
     ("/search-rerank", RecommendationType.SEARCH_RERANK, SearchRerankRequest),
 ]:

@@ -16,6 +16,7 @@ import joblib
 import pandas as pd
 
 from reco.buy_again.features import load_data
+from reco.cold_start.features import category_ids
 from reco.erasure import read_erased
 from reco.filters import product_allergens, tokens_of
 from reco.popular.features import WINDOW_DAYS, recent_purchases
@@ -35,12 +36,14 @@ def main() -> None:
     ranking = recent_purchases(lines)
     # A score between 0 and 1 for the contract: the purchases of the first product weigh 1.
     ranking["score"] = ranking.purchases / ranking.purchases.max()
-    # What the filters need about each product: allergens (None = unknown), diet labels, stock.
+    # What the filters need about each product: allergens (None = unknown), diet labels, stock, and
+    # the ids of its categories for the favorites of cold start.
     products = pd.DataFrame({
         "product_id": catalog.id,
         "allergens": [product_allergens(cell) for cell in catalog.allergens],
         "labels": [tokens_of(cell) for cell in catalog.labels],
         "category": catalog.category,
+        "categories": [category_ids(c, s) for c, s in zip(catalog.category, catalog.subcategory)],
         "stock": catalog.stock.astype(int),
     })
 

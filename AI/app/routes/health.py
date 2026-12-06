@@ -8,7 +8,7 @@ from app.schemas import HealthData
 
 router = APIRouter()
 # The recommendation types each loaded model serves.
-TYPES = {"buy_again": ["BUY_AGAIN"], "similar": ["SIMILAR", "REPLACE"], "popular": ["POPULAR"], "usual": ["USUAL"]}
+TYPES = {"buy_again": ["BUY_AGAIN"], "similar": ["SIMILAR", "REPLACE"], "popular": ["POPULAR", "COLD_START"], "usual": ["USUAL"]}
 
 
 @router.get("/health", response_model=Envelope[HealthData])

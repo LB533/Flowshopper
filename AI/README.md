@@ -93,8 +93,9 @@ README.md § Launch.
 | `POST /v1/recommendations/buy-again` | Built ([docs/BUY_AGAIN.md](../docs/BUY_AGAIN.md)) |
 | `POST /v1/recommendations/{similar, replace}` | Built: model 3 of `notebooks/03_similar_products.ipynb`, on the same shelf; reason code `SAME_KIND` |
 | `POST /v1/recommendations/popular` | Built: the most purchases over the last 30 days, the same for everyone (no consent needed), filtered on allergens and diets; reason code `BEST_SELLER` |
+| `POST /v1/recommendations/cold-start` | Built: for a villager without any order, the popular list where the declared favorite categories go up (`notebooks/05_cold_start.ipynb`), served from the files of Popular; reason codes `FAVORITE_CATEGORY` and `BEST_SELLER` |
 | `POST /v1/recommendations/usual` | Built: the villager's own products, frequency × recency (half-life 30 days), filtered on allergens; the reason codes of Buy it again |
-| `POST /v1/recommendations/{cold-start, for-you, search-rerank}` | Request checked, then `503` "not built yet": the site shows its fallback |
+| `POST /v1/recommendations/{for-you, search-rerank}` | Request checked, then `503` "not built yet": the site shows its fallback |
 | `POST /v1/events` | Batch checked, then `503`: events are not stored yet, so the site keeps them and sends them again later |
 | `DELETE /v1/villagers/{villagerId}` | Built: recorded in `state/` before the `200`, forgotten by the loaded models, left out of the next training |
 
@@ -127,6 +128,7 @@ at the repository root (README.md § Installation), or from the `DATA_DIR` varia
 | `notebooks/02_buy_again.ipynb` | Buy it again: dataset, models, threshold, rules, evaluation ([docs/BUY_AGAIN.md](../docs/BUY_AGAIN.md)) |
 | `notebooks/03_similar_products.ipynb` | Similar products: three models compared, and the choice for `replace` and `similar` (#35) |
 | `notebooks/04_popular_usual.ipynb` | Popular and usual: definitions compared on the shared protocol, and the choice (#28) |
+| `notebooks/05_cold_start.ipynb` | Cold start: history hidden down to 0–5 orders, favorites, the quality curve and the switch to Usual (#37) |
 
 [`eval/DATA.md`](eval/DATA.md): summary of the provided data, for both teams.
 
