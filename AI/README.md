@@ -8,7 +8,7 @@ Python 3.13, managed with [uv](https://docs.astral.sh/uv/): dependencies are dec
 |---|---|
 | `app/` | The recommendation API (FastAPI), following [CONTRACT.md](../CONTRACT.md) |
 | `reco/` | Code shared by training and API: allergen and diet filters, erasures, per feature its features, reasons and training (Buy it again, Similar products, Popular, Usual), and the shared evaluation (`reco/eval/`) |
-| `eval/` | `DATA.md`, the summary of the provided data, and `results/`, the metrics of each feature (JSON) |
+| `eval/` | `DATA.md`, the summary of the provided data, `RESULTS.md`, the comparison of every feature with its baseline, and `results/`, the metrics of each feature (JSON) |
 | `tests/` | pytest tests of the API and the filters |
 | `notebooks/` | Studies (exploration, Buy it again, Similar products) |
 | `models/` | Files written by the training, read by the API (not committed) |
@@ -109,6 +109,9 @@ ranked products). The summary goes to `eval/results/<feature>-<split>.json`, for
 comparison. `baseline` is the "usual products" baseline of Buy it again (frequency × recency),
 `popular` and `usual` the definitions chosen in `notebooks/04_popular_usual.ipynb`.
 
+[`eval/RESULTS.md`](eval/RESULTS.md): every feature, its baseline, the approaches compared, the
+choice and its figures on the test month, with the response times.
+
 ## API
 
 ```bash
@@ -145,6 +148,11 @@ uv run pytest
 
 No CSV file or model needed: Buy it again, Similar products, Popular and Usual are tested on small
 fictitious models. The latency tests use the real files and are skipped when they are not there.
+
+`tests/test_rules_all_routes.py` checks the rules of CONTRACT.md § 3 on every route with 60 real
+villagers and their declared preferences (allergens, unknown allergens, diets, stock, exclusions,
+reasons), and the p95 of each route. It needs the CSV files and every trained file
+(`python -m reco.train`), and is skipped otherwise, as in the CI; `uv run pytest -s` prints the p95.
 
 ## Notebooks
 
