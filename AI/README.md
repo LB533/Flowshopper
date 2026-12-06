@@ -129,8 +129,8 @@ README.md § Launch.
 | `POST /v1/recommendations/usual` | Built: the villager's own products, frequency × recency (half-life 30 days), filtered on allergens; the reason codes of Buy it again |
 | `POST /v1/recommendations/for-you` | Built: products the villager never bought, from what similar villagers buy (item-based kNN, `notebooks/06_for_you.ipynb`), filtered on allergens and diets; reason code `ALSO_BOUGHT` |
 | `POST /v1/recommendations/search-rerank` | Built: the site's results with the villager's products first, then Picked for you, then the best sellers (`notebooks/07_search_rerank.ipynb`), from the models already loaded; a visitor keeps the site order, minus what the rules forbid |
-| `POST /v1/events` | Batch checked, then `503`: events are not stored yet, so the site keeps them and sends them again later |
-| `DELETE /v1/villagers/{villagerId}` | Built: recorded in `state/` before the `200`, forgotten by the loaded models, left out of the next training |
+| `POST /v1/events` | Built: each event checked on its own, stored in `state/events.sqlite3` or rejected with its reason; `reco_dismissed` leaves the product out of that villager's lists (not of their own search), `stock_changed` to 0 leaves it out of every list until a newer event brings it back |
+| `DELETE /v1/villagers/{villagerId}` | Built: recorded in `state/` before the `200`, the villager's events deleted, forgotten by the loaded models, left out of the next training; later events about them are rejected |
 
 Every error follows the contract's format (`success`, `code`, `message`, `errors` per field),
 without internal details. The response items carry `score`, `reasonCode`, `reasonParams` and

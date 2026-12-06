@@ -17,6 +17,16 @@ from reco.cold_start.features import FAVORITE_WEIGHT
 router = APIRouter(prefix="/v1/recommendations", dependencies=[Depends(require_key)])
 
 
+def excluded(body: RecommendationRequest, request: Request, dismissed: bool = True) -> set[str]:
+    # Never shown: the site's exclusions, the products out of stock now (stock_changed events) and,
+    # unless the list is the villager's own search, the products they dismissed (reco_dismissed).
+    events = request.app.state.events
+    out = set(body.excludeProductIds) | events.out_of_stock
+    if dismissed and body.villagerId:
+        out |= events.dismissed.get(body.villagerId, set())
+    return out
+
+
 def check_consent(kind: RecommendationType, body: RecommendationRequest) -> None:
     # A personal type without a villager (no consent, or a visitor): the site should not ask.
     if kind in PERSONAL_TYPES and body.villagerId is None:
@@ -34,7 +44,7 @@ def recommend_buy_again(body: RecommendationRequest, request: Request) -> dict:
         raise ApiError(503, "Model not ready: BUY_AGAIN is not loaded")
     today = pd.Timestamp.now(tz="UTC").normalize().tz_localize(None)  # "N days ago" counts from today
     items, empty_reason = model.recommend(body.villagerId, body.preferences.allergens, body.limit,
-                                          set(body.excludeProductIds), today)
+                                          excluded(body, request), today)
     return ok({"type": "BUY_AGAIN", "modelVersion": model.version, "items": items, "emptyReason": empty_reason})
 
 
@@ -46,7 +56,7 @@ def recommend_popular(body: RecommendationRequest, request: Request) -> dict:
     if model is None:
         raise ApiError(503, "Model not ready: POPULAR is not loaded")
     items, empty_reason = model.recommend(body.preferences.allergens, body.preferences.diets, body.limit,
-                                          set(body.excludeProductIds))
+                                          excluded(body, request))
     return ok({"type": "POPULAR", "modelVersion": model.version, "items": items, "emptyReason": empty_reason})
 
 
@@ -60,7 +70,7 @@ def recommend_cold_start(body: RecommendationRequest, request: Request) -> dict:
     if model is None:
         raise ApiError(503, "Model not ready: COLD_START is not loaded")
     items, empty_reason = model.recommend(body.preferences.allergens, body.preferences.diets, body.limit,
-                                          set(body.excludeProductIds), body.preferences.favoriteCategoryIds,
+                                          excluded(body, request), body.preferences.favoriteCategoryIds,
                                           FAVORITE_WEIGHT)
     return ok({"type": "COLD_START", "modelVersion": model.version, "items": items, "emptyReason": empty_reason})
 
@@ -74,7 +84,7 @@ def recommend_usual(body: RecommendationRequest, request: Request) -> dict:
         raise ApiError(503, "Model not ready: USUAL is not loaded")
     today = pd.Timestamp.now(tz="UTC").normalize().tz_localize(None)  # "N days ago" counts from today
     items, empty_reason = model.recommend(body.villagerId, body.preferences.allergens, body.limit,
-                                          set(body.excludeProductIds), today)
+                                          excluded(body, request), today)
     return ok({"type": "USUAL", "modelVersion": model.version, "items": items, "emptyReason": empty_reason})
 
 
@@ -86,7 +96,7 @@ def recommend_for_you(body: RecommendationRequest, request: Request) -> dict:
     if model is None:
         raise ApiError(503, "Model not ready: FOR_YOU is not loaded")
     items, empty_reason = model.recommend(body.villagerId, body.preferences.allergens, body.preferences.diets,
-                                          body.limit, set(body.excludeProductIds))
+                                          body.limit, excluded(body, request))
     return ok({"type": "FOR_YOU", "modelVersion": model.version, "items": items, "emptyReason": empty_reason})
 
 
@@ -100,8 +110,8 @@ def recommend_search_rerank(body: SearchRerankRequest, request: Request) -> dict
         raise ApiError(503, "Model not ready: SEARCH_RERANK is not loaded")
     today = pd.Timestamp.now(tz="UTC").normalize().tz_localize(None)
     items, empty_reason = rerank(body.productIds, body.villagerId, body.preferences.allergens, body.limit,
-                                 set(body.excludeProductIds), today, models["popular"], models.get("usual"),
-                                 models.get("for_you"))
+                                 excluded(body, request, dismissed=False), today, models["popular"],
+                                 models.get("usual"), models.get("for_you"))
     return ok({"type": "SEARCH_RERANK", "modelVersion": models["popular"].version, "items": items,
                "emptyReason": empty_reason})
 
@@ -114,7 +124,7 @@ def similar_items(kind: RecommendationType, body: ProductRequest, request: Reque
     if model is None:
         raise ApiError(503, f"Model not ready: {kind} is not loaded")
     items, empty_reason = model.recommend(body.productId, body.preferences.allergens, body.preferences.diets,
-                                          body.limit, set(body.excludeProductIds))
+                                          body.limit, excluded(body, request))
     return ok({"type": kind, "modelVersion": model.version, "items": items, "emptyReason": empty_reason})
 
 
