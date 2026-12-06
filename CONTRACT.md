@@ -170,13 +170,14 @@ One URL per recommendation type. All of them are `POST` (the request holds the p
 | Field | Required | Rule |
 |---|---|---|
 | `items[].productId` | yes | |
-| `items[].score` | no | Confidence between 0 and 1. For `BUY_AGAIN`, a calibrated probability that the product is in the next order |
+| `items[].score` | no | Confidence between 0 and 1. For `BUY_AGAIN`, a calibrated probability that the product is in the next order. For `POPULAR`, the purchases of the product divided by those of the first product. For `USUAL`, the share of the villager's orders that contain the product, recent orders weighing more |
 | `items[].reasonCode` | no | Why this product, as a code of the type (below) |
 | `items[].reasonParams` | no | The numbers of the reason (integers), so that the site can write its own text |
 | `items[].reason` | no | The reason as a short text in English, ready to show |
 | `emptyReason` | no | `null` when `items` is not empty; otherwise why it is empty (below) |
 
-Reason codes of `BUY_AGAIN` (the other types add theirs when they are built):
+Reason codes of `BUY_AGAIN` and `USUAL`, from the villager's own purchases (the other types add
+theirs when they are built):
 
 | `reasonCode` | `reasonParams` | `reason` |
 |---|---|---|
@@ -192,9 +193,15 @@ Reason codes of `SIMILAR` and `REPLACE`, from facts of the catalog only:
 |---|---|---|
 | `SAME_KIND` | `priceChange` (unit price gap in %, only for the same unit), `nutriScore` and `productNutriScore` (1 = A … 5 = E, only when both are known) | "Same shelf, 43% cheaper, Nutri-Score B, like this product" |
 
+Reason codes of `POPULAR`, from the purchases of every villager (counts only, never who bought):
+
+| `reasonCode` | `reasonParams` | `reason` |
+|---|---|---|
+| `BEST_SELLER` | `count`, `days` | "Bought 440 times on the island in the last 30 days" |
+
 | `emptyReason` | When |
 |---|---|
-| `insufficient_history` | Unknown villager, or not enough orders (fewer than 2 for `BUY_AGAIN`): the site can use cold start |
+| `insufficient_history` | Unknown villager, or not enough orders (fewer than 2 for `BUY_AGAIN`, none for `USUAL`): the site can use cold start |
 | `no_eligible_product` | Every candidate was removed by the rules below (allergens, stock, `excludeProductIds`) |
 | `not_confident_enough` | Candidates are left, but the AI is not confident enough in any of them |
 
@@ -207,8 +214,9 @@ Reason codes of `SIMILAR` and `REPLACE`, from facts of the catalog only:
 - Never return a product of `excludeProductIds`, the same product twice, or more than `limit`
   items. Fewer items, even none, is a valid answer.
 - No answer may depend on an inferred health condition. A `reason` comes from the villager's own
-  data (orders, declared preferences) or from facts of the catalog (shelf, unit price, Nutri-Score,
-  nutrition), and never mentions health, a diet or an allergy.
+  data (orders, declared preferences), from facts of the catalog (shelf, unit price, Nutri-Score,
+  nutrition) or from counts of purchases over every villager, and never mentions health, a diet or
+  an allergy.
 - An unknown `villagerId` is not an error: answer like for a villager without history.
 
 ### Rules for the site
@@ -422,3 +430,4 @@ To settle before version 1.0.0:
 | 1.0.0-draft | 2026-11-25 | First draft (Web team), to complete with the AI team |
 | 1.0.0-draft | 2026-12-03 | Content of a recommendation item (`score`, `reasonCode`, `reasonParams`, `reason`) and `emptyReason` (§ 3, open question 1 settled); closed lists of allergen and diet tokens, `peanuts` in the examples (§ 1, § 2); the other cases of `503` (§ 3). #74 |
 | 1.0.0-draft | 2026-12-05 | Reason code `SAME_KIND` of `SIMILAR` and `REPLACE`; a reason may come from facts of the catalog (§ 3); `GET /health` gives the version of each loaded type (`models`), `modelReady` when at least one is loaded (§ 6). #80 |
+| 1.0.0-draft | 2026-12-05 | Reason code `BEST_SELLER` of `POPULAR`; `USUAL` gives the reason codes of `BUY_AGAIN`; the meaning of `score` for both, and `insufficient_history` for `USUAL`; a reason may come from counts of purchases over every villager (§ 3). #83 |
