@@ -48,18 +48,20 @@ def test_personal_type_without_villager_is_400(client, auth, body):
 
 
 def test_non_personal_type_without_villager_is_not_a_consent_error(client, auth, body):
-    # SEARCH_RERANK works without consent: it gets the "not built" answer, not a 400.
+    # SEARCH_RERANK works without consent: without its files it gets 503, not a 400.
     response = client.post("/v1/recommendations/search-rerank",
                            json={**body, "villagerId": None, "query": "milk", "productIds": ["FS-0001"]}, headers=auth)
     assert response.status_code == 503
 
 
-def test_not_built_feature_is_503_model_not_ready(client, auth, body):
-    response = client.post("/v1/recommendations/search-rerank",
-                           json={**body, "query": "milk", "productIds": ["FS-0001"]}, headers=auth)
+@pytest.mark.parametrize("route", ROUTES)
+def test_every_route_without_its_files_is_503_model_not_ready(client, auth, body, route):
+    extra = {"productId": "FS-0001"} if route in ("similar", "replace") else {}
+    if route == "search-rerank":
+        extra = {"query": "milk", "productIds": ["FS-0001"]}
+    response = client.post(f"/v1/recommendations/{route}", json={**body, **extra}, headers=auth)
     assert response.status_code == 503
-    assert response.json() == {"success": False, "code": 503,
-                               "message": "Model not ready: SEARCH_RERANK is not built yet"}
+    assert response.json()["message"].startswith("Model not ready:")
 
 
 def test_similar_needs_a_product_id(client, auth, body):

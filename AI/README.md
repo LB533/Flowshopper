@@ -103,7 +103,7 @@ README.md § Launch.
 | `POST /v1/recommendations/cold-start` | Built: for a villager without any order, the popular list where the declared favorite categories go up (`notebooks/05_cold_start.ipynb`), served from the files of Popular; reason codes `FAVORITE_CATEGORY` and `BEST_SELLER` |
 | `POST /v1/recommendations/usual` | Built: the villager's own products, frequency × recency (half-life 30 days), filtered on allergens; the reason codes of Buy it again |
 | `POST /v1/recommendations/for-you` | Built: products the villager never bought, from what similar villagers buy (item-based kNN, `notebooks/06_for_you.ipynb`), filtered on allergens and diets; reason code `ALSO_BOUGHT` |
-| `POST /v1/recommendations/search-rerank` | Request checked, then `503` "not built yet": the site shows its fallback |
+| `POST /v1/recommendations/search-rerank` | Built: the site's results with the villager's products first, then Picked for you, then the best sellers (`notebooks/07_search_rerank.ipynb`), from the models already loaded; a visitor keeps the site order, minus what the rules forbid |
 | `POST /v1/events` | Batch checked, then `503`: events are not stored yet, so the site keeps them and sends them again later |
 | `DELETE /v1/villagers/{villagerId}` | Built: recorded in `state/` before the `200`, forgotten by the loaded models, left out of the next training |
 
@@ -138,6 +138,7 @@ at the repository root (README.md § Installation), or from the `DATA_DIR` varia
 | `notebooks/04_popular_usual.ipynb` | Popular and usual: definitions compared on the shared protocol, and the choice (#28) |
 | `notebooks/05_cold_start.ipynb` | Cold start: history hidden down to 0–5 orders, favorites, the quality curve and the switch to Usual (#37) |
 | `notebooks/06_for_you.ipynb` | Picked for you: item kNN, SVD, content and hybrids on the products never bought, with catalog coverage (#36) |
+| `notebooks/07_search_rerank.ipynb` | Search reranking on simulated searches (one shelf of the target order): tiers usual, for you, popularity (#38) |
 
 [`eval/DATA.md`](eval/DATA.md): summary of the provided data, for both teams.
 
