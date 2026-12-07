@@ -7,7 +7,7 @@ Python 3.13, managed with [uv](https://docs.astral.sh/uv/): dependencies are dec
 | Folder | Content |
 |---|---|
 | `app/` | The recommendation API (FastAPI), following [CONTRACT.md](../CONTRACT.md) |
-| `reco/` | Code shared by training and API: allergen and diet filters, erasures, per feature its features, reasons and training (Buy it again, Similar products), and the shared evaluation (`reco/eval/`) |
+| `reco/` | Code shared by training and API: allergen and diet filters, erasures, per feature its features, reasons and training (Buy it again, Similar products, Popular, Usual), and the shared evaluation (`reco/eval/`) |
 | `eval/` | `DATA.md`, the summary of the provided data, and `results/`, the metrics of each feature (JSON) |
 | `tests/` | pytest tests of the API and the filters |
 | `notebooks/` | Studies (exploration, Buy it again, Similar products) |
@@ -52,6 +52,13 @@ with the choices of `notebooks/03_similar_products.ipynb`, and writes `models/si
 (`serving.joblib`, `meta.json` with the version, the weights and the catalog's fingerprint) in
 under a second. Run it again when the catalog changes, then restart the API.
 
+Popular and Usual (`notebooks/04_popular_usual.ipynb`) need no model, only the CSV files (about 2 s):
+
+```bash
+uv run python -m reco.popular.train   # models/popular/: the most purchases over the last 30 days
+uv run python -m reco.usual.train     # models/usual/: each villager's products, frequency × recency (half-life 30 days)
+```
+
 ## Evaluation
 
 Every feature is measured with the same protocol (docs/BUY_AGAIN.md § Evaluation protocol, in
@@ -67,7 +74,8 @@ uv run python -m reco.eval run --feature baseline --final    # held-out test mon
 
 A feature is a function of `reco/eval/recommenders.py` (history before the cut-off, villagers →
 ranked products). The summary goes to `eval/results/<feature>-<split>.json`, for the final
-comparison. `baseline` is the "usual products" baseline of Buy it again (frequency × recency).
+comparison. `baseline` is the "usual products" baseline of Buy it again (frequency × recency),
+`popular` and `usual` the definitions chosen in `notebooks/04_popular_usual.ipynb`.
 
 ## API
 
@@ -84,7 +92,9 @@ README.md § Launch.
 | `GET /health` | Built: no key; `models` gives the version of each loaded type, `modelReady` is true once one model is loaded |
 | `POST /v1/recommendations/buy-again` | Built ([docs/BUY_AGAIN.md](../docs/BUY_AGAIN.md)) |
 | `POST /v1/recommendations/{similar, replace}` | Built: model 3 of `notebooks/03_similar_products.ipynb`, on the same shelf; reason code `SAME_KIND` |
-| `POST /v1/recommendations/{popular, cold-start, usual, for-you, search-rerank}` | Request checked, then `503` "not built yet": the site shows its fallback |
+| `POST /v1/recommendations/popular` | Built: the most purchases over the last 30 days, the same for everyone (no consent needed), filtered on allergens and diets; reason code `BEST_SELLER` |
+| `POST /v1/recommendations/usual` | Built: the villager's own products, frequency × recency (half-life 30 days), filtered on allergens; the reason codes of Buy it again |
+| `POST /v1/recommendations/{cold-start, for-you, search-rerank}` | Request checked, then `503` "not built yet": the site shows its fallback |
 | `POST /v1/events` | Batch checked, then `503`: events are not stored yet, so the site keeps them and sends them again later |
 | `DELETE /v1/villagers/{villagerId}` | Built: recorded in `state/` before the `200`, forgotten by the loaded models, left out of the next training |
 
@@ -99,8 +109,8 @@ are refused with `400`. Both are proposed to CONTRACT.md in #74 (PR #75).
 uv run pytest
 ```
 
-No CSV file or model needed: Buy it again and Similar products are tested on small fictitious
-models. The latency tests use the real files and are skipped when they are not there.
+No CSV file or model needed: Buy it again, Similar products, Popular and Usual are tested on small
+fictitious models. The latency tests use the real files and are skipped when they are not there.
 
 ## Notebooks
 
@@ -116,6 +126,7 @@ at the repository root (README.md § Installation), or from the `DATA_DIR` varia
 | `notebooks/01_data_exploration.ipynb` | Exploration of the provided CSV files (#20) |
 | `notebooks/02_buy_again.ipynb` | Buy it again: dataset, models, threshold, rules, evaluation ([docs/BUY_AGAIN.md](../docs/BUY_AGAIN.md)) |
 | `notebooks/03_similar_products.ipynb` | Similar products: three models compared, and the choice for `replace` and `similar` (#35) |
+| `notebooks/04_popular_usual.ipynb` | Popular and usual: definitions compared on the shared protocol, and the choice (#28) |
 
 [`eval/DATA.md`](eval/DATA.md): summary of the provided data, for both teams.
 

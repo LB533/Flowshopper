@@ -48,16 +48,16 @@ def test_personal_type_without_villager_is_400(client, auth, body):
 
 
 def test_non_personal_type_without_villager_is_not_a_consent_error(client, auth, body):
-    # POPULAR works without consent: it gets the "not built" answer, not a 400.
-    response = client.post("/v1/recommendations/popular", json={**body, "villagerId": None}, headers=auth)
+    # COLD_START works without consent: it gets the "not built" answer, not a 400.
+    response = client.post("/v1/recommendations/cold-start", json={**body, "villagerId": None}, headers=auth)
     assert response.status_code == 503
 
 
 def test_not_built_feature_is_503_model_not_ready(client, auth, body):
-    response = client.post("/v1/recommendations/popular", json=body, headers=auth)
+    response = client.post("/v1/recommendations/cold-start", json=body, headers=auth)
     assert response.status_code == 503
     assert response.json() == {"success": False, "code": 503,
-                               "message": "Model not ready: POPULAR is not built yet"}
+                               "message": "Model not ready: COLD_START is not built yet"}
 
 
 def test_similar_needs_a_product_id(client, auth, body):

@@ -51,6 +51,31 @@ def recommend_buy_again(body: RecommendationRequest, request: Request) -> dict:
     return ok({"type": "BUY_AGAIN", "modelVersion": model.version, "items": items, "emptyReason": empty_reason})
 
 
+@router.post("/popular", response_model=Envelope[RecommendationData], summary="POPULAR recommendations")
+def recommend_popular(body: RecommendationRequest, request: Request) -> dict:
+    # The island's best sellers of the last 30 days, the same for everyone: no consent needed.
+    check_consent(RecommendationType.POPULAR, body)
+    model = request.app.state.models.get("popular")
+    if model is None:
+        raise ApiError(503, "Model not ready: POPULAR is not loaded")
+    items, empty_reason = model.recommend(body.preferences.allergens, body.preferences.diets, body.limit,
+                                          set(body.excludeProductIds))
+    return ok({"type": "POPULAR", "modelVersion": model.version, "items": items, "emptyReason": empty_reason})
+
+
+@router.post("/usual", response_model=Envelope[RecommendationData], summary="USUAL recommendations")
+def recommend_usual(body: RecommendationRequest, request: Request) -> dict:
+    # "Vos produits habituels": what the villager buys often, recent habits first.
+    check_consent(RecommendationType.USUAL, body)
+    model = request.app.state.models.get("usual")
+    if model is None:
+        raise ApiError(503, "Model not ready: USUAL is not loaded")
+    today = pd.Timestamp.now(tz="UTC").normalize().tz_localize(None)  # "N days ago" counts from today
+    items, empty_reason = model.recommend(body.villagerId, body.preferences.allergens, body.limit,
+                                          set(body.excludeProductIds), today)
+    return ok({"type": "USUAL", "modelVersion": model.version, "items": items, "emptyReason": empty_reason})
+
+
 def similar_items(kind: RecommendationType, body: ProductRequest, request: Request) -> dict:
     # SIMILAR and REPLACE follow the same rules (notebooks/03_similar_products § 7 and § 8): only the
     # type in the answer differs. emptyReason stays in the answer, null when the list is served.
@@ -78,9 +103,7 @@ def recommend_replace(body: ProductRequest, request: Request) -> dict:
 
 # The features not built yet: one route each, all answering 503 for now.
 for _path, _kind, _body in [
-    ("/popular", RecommendationType.POPULAR, RecommendationRequest),
     ("/cold-start", RecommendationType.COLD_START, RecommendationRequest),
-    ("/usual", RecommendationType.USUAL, RecommendationRequest),
     ("/for-you", RecommendationType.FOR_YOU, RecommendationRequest),
     ("/search-rerank", RecommendationType.SEARCH_RERANK, SearchRerankRequest),
 ]:
