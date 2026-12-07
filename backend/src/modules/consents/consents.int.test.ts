@@ -210,3 +210,28 @@ describe('POST /me/consents', () => {
     expect(await prisma.consent.count()).toBe(0);
   });
 });
+
+describe('POST /me/consents, the events for the AI', () => {
+  it('deletes the events not sent yet when personalization is withdrawn', async () => {
+    const cookie = await logIn();
+    await post(cookie, { purpose: 'PERSONALIZATION', granted: true, textVersion: '1.0' });
+    const event = { villagerId: 'V-consents', type: 'cart_item_added', contractVersion: '1.0.0' };
+    await prisma.outboxEvent.createMany({
+      data: [
+        { ...event, payload: {}, status: 'SENT' },
+        { ...event, payload: {}, status: 'PENDING' },
+        { ...event, payload: {}, status: 'FAILED' },
+      ],
+    });
+
+    await post(cookie, { purpose: 'PERSONALIZATION', granted: false, textVersion: '1.0' });
+
+    // The sent one stays: the AI erases it.
+    expect(await prisma.outboxEvent.findMany({ select: { status: true } })).toEqual([
+      { status: 'SENT' },
+    ]);
+    expect(await prisma.erasureRequest.count({ where: { pendingVillagerId: 'V-consents' } })).toBe(
+      1,
+    );
+  });
+});

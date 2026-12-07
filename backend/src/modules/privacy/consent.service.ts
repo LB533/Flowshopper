@@ -1,4 +1,4 @@
-import type { ConsentPurpose } from '../../generated/prisma/client.js';
+import type { ConsentPurpose, Prisma } from '../../generated/prisma/client.js';
 import { prisma } from '../../lib/db.js';
 
 export type CurrentConsents = Record<ConsentPurpose, boolean>;
@@ -27,6 +27,9 @@ export async function getCurrentConsents(villagerId: string): Promise<CurrentCon
 }
 
 /** Records a choice. Consents are never updated or deleted, only appended. */
-export async function recordConsent(choice: ConsentChoice): Promise<void> {
-  await prisma.consent.create({ data: choice, select: { id: true } });
+export async function recordConsent(
+  choice: ConsentChoice,
+  tx: Prisma.TransactionClient = prisma,
+): Promise<void> {
+  await tx.consent.create({ data: choice, select: { id: true } });
 }

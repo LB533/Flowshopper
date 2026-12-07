@@ -167,12 +167,19 @@ to `POST /v1/events`, one batch at a time, and a full batch is followed at once 
 AI's answer sets each one `SENT`, or `REJECTED` with its reason (never sent again). When the
 batch is not received (AI down, slow, `503`), the events become `FAILED` with `attempts` and
 `lastError`, and the wait doubles after each failure, up to 5 minutes. An event sent again
-keeps its `id`, so the AI counts it once. The sender only runs when `RECO_API_URL` and
-`RECO_API_KEY` are set, and logs the cause of a failure, never the events.
+keeps its `id`, so the AI counts it once. The sender (events and erasures) only runs when
+`RECO_API_URL` and `RECO_API_KEY` are set, and logs the cause of a failure, never the events.
 
-**Not done yet.** The erasure requests of CONTRACT.md § 5 (`ErasureRequest`) are not sent to the
-AI yet, and the events still waiting for a villager who withdraws the consent are not deleted
-(#101, second part). The events that need the store (`product_viewed`, `search_performed`,
+**Erasure.** When a villager erases their data (`DELETE /me/data`) or withdraws the
+`PERSONALIZATION` consent, the server writes an `ErasureRequest` in the same transaction, and
+the sender sends it before the events, at each pass (`DELETE /v1/villagers/{id}`, CONTRACT.md
+§ 5). Until the AI confirms, the request keeps the villager's id and is sent again at each pass
+(`attempts`); once confirmed it becomes `COMPLETED` and keeps only the pseudonym. A withdrawal
+also deletes the villager's events not sent yet; the ones already `SENT` stay on the site for
+the back-office, and the AI erases its copy. While an erasure waits, the villager's new events
+wait too: sent before it, the erasure would delete them.
+
+**Not done yet.** The events that need the store (`product_viewed`, `search_performed`,
 `reco_shown`, `reco_clicked`, `reco_dismissed`) come with the recommendation sections (#39).
 `product_upserted` is not sent: no screen changes the catalog, and the AI reads it from the CSV
 files.
