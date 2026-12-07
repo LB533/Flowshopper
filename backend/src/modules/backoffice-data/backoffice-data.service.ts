@@ -21,9 +21,9 @@ export async function searchCustomers(input: CustomerSearchInput) {
   });
 }
 
-/** Returns a customer's purchases, declared preferences and consent history. */
-export async function getCustomerDetails(pseudonym: string) {
-  const customer = await prisma.villager.findUnique({
+/** Finds a customer and their confirmed purchases without selecting account information. */
+async function findCustomer(pseudonym: string) {
+  return prisma.villager.findUnique({
     where: { pseudonym },
     select: {
       id: true,
@@ -51,21 +51,40 @@ export async function getCustomerDetails(pseudonym: string) {
       },
     },
   });
+}
+
+type CustomerRecord = NonNullable<Awaited<ReturnType<typeof findCustomer>>>;
+
+/** Retrieves the customer's recorded consent history. */
+async function getCustomerConsents(villagerId: string) {
+  return prisma.consent.findMany({
+    where: { villagerId },
+    orderBy: { createdAt: 'desc' },
+    select: {
+      purpose: true,
+      granted: true,
+      textVersion: true,
+      createdAt: true,
+    },
+  });
+}
+
+type CustomerDetails = {
+  customer: Pick<CustomerRecord, 'id' | 'pseudonym' | 'origin' | 'createdAt'>;
+  purchases: CustomerRecord['orders'];
+  preferences: Awaited<ReturnType<typeof getPreferences>>;
+  consents: Awaited<ReturnType<typeof getCustomerConsents>>;
+};
+
+/** Retrieves a customer's purchases, declared preferences and consent history. */
+export async function getCustomerDetails(pseudonym: string): Promise<CustomerDetails | null> {
+  const customer = await findCustomer(pseudonym);
 
   if (!customer) return null;
 
   const [preferences, consents] = await Promise.all([
     getPreferences(customer.id),
-    prisma.consent.findMany({
-      where: { villagerId: customer.id },
-      orderBy: { createdAt: 'desc' },
-      select: {
-        purpose: true,
-        granted: true,
-        textVersion: true,
-        createdAt: true,
-      },
-    }),
+    getCustomerConsents(customer.id),
   ]);
 
   return {

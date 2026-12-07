@@ -15,6 +15,20 @@ const STAFF_ACCOUNTS = [
   { email: 'nook.admin@nook.test', role: 'ADMIN' },
 ] as const;
 
+/** Converts an unknown value to a record when possible. */
+function asRecord(value: unknown): Record<string, unknown> | null {
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) {
+    return null;
+  }
+
+  return value as Record<string, unknown>;
+}
+
+/** Extracts the data property from an API response body. */
+function responseData(body: unknown): unknown {
+  return asRecord(body)?.data;
+}
+
 /** Creates or resets a back-office test account with the test password. */
 async function createStaffAccount(
   email: string,
@@ -54,6 +68,22 @@ async function createTestVillager(): Promise<void> {
   });
 }
 
+/** Extracts session cookies from a login response. */
+function extractCookies(cookies: unknown): string {
+  const cookieValues: unknown[] = Array.isArray(cookies) ? cookies : [cookies];
+
+  return cookieValues
+    .map((cookie: unknown) => {
+      if (typeof cookie !== 'string') {
+        throw new Error('Login returned an invalid session cookie.');
+      }
+
+      return cookie.split(';', 1)[0] ?? '';
+    })
+    .filter((cookie) => cookie.length > 0)
+    .join('; ');
+}
+
 /** Logs in a back-office account and returns its session cookie. */
 async function login(email: string): Promise<string> {
   const response = await request(app)
@@ -62,20 +92,16 @@ async function login(email: string): Promise<string> {
     .send({ email, password: PASSWORD });
 
   if (response.status !== 200) {
-    throw new Error(
-      `Login failed for ${email}: ${response.status} ${JSON.stringify(response.body)}`,
-    );
+    throw new Error(`Login failed for ${email}: ${response.status}`);
   }
 
-  const cookies = response.headers['set-cookie'];
+  const cookie = extractCookies(response.headers['set-cookie']);
 
-  if (!cookies) {
+  if (!cookie) {
     throw new Error('Login did not return a session cookie.');
   }
 
-  return (Array.isArray(cookies) ? cookies : [cookies])
-    .map((cookie) => cookie.split(';')[0])
-    .join('; ');
+  return cookie;
 }
 
 describe('Backoffice data integration tests (#46)', () => {
@@ -119,8 +145,15 @@ describe('Backoffice data integration tests (#46)', () => {
         .set('Cookie', dataStewardCookie);
 
       expect(response.status).toBe(200);
-      expect(response.body.data).toBeInstanceOf(Array);
-      expect(response.body.data.length).toBeGreaterThan(0);
+
+      const data = responseData(response.body);
+      expect(Array.isArray(data)).toBe(true);
+
+      if (!Array.isArray(data)) {
+        throw new Error('Customer search did not return an array.');
+      }
+
+      expect(data.length).toBeGreaterThan(0);
     });
 
     it('does not expose customer email addresses', async () => {
@@ -139,10 +172,14 @@ describe('Backoffice data integration tests (#46)', () => {
         .set('Cookie', dataStewardCookie);
 
       expect(response.status).toBe(200);
-      expect(response.body.data.customer.pseudonym).toBe(TEST_VILLAGER_PSEUDONYM);
-      expect(response.body.data).toHaveProperty('purchases');
-      expect(response.body.data).toHaveProperty('preferences');
-      expect(response.body.data).toHaveProperty('consents');
+
+      const data = asRecord(responseData(response.body));
+      const customer = asRecord(data?.customer);
+
+      expect(customer?.pseudonym).toBe(TEST_VILLAGER_PSEUDONYM);
+      expect(data).toHaveProperty('purchases');
+      expect(data).toHaveProperty('preferences');
+      expect(data).toHaveProperty('consents');
     });
 
     it('rejects customer access for PRODUCT_ANALYST', async () => {
