@@ -4,7 +4,8 @@ import { useEffect, useRef, type CSSProperties } from 'react';
 import { CartBadge, formatItemCount } from '@/features/cart/cart-badge';
 import { useCartCount } from '@/features/cart/cart-store';
 import { productsFor } from '@/features/catalog/products';
-import type { IslandVariant, Place } from '@/features/island/places';
+import { isOpenAir, type IslandVariant, type Place } from '@/features/island/places';
+import { CampfireScene } from './campfire-scene';
 import { ProductCard } from './product-card';
 import { SalonScene } from './salon-scene';
 import { StandScene } from './stand-scene';
@@ -21,6 +22,19 @@ const STAND_VIEW_BOX: Record<IslandVariant, string | undefined> = {
   foldable: '300 0 643 804',
   phone: '350 0 371 804',
 };
+const CAMPFIRE_VIEW_BOX: Record<IslandVariant, string | undefined> = {
+  desktop: undefined,
+  foldable: '398 0 643 804',
+  phone: '535 0 371 804',
+};
+
+// Where the products panel sits on desktop: on the right in a living room, centred over the
+// counter at the market, centred at the top by the campfire so that the fire stays visible.
+const DESKTOP_PANEL: Record<Place['kind'], { wrapper: string; panel: string }> = {
+  house: { wrapper: 'justify-end pt-15.5 pr-11', panel: 'w-120' },
+  stall: { wrapper: 'justify-center pt-42', panel: 'w-111' },
+  campfire: { wrapper: 'justify-center pt-9', panel: 'w-111' },
+};
 
 type InteriorViewProps = {
   place: Place;
@@ -28,19 +42,28 @@ type InteriorViewProps = {
   variant: IslandVariant;
   /** true after a click on the island: fade in and take the focus; false for a direct link. */
   isEntering: boolean;
+  /** The person asked for less motion: the scenery stays still (the campfire's flames). */
+  isMotionReduced: boolean;
   onExit: () => void;
 };
 
 /**
  * Inside a place (SPEC § 7): the scenery covers the screen, the products are in front in a glass
- * panel (on the right on desktop, centred over the counter at the market, a sheet on the phone).
+ * panel (on the right on desktop, centred at the market and at the campfire, a sheet on the phone).
  */
-export function InteriorView({ place, variant, isEntering, onExit }: InteriorViewProps) {
+export function InteriorView({
+  place,
+  variant,
+  isEntering,
+  isMotionReduced,
+  onExit,
+}: InteriorViewProps) {
   const headingRef = useRef<HTMLHeadingElement>(null);
   const cartCount = useCartCount();
-  const isStall = place.kind === 'stall';
   const products = place.isShop ? productsFor(place.slug) : [];
-  const exitLabel = isStall ? 'Back to the island' : 'Leave';
+  // One leaves a house; one goes back from an open-air place (SPEC § 7).
+  const exitLabel = isOpenAir(place.kind) ? 'Back to the island' : 'Leave';
+  const desktopPanel = DESKTOP_PANEL[place.kind];
 
   // Keyboard and screen reader users land on the name of the place they entered.
   useEffect(() => {
@@ -52,15 +75,20 @@ export function InteriorView({ place, variant, isEntering, onExit }: InteriorVie
       aria-labelledby="place-title"
       // The wall colour tints the product thumbnails.
       style={{ '--place-wall': place.wall } as CSSProperties}
-      className={`absolute inset-0 overflow-hidden bg-island-room text-island-ink ${
+      className={`absolute inset-0 overflow-hidden text-island-ink ${
+        // Behind the scenery while it draws: the night sky at the campfire, a warm room elsewhere.
+        place.kind === 'campfire' ? 'bg-island-dusk' : 'bg-island-room'
+      } ${
         // Fade with a slight scale; a 200 ms fade only with reduced motion (globals.css).
         isEntering ? 'island-reduced-fade animate-island-enter' : ''
       }`}
     >
       <div aria-hidden="true" className="absolute inset-0">
-        {isStall ? (
-          <StandScene viewBox={STAND_VIEW_BOX[variant]} />
-        ) : (
+        {place.kind === 'stall' && <StandScene viewBox={STAND_VIEW_BOX[variant]} />}
+        {place.kind === 'campfire' && (
+          <CampfireScene viewBox={CAMPFIRE_VIEW_BOX[variant]} isAnimated={!isMotionReduced} />
+        )}
+        {place.kind === 'house' && (
           <SalonScene wall={place.wall} accent={place.accent} viewBox={SALON_VIEW_BOX[variant]} />
         )}
       </div>
@@ -78,16 +106,16 @@ export function InteriorView({ place, variant, isEntering, onExit }: InteriorVie
         <CartBadge look="glass" />
       </div>
 
-      {/* Desktop: the panel sits on the right (centred at the market) and scrolls if needed. The
+      {/* Desktop: the panel sits where DESKTOP_PANEL says and scrolls if needed. The
           full-screen wrapper lets clicks through, so the phone buttons above stay usable. */}
       <div
         className={`pointer-events-none absolute inset-0 flex items-start pb-4 phone:px-2.25 phone:pt-44.5 phone:pb-2.25 ${
-          isStall ? 'justify-center pt-42' : 'justify-end pt-15.5 pr-11'
+          desktopPanel.wrapper
         }`}
       >
         <div
           className={`pointer-events-auto no-scrollbar flex max-h-full flex-col gap-3 overflow-y-auto rounded-island-panel px-6 pt-6 pb-5.25 island-glass-panel phone:h-full phone:w-full phone:animate-island-sheet phone:gap-0 phone:rounded-island-sheet phone:px-3.5 phone:pt-2.25 phone:pb-4.5 phone:island-glass-sheet ${
-            isStall ? 'w-111' : 'w-120'
+            desktopPanel.panel
           }`}
         >
           {/* Phone: handle of the sheet. */}

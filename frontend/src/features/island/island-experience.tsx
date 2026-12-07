@@ -6,7 +6,7 @@ import { InteriorView } from '@/features/interior/interior-view';
 import { cameraScale, cameraTransform, cameraTransition, nextStep, type Phase } from './camera';
 import { IslandBar, IslandHint, WhereToBar } from './island-bar';
 import { IslandStage, hotspotId } from './island-stage';
-import { findPlace, placePath, slugFromPathname } from './places';
+import { findPlace, placePath, slugFromPathname, type Place } from './places';
 import { useIslandVariant, usePrefersReducedMotion } from './use-media-query';
 
 type Scene = {
@@ -15,6 +15,14 @@ type Scene = {
   slug: string | null;
   /** true after a click (fade in, focus); false when opened by the URL (direct link, Forward). */
   isEntering: boolean;
+};
+
+// Colour of the veil while going in: warm for a house, light for the market, orange for the
+// campfire (SPEC § 6, step 3).
+const VEIL_CLASS: Record<Place['kind'], string> = {
+  house: 'bg-island-veil-warm',
+  stall: 'bg-island-veil-light',
+  campfire: 'bg-island-veil-fire',
 };
 
 const ISLAND: Scene = { phase: 'idle', slug: null, isEntering: false };
@@ -111,11 +119,11 @@ export function IslandExperience() {
     >
       <IslandStage target={place} phase={scene.phase} camera={camera} onEnter={enter} />
 
-      {/* Veil while going in: warm for a house, light for the market (SPEC § 6, step 3). */}
+      {/* Veil while going in, coloured by the kind of place (VEIL_CLASS). */}
       <div
         aria-hidden="true"
         className={`pointer-events-none absolute inset-0 transition-opacity duration-600 ${
-          place?.kind === 'stall' ? 'bg-island-veil-light' : 'bg-island-veil-warm'
+          place ? VEIL_CLASS[place.kind] : ''
         } ${scene.phase === 'enter' ? 'opacity-100' : 'opacity-0'}`}
       />
 
@@ -132,6 +140,7 @@ export function IslandExperience() {
           key={place.slug}
           place={place}
           variant={variant}
+          isMotionReduced={prefersReducedMotion}
           isEntering={scene.isEntering}
           onExit={exit}
         />

@@ -19,8 +19,11 @@ export type PlaceGeometry = {
 export type Place = {
   slug: string;
   name: string;
-  /** "house": the camera goes in, to a living room; "stall": open-air stall, no door. */
-  kind: 'house' | 'stall';
+  /**
+   * "house": the camera goes in, to a living room. "stall" (the market) and "campfire" (on the
+   * beach) are open-air places: no door, no interior, their own scenery.
+   */
+  kind: 'house' | 'stall' | 'campfire';
   /** Accent of the interior (sofa, curtains, rug, painting) and dot of the phone menu. */
   accent: string;
   /** Wall colour of the interior, also the tint of the product thumbnails. */
@@ -172,6 +175,33 @@ export const PLACES: Place[] = [
     },
   },
   {
+    slug: 'category-3',
+    name: 'Category 3',
+    kind: 'campfire',
+    accent: '#C8643B',
+    wall: '#F6E1CF',
+    isShop: true,
+    intro: '[Presentation of this third category, around the campfire.]',
+    desktop: {
+      hotspot: { x: 59.59, y: 68.36, w: 15.26, h: 20.18 },
+      door: { x: 67.59, y: 82.68 },
+      glow: { w: 6.25, h: 7.94 },
+      label: { x: 67.22, y: 65.76 },
+    },
+    phone: {
+      hotspot: { x: 62.5, y: 60.32, w: 29.95, h: 13.08 },
+      door: { x: 77.86, y: 69.77 },
+      glow: { w: 11.2, h: 4.43 },
+      label: { x: 77.47, y: 59.01 },
+    },
+    foldable: {
+      hotspot: { x: 47.41, y: 72.92, w: 23.71, h: 13.89 },
+      door: { x: 59.27, y: 83.33 },
+      glow: { w: 9.27, h: 5.3 },
+      label: { x: 59.27, y: 71.35 },
+    },
+  },
+  {
     slug: 'our-story',
     name: 'Our story',
     kind: 'house',
@@ -200,6 +230,11 @@ export const PLACES: Place[] = [
     },
   },
 ];
+
+/** Whether the place is in the open air (market, campfire): no door, the camera does not go in. */
+export function isOpenAir(kind: Place['kind']): boolean {
+  return kind !== 'house';
+}
 
 /** The place with this slug, or undefined for an unknown slug. */
 export function findPlace(slug: string | null | undefined): Place | undefined {

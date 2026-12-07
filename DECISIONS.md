@@ -133,8 +133,8 @@ it on the language, the cart, the style and motion.
    still follow the browser's text size.
 4. Contrast stays at 7:1: the kit's secondary texts (`#6B5A45`, `#7A6A55`, `#4F4030`) become
    `#4E3F2F`, and the phone's product sheet is 72 % opaque instead of 50 %.
-5. Motion: the floating labels (4 px, 2.6 s) and the camera are kept, and are switched off with
-   `prefers-reduced-motion` (no zoom, a 200 ms fade).
+5. Motion: the floating labels (4 px, 2.6 s), the camera and the campfire's flames are kept, and
+   are switched off with `prefers-reduced-motion` (no zoom, a 200 ms fade, a still fire).
 6. The site server status check moves from `/` to `/status`.
 
 **Impact.** Web only. Rule 3 of CODING.md § 4 (Atkinson) and § 3 (cart on the server) have these

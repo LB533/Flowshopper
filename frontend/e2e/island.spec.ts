@@ -53,6 +53,19 @@ test.describe('island home page', () => {
     await expect(page.getByRole('heading', { level: 1, name: '[STORE NAME]' })).toBeVisible();
   });
 
+  test('goes to the campfire and back to the island', async ({ page }) => {
+    await page.goto('/');
+
+    await enterFromMenu(page, 'Category 3');
+    await expect(page.getByRole('heading', { level: 1, name: 'Category 3' })).toBeVisible({
+      timeout: 5000,
+    });
+    await page.getByRole('button', { name: 'Back to the island' }).click();
+
+    await expect(page).toHaveURL('/');
+    await expect(page.getByRole('button', { name: 'Go to Category 3' })).toBeFocused();
+  });
+
   test('opens a place from a direct link, without products for Our story', async ({ page }) => {
     await page.goto('/place/our-story');
 
@@ -81,7 +94,7 @@ test.describe('island home page', () => {
     });
   });
 
-  for (const path of ['/', '/place/new-arrivals', '/place/market']) {
+  for (const path of ['/', '/place/new-arrivals', '/place/market', '/place/category-3']) {
     test(`has no accessibility violation on ${path}`, async ({ page }) => {
       await page.goto(path);
       await page.waitForLoadState('networkidle');

@@ -44,6 +44,10 @@ describe('camera', () => {
     // The foldable uses the phone scales.
     expect(cameraScale('house', 'foldable', 'enter')).toBe(15);
     expect(cameraScale('stall', 'foldable', 'zoom')).toBe(2.4);
+    // The campfire moves like the market.
+    expect(cameraScale('campfire', 'desktop', 'zoom')).toBe(3);
+    expect(cameraScale('campfire', 'desktop', 'enter')).toBe(5);
+    expect(cameraScale('campfire', 'phone', 'enter')).toBe(3.6);
     expect(cameraScale('house', 'desktop', 'idle')).toBe(1);
   });
 
@@ -64,12 +68,14 @@ describe('camera', () => {
     expect(stall.map((step) => step?.phase)).toEqual(['enter', 'inside']);
     expect(stall.reduce((total, step) => total + (step?.delayMs ?? 0), 0)).toBe(1700);
     expect(nextStep('house', 'inside')).toBeNull();
+    expect(nextStep('campfire', 'zoom')).toEqual(nextStep('stall', 'zoom'));
   });
 
   it('lights the door of houses only', () => {
     expect(isDoorLit('house', 'zoom')).toBe(false);
     expect(isDoorLit('house', 'door')).toBe(true);
     expect(isDoorLit('stall', 'enter')).toBe(false);
+    expect(isDoorLit('campfire', 'enter')).toBe(false);
   });
 
   it('picks the image of the closest ratio, like the CSS media queries', () => {

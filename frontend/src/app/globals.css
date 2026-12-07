@@ -26,8 +26,12 @@
   --island-on-action: #ffffff;
   --island-sea: #3fa6d3;
   --island-room: #f4ecdd;
+  /* Night sky behind the campfire scene while it loads (SPEC § 7). */
+  --island-dusk: #2e2a40;
   --island-veil-warm: #ffe7a8;
   --island-veil-light: #f4f8f2;
+  /* Orange veil when going to the campfire (SPEC § 6). */
+  --island-veil-fire: #ffc98a;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -84,8 +88,10 @@
   --color-island-on-action: var(--island-on-action);
   --color-island-sea: var(--island-sea);
   --color-island-room: var(--island-room);
+  --color-island-dusk: var(--island-dusk);
   --color-island-veil-warm: var(--island-veil-warm);
   --color-island-veil-light: var(--island-veil-light);
+  --color-island-veil-fire: var(--island-veil-fire);
 }
 
 @theme {

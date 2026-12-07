@@ -12,6 +12,7 @@ src/data/places.ts                   les 5 lieux + positions (en %) des zones cl
 src/data/products.ts                 produits factices
 src/components/scenes/SalonScene.tsx décor du salon (couleurs selon la maison)
 src/components/scenes/StandScene.tsx décor du stand du marché
+src/components/scenes/CampfireScene.tsx décor du feu de camp (Catégorie 3)
 docs/SPEC.md                         spécification complète (fait foi)
 docs/mockups/*.dc.html               maquettes validées (référence de code, ne s'ouvrent pas seules)
 PROMPT_CLAUDE_CODE.md                le prompt à donner à Claude Code

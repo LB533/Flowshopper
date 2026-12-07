@@ -22,6 +22,7 @@ export const PRODUCTS: Product[] = [
   ...placeholderProducts('category-1', 4),
   ...placeholderProducts('market', 4),
   ...placeholderProducts('category-2', 4),
+  ...placeholderProducts('category-3', 4),
 ];
 
 /** The products shown in one place. */
