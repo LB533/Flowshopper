@@ -27,7 +27,8 @@ export const productSearchSchema = z.object({
   withoutAllergens: commaList(z.string().min(1)).optional(),
   nutriScore: commaList(z.enum(NutriScore)).optional(),
   inStock: z.stringbool().optional(),
-  sort: z.enum(['name', '-name', 'price', '-price', 'unitPrice', '-unitPrice']).default('name'),
+  // Without it: by name, or in the AI's order for a search of a consenting villager.
+  sort: z.enum(['name', '-name', 'price', '-price', 'unitPrice', '-unitPrice']).optional(),
   limit: z.coerce.number().int().min(1).max(MAX_PAGE_SIZE).default(DEFAULT_PAGE_SIZE),
   offset: z.coerce.number().int().min(0).default(0),
 });

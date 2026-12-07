@@ -1,7 +1,12 @@
+import { randomUUID } from 'node:crypto';
 import type { Prisma } from '../../generated/prisma/client.js';
+import type { RecoFeature } from '../../generated/prisma/enums.js';
 import { prisma } from '../../lib/db.js';
 import { HttpError } from '../../lib/http-error.js';
-import { stockStatusOf, type StockStatus } from '../products/products.service.js';
+import { askReco } from '../../lib/reco.js';
+import { hasConsent } from '../consents/consents.service.js';
+import { getPreferences } from '../preferences/preferences.service.js';
+import { allergenFilter, stockStatusOf, type StockStatus } from '../products/products.service.js';
 import { MAX_CART_LINES, MAX_LINE_QUANTITY, type CartItemInput } from './cart.schemas.js';
 
 /** Why a cart line cannot be ordered as it is. */
@@ -146,27 +151,26 @@ type OrderedLine = {
   product: { id: string; name: string; active: boolean; stock: { quantity: number } | null };
 };
 
+/** Most products the AI's usual list puts back in the cart in one click. */
+const USUAL_CART_SIZE = 20;
+
+const ORDERED_PRODUCT = {
+  id: true,
+  name: true,
+  active: true,
+  stock: { select: { quantity: true } },
+} satisfies Prisma.ProductSelect;
+
+// The lines to put back, and the feature to record on them (null: not a recommendation).
+type UsualLines = { lines: OrderedLine[]; from: RecoFeature | null };
+
 /**
- * "Redo my usual cart": puts the products of the villager's last confirmed order (site or
- * history) back in their cart, as many as the stock allows. Lines already in the cart are kept.
+ * "Redo my usual cart": puts the villager's usual products back in their cart, as many as the
+ * stock allows: the AI's USUAL list with the consent, else the last confirmed order. Lines
+ * already in the cart are kept.
  */
 export async function fillWithUsualCart(villagerId: string): Promise<UsualCart> {
-  const lastOrder = await prisma.order.findFirst({
-    where: { villagerId, status: 'CONFIRMED' },
-    orderBy: { confirmedAt: 'desc' },
-    select: {
-      items: {
-        orderBy: { productId: 'asc' },
-        select: {
-          quantity: true,
-          product: {
-            select: { id: true, name: true, active: true, stock: { select: { quantity: true } } },
-          },
-        },
-      },
-    },
-  });
-  if (!lastOrder) throw new HttpError(404, 'No previous order to repeat');
+  const usual = (await aiUsualLines(villagerId)) ?? (await lastOrderLines(villagerId));
   const cart = await prisma.cart.upsert({
     where: { villagerId },
     create: { villagerId },
@@ -174,15 +178,72 @@ export async function fillWithUsualCart(villagerId: string): Promise<UsualCart> 
     select: { id: true, items: { select: { productId: true } } },
   });
   const plan = planUsualLines(
-    lastOrder.items,
+    usual.lines,
     cart.items.map((item) => item.productId),
   );
-  // Not a recommendation (the AI's "usual" list comes with #41): addedFrom stays empty.
   await prisma.cartItem.createMany({
-    data: plan.toAdd.map((line) => ({ cartId: cart.id, ...line })),
+    data: plan.toAdd.map((line) => ({ cartId: cart.id, ...line, addedFrom: usual.from })),
     skipDuplicates: true,
   });
   return { cart: await getCart(villagerId), added: plan.toAdd.length, skipped: plan.skipped };
+}
+
+// The AI's usual list, without the products the villager is allergic to (the store checks again,
+// CONTRACT.md § 3), each with the quantity of its last order. Null without consent or answer.
+async function aiUsualLines(villagerId: string): Promise<UsualLines | null> {
+  if (!(await hasConsent(villagerId, 'PERSONALIZATION'))) return null;
+  const { diets, allergens, favoriteCategoryIds } = await getPreferences(villagerId);
+  const answer = await askReco('USUAL', {
+    villagerId,
+    sessionId: randomUUID(),
+    preferences: { diets, allergens, favoriteCategoryIds },
+    limit: USUAL_CART_SIZE,
+  });
+  const ids = [...new Set(answer?.items.map((item) => item.productId))];
+  if (ids.length === 0) return null;
+  const [products, quantities] = await Promise.all([
+    prisma.product.findMany({
+      where: { id: { in: ids }, ...allergenFilter(allergens) },
+      select: ORDERED_PRODUCT,
+    }),
+    lastQuantities(villagerId, ids),
+  ]);
+  const byId = new Map(products.map((product) => [product.id, product]));
+  const lines = ids.flatMap((id) => {
+    const product = byId.get(id);
+    return product ? [{ product, quantity: quantities.get(id) ?? 1 }] : [];
+  });
+  return lines.length > 0 ? { lines, from: 'USUAL' } : null;
+}
+
+// The quantity of each product in the villager's most recent confirmed order that has it.
+async function lastQuantities(villagerId: string, ids: string[]): Promise<Map<string, number>> {
+  const rows = await prisma.orderItem.findMany({
+    where: { productId: { in: ids }, order: { villagerId, status: 'CONFIRMED' } },
+    orderBy: { order: { confirmedAt: 'desc' } },
+    select: { productId: true, quantity: true },
+  });
+  const quantities = new Map<string, number>();
+  for (const row of rows) {
+    if (!quantities.has(row.productId)) quantities.set(row.productId, row.quantity);
+  }
+  return quantities;
+}
+
+// The fallback: the last confirmed order (site or history), as before #41.
+async function lastOrderLines(villagerId: string): Promise<UsualLines> {
+  const lastOrder = await prisma.order.findFirst({
+    where: { villagerId, status: 'CONFIRMED' },
+    orderBy: { confirmedAt: 'desc' },
+    select: {
+      items: {
+        orderBy: { productId: 'asc' },
+        select: { quantity: true, product: { select: ORDERED_PRODUCT } },
+      },
+    },
+  });
+  if (!lastOrder) throw new HttpError(404, 'No previous order to repeat');
+  return { lines: lastOrder.items, from: null };
 }
 
 /** Which lines of the last order go back in the cart, and why the others do not. */

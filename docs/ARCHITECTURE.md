@@ -102,6 +102,53 @@ cart, sessions and events, and their account with its login sessions. Their orde
 retries, and only keeps the pseudonym; the AI-side id is cleared once the AI confirmed. The seed
 skips villagers whose pseudonym has an erasure request, so re-running it never brings them back.
 
+## Data flows
+
+### Recommendations (#41)
+
+The store never calls the recommendation API itself: it asks the site server, which is the only
+client of the API (`backend/src/lib/reco.ts`, CONTRACT.md § 3).
+
+```text
+store ──GET /recommendations/:type──▶ site server ──POST /v1/recommendations/<type>──▶ reco
+      ◀── products, reason, fallback ──            ◀── product ids, reason codes ──────
+```
+
+| Store action         | Site server                                                                                                   | Type asked      | Without the AI           |
+| -------------------- | ------------------------------------------------------------------------------------------------------------- | --------------- | ------------------------ |
+| A suggestion list    | `GET /recommendations/:type` (`popular`, `cold-start`, `buy-again`, `usual`, `for-you`, `similar`, `replace`) | the same        | The store's best sellers |
+| A search             | `GET /products?q=`                                                                                            | `SEARCH_RERANK` | The store's order        |
+| "Redo my usual cart" | `POST /cart/usual`                                                                                            | `USUAL`         | The last confirmed order |
+
+**What is sent.** With the `PERSONALIZATION` consent: the villager's id, their declared diets,
+allergens and favorite categories, and the products already in their cart (`excludeProductIds`).
+Without it, or for a visitor: `villagerId: null` and empty preferences, and the personal types
+(`BUY_AGAIN`, `USUAL`, `FOR_YOU`, `SEARCH_RERANK`) are not asked at all. Each call gets a new
+random `sessionId`: the lists are never tied to a visit or to the analytics session. Nothing else
+leaves the site: no name, no email, no order.
+
+**What comes back is checked again.** The server keeps only products that exist, are active, in
+stock, not in the cart, and safe for the villager's declared allergens; a product whose allergens
+are `UNKNOWN` is never safe for someone who declared any. The allergens are filtered by the site
+with or without consent. The AI's order and reasons are kept; a product twice is shown once.
+
+**When the AI does not answer.** It is optional (`RECO_API_URL` and `RECO_API_KEY`): without
+them, the server never calls it. Otherwise each call stops after 800 ms (the contract allows
+1 s). After 3 failures in a row, no call is made for 30 s, so the pages never wait for a service
+that is down. A `503` (model not loaded) gives the fallback but is not a failure. On any failure,
+or when no item is left after the checks, the store shows its fallback (table above). For
+suggestion lists it is the best sellers of the confirmed orders, filtered the same way, of the
+same subcategory for `similar` and `replace`. The answer says `"fallback": true`, and a fallback
+shows no reason, since none would be personal. The contract asks for this fallback rather than
+hiding the sections (CONTRACT.md § 3, rules for the site).
+
+**Logs.** A failure logs the type and its cause, never the request: it holds the villager's
+preferences.
+
+**Not done yet.** The events of CONTRACT.md § 4 (orders, cart, stock) and the erasure requests of
+§ 5 are written in the database (`OutboxEvent`, `ErasureRequest`) but not sent to the AI yet
+(#101).
+
 ## Technical choices
 
 **Database: option "B — Hybrid".**
