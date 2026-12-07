@@ -1,7 +1,9 @@
 // Places of the island. Positions are PERCENTAGES (0–100) of each image, measured on the validated
 // images (design kit, docs/island/SPEC.md § 2):
-// - desktop -> public/images/ile-desktop.png (1376×768, landscape)
-// - phone   -> public/images/ile-mobile.png  (768×1376, portrait)
+// - desktop  -> public/images/ile-desktop.png (1376×768, landscape)
+// - phone    -> public/images/ile-mobile.png  (768×1376, portrait)
+// - foldable -> public/images/ile-pliant.png  (928×1152, almost square: open foldable phone,
+//               tablet in portrait)
 // hotspot = clickable area; door = point the camera aims at (the door, or the middle of the
 // stall); glow = size of the door glow; label = anchor (top centre) of the floating label.
 
@@ -28,12 +30,37 @@ export type Place = {
   intro: string;
   desktop: PlaceGeometry;
   phone: PlaceGeometry;
+  foldable: PlaceGeometry;
 };
 
 export const ISLAND_IMAGES = {
   desktop: { src: '/images/ile-desktop.png', width: 1376, height: 768 },
   phone: { src: '/images/ile-mobile.png', width: 768, height: 1376 },
+  foldable: { src: '/images/ile-pliant.png', width: 928, height: 1152 },
 } as const;
+
+/** One of the 3 images of the island, with its own positions in each place. */
+export type IslandVariant = keyof typeof ISLAND_IMAGES;
+
+/**
+ * The image whose ratio is the closest to the screen's (the least cropping, SPEC § 3). The CSS
+ * makes the same choice with the media queries of `camera.ts`; a unit test keeps them in step.
+ */
+export function pickVariant(viewportWidth: number, viewportHeight: number): IslandVariant {
+  const ratio = viewportWidth / viewportHeight;
+  let best: IslandVariant = 'desktop';
+  let bestDistance = Infinity;
+  for (const variant of Object.keys(ISLAND_IMAGES) as IslandVariant[]) {
+    const image = ISLAND_IMAGES[variant];
+    // Distance on a log scale: 2× too wide counts the same as 2× too tall.
+    const distance = Math.abs(Math.log(ratio / (image.width / image.height)));
+    if (distance < bestDistance) {
+      bestDistance = distance;
+      best = variant;
+    }
+  }
+  return best;
+}
 
 export const PLACES: Place[] = [
   {
@@ -56,6 +83,12 @@ export const PLACES: Place[] = [
       glow: { w: 4.69, h: 3.78 },
       label: { x: 19.53, y: 32.7 },
     },
+    foldable: {
+      hotspot: { x: 3.23, y: 34.29, w: 24.25, h: 21.27 },
+      door: { x: 21.77, y: 50.78 },
+      glow: { w: 4.31, h: 4.86 },
+      label: { x: 15.09, y: 32.81 },
+    },
   },
   {
     slug: 'category-1',
@@ -76,6 +109,12 @@ export const PLACES: Place[] = [
       door: { x: 45.83, y: 16.57 },
       glow: { w: 4.43, h: 3.49 },
       label: { x: 41.93, y: 19.99 },
+    },
+    foldable: {
+      hotspot: { x: 35.56, y: 12.15, w: 14.55, h: 14.76 },
+      door: { x: 45.8, y: 23.44 },
+      glow: { w: 3.66, h: 4.17 },
+      label: { x: 43.1, y: 10.76 },
     },
   },
   {
@@ -98,6 +137,12 @@ export const PLACES: Place[] = [
       glow: { w: 9.11, h: 4.36 },
       label: { x: 39.06, y: 70.13 },
     },
+    foldable: {
+      hotspot: { x: 61.64, y: 25.61, w: 13.79, h: 13.45 },
+      door: { x: 67.89, y: 33.42 },
+      glow: { w: 7.54, h: 5.21 },
+      label: { x: 68.53, y: 24.13 },
+    },
   },
   {
     slug: 'category-2',
@@ -118,6 +163,12 @@ export const PLACES: Place[] = [
       door: { x: 68.36, y: 50.87 },
       glow: { w: 4.69, h: 4.07 },
       label: { x: 63.8, y: 37.79 },
+    },
+    foldable: {
+      hotspot: { x: 53.02, y: 40.8, w: 18.32, h: 19.1 },
+      door: { x: 65.95, y: 56.86 },
+      glow: { w: 3.88, h: 5.03 },
+      label: { x: 62.18, y: 39.41 },
     },
   },
   {
@@ -140,6 +191,12 @@ export const PLACES: Place[] = [
       door: { x: 85.29, y: 28.71 },
       glow: { w: 4.43, h: 3.63 },
       label: { x: 80.73, y: 18.17 },
+    },
+    foldable: {
+      hotspot: { x: 77.37, y: 19.97, w: 18.32, h: 17.36 },
+      door: { x: 83.84, y: 32.55 },
+      glow: { w: 3.88, h: 4.51 },
+      label: { x: 86.53, y: 18.58 },
     },
   },
 ];

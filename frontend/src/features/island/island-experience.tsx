@@ -3,18 +3,11 @@
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import { InteriorView } from '@/features/interior/interior-view';
-import {
-  PHONE_QUERY,
-  cameraScale,
-  cameraTransform,
-  cameraTransition,
-  nextStep,
-  type Phase,
-} from './camera';
+import { cameraScale, cameraTransform, cameraTransition, nextStep, type Phase } from './camera';
 import { IslandBar, IslandHint, WhereToBar } from './island-bar';
 import { IslandStage, hotspotId } from './island-stage';
 import { findPlace, placePath, slugFromPathname } from './places';
-import { useMediaQuery, usePrefersReducedMotion } from './use-media-query';
+import { useIslandVariant, usePrefersReducedMotion } from './use-media-query';
 
 type Scene = {
   phase: Phase;
@@ -33,7 +26,8 @@ const ISLAND: Scene = { phase: 'idle', slug: null, isEntering: false };
 export function IslandExperience() {
   const router = useRouter();
   const urlSlug = slugFromPathname(usePathname());
-  const isPhone = useMediaQuery(PHONE_QUERY);
+  // Desktop, phone or foldable image: changes live when a phone is folded or unfolded.
+  const variant = useIslandVariant();
   const prefersReducedMotion = usePrefersReducedMotion();
 
   // A direct link to a place opens it at once, already rendered on the server.
@@ -59,7 +53,6 @@ export function IslandExperience() {
   }
 
   const place = findPlace(scene.slug) ?? null;
-  const device = isPhone ? 'phone' : 'desktop';
 
   // Runs the steps of the entrance one after the other (zoom → door → enter → inside). Leaving
   // changes the phase, which clears the pending step: the timers are cancelled (SPEC § 6).
@@ -90,7 +83,7 @@ export function IslandExperience() {
   }
 
   function exit() {
-    if (scene.slug) returnFocusTo.current = hotspotId(scene.slug, device);
+    if (scene.slug) returnFocusTo.current = hotspotId(scene.slug, variant);
     // The camera goes back to scale 1 with the zoom curve, the island interface comes back.
     setScene({ ...scene, phase: 'idle' });
     if (enteredFromIsland.current) {
@@ -102,9 +95,10 @@ export function IslandExperience() {
     enteredFromIsland.current = false;
   }
 
-  const scale = place ? cameraScale(place.kind, device, scene.phase) : 1;
+  const scale = place ? cameraScale(place.kind, variant, scene.phase) : 1;
   const camera = {
-    transform: cameraTransform(place?.[device].door ?? { x: 0, y: 0 }, scale),
+    // Aims at the door on the image shown now, so it stays right if the phone is unfolded.
+    transform: cameraTransform(place?.[variant].door ?? { x: 0, y: 0 }, scale),
     transition: cameraTransition(scene.phase),
   };
   const isIdle = scene.phase === 'idle';
@@ -137,7 +131,7 @@ export function IslandExperience() {
         <InteriorView
           key={place.slug}
           place={place}
-          isPhone={isPhone}
+          variant={variant}
           isEntering={scene.isEntering}
           onExit={exit}
         />

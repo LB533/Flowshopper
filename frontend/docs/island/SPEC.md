@@ -27,6 +27,7 @@ Les noms « Catégorie 1/2 », les textes entre crochets `[...]`, les prix `[PRI
 
 - `public/images/ile-desktop.png` : 1376×768, paysage, pour ordinateur et tablette en paysage.
 - `public/images/ile-mobile.png` : 768×1376, portrait, pour téléphone. Le marché y est **en bas à gauche, sur la plage**.
+- `public/images/ile-pliant.png` : 928×1152, presque carré, pour **téléphone pliant ouvert** et tablette en portrait. Le marché y est **en haut**, à côté de la maison jaune de droite.
 - Les positions des zones cliquables, des portes et des étiquettes sont dans `places.ts`, **en % de l'image**. Elles ne sont justes que si l'image garde ses proportions (pas de déformation).
 - Utiliser `next/image` (`priority`, `sizes="100vw"`) pour l'optimisation WebP/AVIF. Les PNG sources font environ 2 Mo.
 
@@ -38,8 +39,12 @@ L'île **remplit l'écran** à la manière de `object-fit: cover`, tout en garda
 largeur = max(100vw, 100dvh × ratio) ; hauteur = largeur / ratio ; centré (left/top 50% + translate -50%)
 ```
 
-- Ordinateur : ratio 1376/768. Choix desktop/mobile : `(max-width: 767px), (orientation: portrait) and (max-width: 1024px)` → image mobile.
-- Sur téléphone, environ 40 px sont rognés de chaque côté. Toutes les portes restent visibles.
+- **Choix de l'image** : prendre celle dont le ratio est le plus proche de celui de l'écran (`pickVariant()` dans `places.ts`), et le recalculer au redimensionnement et quand on plie ou déplie le téléphone. En pratique :
+  - ratio inférieur à environ 0,67 → `mobile` ;
+  - entre 0,67 et 1,2 → `foldable` (pliant ouvert, iPad en portrait) ;
+  - au-delà → `desktop`.
+- Chaque variante a ses propres positions (`desktop`, `mobile`, `foldable` dans `places.ts`).
+- Sur téléphone, environ 40 px sont rognés de chaque côté. Sur pliant, presque rien. Toutes les portes restent visibles.
 
 ## 4. Direction artistique (style partout identique)
 
@@ -69,7 +74,7 @@ Le style est lisse, mature et lumineux, **pas enfantin**. Il n'y a ni contours �
 - **Survol d'un lieu** : une lueur radiale douce (`rgba(255,240,190,.38)` → transparent). Le curseur devient une main.
 - **Indication en bas au centre** (verre) : « Clique sur une maison ou le marché pour entrer ».
 
-**Téléphone**
+**Téléphone et téléphone pliant** (même interface ; le pliant utilise son image et ses positions)
 - **Barre en verre en haut** (marges 12 px) avec le nom de la boutique et le bouton panier (icône sac + nombre).
 - **Étiquettes** plus petites (12 px).
 - **Barre « Où veux-tu aller ? »** en bas (verre, rayon 20) : une rangée défilante de boutons (44 px) avec une pastille de la couleur d'accent de chaque lieu. Elle déclenche la même entrée.
@@ -89,7 +94,7 @@ Le séquencement total est d'environ 2,6 s (zoom → porte à 1150 ms → entré
 
 **Marché (ordinateur)** : scale 3 en 1100 ms, puis scale 5 avec un voile `#F4F8F2` (clair, pas chaud). Le stand s'affiche à environ 1700 ms. Il n'y a pas de lueur de porte.
 
-**Téléphone** : mêmes étapes avec les échelles 4,5 → 15 (maisons) et 2,4 → 3,6 (marché).
+**Téléphone et pliant** : mêmes étapes avec les échelles 4,5 → 15 (maisons) et 2,4 → 3,6 (marché).
 
 **Sortie** : le bouton retour annule les minuteurs, ramène la caméra à scale 1 avec la même courbe, et réaffiche l'interface de l'île.
 
@@ -119,10 +124,12 @@ Les décors sont fournis en composants React (SVG). Ils utilisent la lumière et
 - Au marché, le panneau est **centré** au-dessus du comptoir (environ 500 px).
 
 **Téléphone**
-- Le décor reste **en plein écran en arrière-plan**. Les viewBox recadrés sont `SalonScene viewBox="300 0 416 900"` et `StandScene viewBox="350 0 371 804"`.
+- Le décor reste **en plein écran en arrière-plan**. Les viewBox recadrés sont :
+  - téléphone : `SalonScene viewBox="300 0 416 900"` et `StandScene viewBox="350 0 371 804"` ;
+  - pliant : `SalonScene viewBox="180 0 720 900"` et `StandScene viewBox="300 0 643 804"`.
 - Les **produits sont au premier plan**, dans un panneau en verre dépoli :
   - de `top: 200px` jusqu'à 10 px du bas, avec des marges de 10 px et un rayon de 26 ;
-  - le contenu défile verticalement, en **2 colonnes** ;
+  - le contenu défile verticalement, en **2 colonnes** sur téléphone et **3 colonnes** sur pliant ;
   - le panneau apparaît par un glissement vers le haut de 60 px en 550 ms.
 - **Boutons en haut** (verre) : « ← L'île » à gauche, « Panier · N » à droite.
 - « Notre histoire » affiche seulement le texte, sans grille produits.
@@ -140,4 +147,4 @@ Un état global côté client (Context ou Zustand), persistant dans `localStorag
 
 ## 10. Maquettes de référence
 
-`docs/mockups/site-desktop.dc.html` et `docs/mockups/site-mobile.dc.html` sont les maquettes validées. Ce sont des fichiers d'un éditeur de design et ils ne s'ouvrent pas seuls dans un navigateur, mais leur code (positions, durées, styles en ligne, logique dans le `<script type="text/x-dc">`) sert de référence exacte.
+`docs/mockups/site-desktop.dc.html`, `site-mobile.dc.html` et `site-pliant.dc.html` (673×841) sont les maquettes validées. Ce sont des fichiers d'un éditeur de design et ils ne s'ouvrent pas seuls dans un navigateur, mais leur code (positions, durées, styles en ligne, logique dans le `<script type="text/x-dc">`) sert de référence exacte.

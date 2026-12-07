@@ -1,8 +1,8 @@
 Tu vas construire le site d'une boutique en ligne dans ce projet Next.js. Tout ce qui a été décidé en conception est dans les fichiers du kit, à la racine du projet :
 
 - `docs/SPEC.md` : la spécification complète (concept, style, interface ordinateur et téléphone, transitions, intérieurs, panier). **Lis-la entièrement avant d'écrire du code. Elle fait foi.**
-- `public/images/ile-desktop.png` (1376×768) et `public/images/ile-mobile.png` (768×1376) : les illustrations de l'île, à utiliser telles quelles.
-- `src/data/places.ts` : les 5 lieux (slug, nom, type maison/stand, couleurs, texte), avec les positions des zones cliquables, des portes et des étiquettes en % de chaque image.
+- `public/images/ile-desktop.png` (1376×768), `ile-mobile.png` (768×1376) et `ile-pliant.png` (928×1152) : les illustrations de l'île pour ordinateur, téléphone et téléphone pliant, à utiliser telles quelles.
+- `src/data/places.ts` : les 5 lieux (slug, nom, type maison/stand, couleurs, texte), avec les positions des zones cliquables, des portes et des étiquettes en % de chacune des 3 images, plus `pickVariant()` qui choisit l'image selon le ratio de l'écran.
 - `src/data/products.ts` : des produits factices.
 - `src/components/scenes/SalonScene.tsx` et `StandScene.tsx` : les décors des intérieurs (SVG prêts à l'emploi).
 - `docs/mockups/*.dc.html` : les maquettes validées. Ce sont des fichiers d'éditeur de design qui ne s'ouvrent pas dans un navigateur, mais leur code sert de référence pour les valeurs exactes.
@@ -13,7 +13,7 @@ Une page d'accueil où l'île illustrée remplit l'écran. Chaque maison est une
 
 - **Clic sur une maison** : la caméra zoome sur la porte, la porte s'illumine, la caméra entre, puis on arrive dans le salon de la maison. Les produits sont au premier plan.
 - **Clic sur le marché** : c'est un stand en plein air, sans porte ni intérieur.
-- Le site fonctionne **sur ordinateur et sur téléphone**, avec une image, une interface et des cadrages différents pour chacun. Tout est décrit dans la SPEC (sections 3 à 7).
+- Le site fonctionne **sur ordinateur, téléphone et téléphone pliant**, avec une image, une interface et des cadrages adaptés à chacun. L'image change en direct quand on plie ou déplie le téléphone. Tout est décrit dans la SPEC (sections 3 à 7).
 
 ## Stack et contraintes
 
@@ -38,7 +38,7 @@ Une page d'accueil où l'île illustrée remplit l'écran. Chaque maison est une
 2. Mets en place les design tokens (couleurs, verre dépoli, rayons, polices) et la mise en page globale.
 3. Construis l'île :
    - le conteneur au ratio de l'image qui couvre l'écran (formule en SPEC §3) ;
-   - le choix de l'image ordinateur ou téléphone ;
+   - le choix de l'image ordinateur, téléphone ou pliant avec `pickVariant()`, recalculé au redimensionnement ;
    - les hotspots, les étiquettes flottantes et la lueur au survol ;
    - la barre du haut ;
    - le menu des lieux (en haut sur ordinateur, barre « Où veux-tu aller ? » en bas sur téléphone).
@@ -50,7 +50,7 @@ Une page d'accueil où l'île illustrée remplit l'écran. Chaque maison est une
 6. Ajoute le panier global persistant (SPEC §8) et le compteur dans toutes les barres.
 7. Vérifie le résultat :
    - `npm run build` et le lint passent sans erreur ;
-   - fais des captures à 1440×804 et 390×844 de l'île, d'une maison et du marché, puis compare-les aux maquettes ;
-   - vérifie que chaque zoom vise bien la bonne porte, sur ordinateur et sur téléphone.
+   - fais des captures à 1440×804, 390×844 et 673×841 (pliant) de l'île, d'une maison et du marché, puis compare-les aux maquettes ;
+   - vérifie que chaque zoom vise bien la bonne porte, sur les trois formats.
 
 Avant de coder, donne-moi un plan court (arborescence des fichiers et composants). Ensuite, avance étape par étape et montre-moi le résultat de chaque étape.

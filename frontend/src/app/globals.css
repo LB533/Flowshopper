@@ -44,11 +44,21 @@
 }
 
 /*
- * Phone layout of the island: the portrait image and the phone interface (SPEC § 3). Default
- * classes are the desktop layout; `phone:` classes override them.
+ * Layouts of the island, chosen by the screen ratio like `pickVariant()` (SPEC § 3; same limits
+ * as the queries of src/features/island/camera.ts). Default classes are the desktop layout.
+ * - `phone:` the phone interface, on phones and open foldables (ratio up to 1.2014); without
+ *   `phone-image:`, it is the foldable layout (its image, 3 product columns);
+ * - `phone-image:` tall phones only (ratio up to 0.6705). Declared after `phone:` so that it
+ *   wins over it.
  */
 @custom-variant phone {
-  @media (max-width: 767px), (orientation: portrait) and (max-width: 1024px) {
+  @media (max-aspect-ratio: 12014/10000) {
+    @slot;
+  }
+}
+
+@custom-variant phone-image {
+  @media (max-aspect-ratio: 6705/10000) {
     @slot;
   }
 }
@@ -179,9 +189,12 @@
  * object-fit: cover, so that the % positions of the hotspots stay on the image (SPEC § 3).
  */
 @utility island-cover {
-  /* Desktop image 1376×768; same query as the `phone:` variant for the 768×1376 image. */
+  /* Desktop image 1376×768, foldable image 928×1152, phone image 768×1376 (camera.ts queries). */
   --island-ratio: 1376 / 768;
-  @media (max-width: 767px), (orientation: portrait) and (max-width: 1024px) {
+  @media (max-aspect-ratio: 12014/10000) {
+    --island-ratio: 928 / 1152;
+  }
+  @media (max-aspect-ratio: 6705/10000) {
     --island-ratio: 768 / 1376;
   }
   width: max(100vw, calc(100dvh * var(--island-ratio)));

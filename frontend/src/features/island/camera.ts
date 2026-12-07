@@ -1,12 +1,27 @@
 // Camera of the island (docs/island/SPEC.md § 6): a `translate() scale()` with origin 0 0 on the
 // island box, aiming the place's door at the centre of the screen. Pure functions, unit tested.
 
-import type { Percent, Place } from './places';
+import type { IslandVariant, Percent, Place } from './places';
 
-/** Same query as the `phone:` Tailwind variant (globals.css) and the <picture> source. */
-export const PHONE_QUERY = '(max-width: 767px), (orientation: portrait) and (max-width: 1024px)';
+// Which image the screen gets, by its width / height ratio (SPEC § 3): the same choice as
+// `pickVariant()`, as media queries, so the CSS shows the right image before the JavaScript loads.
+// The limits are halfway (on a log scale) between the image ratios: √(0.558 × 0.806) ≈ 0.6705
+// between the phone and the foldable, √(0.806 × 1.792) ≈ 1.2014 between the foldable and the
+// desktop. The phone query is inside the other one: a screen matching both gets the phone image.
+// Same values as the `phone:` and `phone-image:` Tailwind variants (globals.css).
 
+/** Phone and foldable images, which have the phone interface (SPEC § 5). */
+export const PHONE_UI_QUERY = '(max-aspect-ratio: 12014/10000)';
+/** Phone image: tall screens. */
+export const PHONE_IMAGE_QUERY = '(max-aspect-ratio: 6705/10000)';
+
+/** The interface: the foldable has the phone interface with its own image (SPEC § 5). */
 export type Device = 'desktop' | 'phone';
+
+/** The interface of an image. */
+export function deviceOf(variant: IslandVariant): Device {
+  return variant === 'desktop' ? 'desktop' : 'phone';
+}
 
 /**
  * Steps of an entrance. "zoom": closer to the door; "door": the door lights up; "enter": the
@@ -20,10 +35,10 @@ const SCALES: Record<Device, Record<Place['kind'], [number, number]>> = {
   phone: { house: [4.5, 15], stall: [2.4, 3.6] },
 };
 
-/** Scale of the camera for this step. */
-export function cameraScale(kind: Place['kind'], device: Device, phase: Phase): number {
+/** Scale of the camera for this step; the foldable uses the phone scales (SPEC § 6). */
+export function cameraScale(kind: Place['kind'], variant: IslandVariant, phase: Phase): number {
   if (phase === 'idle') return 1;
-  const [zoom, enter] = SCALES[device][kind];
+  const [zoom, enter] = SCALES[deviceOf(variant)][kind];
   // The market has no "door" step: it goes from "zoom" straight to "enter".
   return phase === 'zoom' || phase === 'door' ? zoom : enter;
 }

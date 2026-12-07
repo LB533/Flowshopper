@@ -7,6 +7,7 @@ Ce kit contient tout ce qu'il faut pour lancer le site dans un projet Next.js av
 ```
 public/images/ile-desktop.png        île en paysage (ordinateur)
 public/images/ile-mobile.png         île en portrait (téléphone), marché en bas à gauche
+public/images/ile-pliant.png         île presque carrée (téléphone pliant ouvert, tablette portrait)
 src/data/places.ts                   les 5 lieux + positions (en %) des zones cliquables, portes, étiquettes
 src/data/products.ts                 produits factices
 src/components/scenes/SalonScene.tsx décor du salon (couleurs selon la maison)

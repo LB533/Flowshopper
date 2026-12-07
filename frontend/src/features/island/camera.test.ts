@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { cameraScale, cameraTransform, isDoorLit, nextStep } from './camera';
-import { PLACES } from './places';
+import {
+  PHONE_IMAGE_QUERY,
+  PHONE_UI_QUERY,
+  cameraScale,
+  cameraTransform,
+  isDoorLit,
+  nextStep,
+} from './camera';
+import { PLACES, pickVariant } from './places';
 
 // Where a point of the box (in %) lands after the transform, in % of the box.
 function project(transform: string, point: { x: number; y: number }) {
@@ -13,7 +20,7 @@ function project(transform: string, point: { x: number; y: number }) {
 describe('camera', () => {
   it.each(
     PLACES.flatMap((place) =>
-      (['desktop', 'phone'] as const).map(
+      (['desktop', 'phone', 'foldable'] as const).map(
         (device) => [place.slug, device, place[device].door] as const,
       ),
     ),
@@ -34,6 +41,9 @@ describe('camera', () => {
     expect(cameraScale('house', 'phone', 'enter')).toBe(15);
     expect(cameraScale('stall', 'phone', 'zoom')).toBe(2.4);
     expect(cameraScale('stall', 'phone', 'enter')).toBe(3.6);
+    // The foldable uses the phone scales.
+    expect(cameraScale('house', 'foldable', 'enter')).toBe(15);
+    expect(cameraScale('stall', 'foldable', 'zoom')).toBe(2.4);
     expect(cameraScale('house', 'desktop', 'idle')).toBe(1);
   });
 
@@ -60,5 +70,26 @@ describe('camera', () => {
     expect(isDoorLit('house', 'zoom')).toBe(false);
     expect(isDoorLit('house', 'door')).toBe(true);
     expect(isDoorLit('stall', 'enter')).toBe(false);
+  });
+
+  it('picks the image of the closest ratio, like the CSS media queries', () => {
+    // The limit (width / height) written in a `(max-aspect-ratio: a/b)` query.
+    const limit = (query: string) => {
+      const match = /max-aspect-ratio: (\d+)\/(\d+)/.exec(query);
+      if (!match) throw new Error(`no ratio in ${query}`);
+      return Number(match[1]) / Number(match[2]);
+    };
+    const phoneLimit = limit(PHONE_IMAGE_QUERY);
+    const foldableLimit = limit(PHONE_UI_QUERY);
+
+    // Just inside and just outside each limit of the CSS, pickVariant() makes the same choice.
+    expect(pickVariant(phoneLimit * 1000 - 1, 1000)).toBe('phone');
+    expect(pickVariant(phoneLimit * 1000 + 1, 1000)).toBe('foldable');
+    expect(pickVariant(foldableLimit * 1000 - 1, 1000)).toBe('foldable');
+    expect(pickVariant(foldableLimit * 1000 + 1, 1000)).toBe('desktop');
+    // The screens of the mockups.
+    expect(pickVariant(1440, 804)).toBe('desktop');
+    expect(pickVariant(390, 844)).toBe('phone');
+    expect(pickVariant(673, 841)).toBe('foldable');
   });
 });

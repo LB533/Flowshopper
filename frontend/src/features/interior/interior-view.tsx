@@ -4,14 +4,28 @@ import { useEffect, useRef, type CSSProperties } from 'react';
 import { CartBadge, formatItemCount } from '@/features/cart/cart-badge';
 import { useCartCount } from '@/features/cart/cart-store';
 import { productsFor } from '@/features/catalog/products';
-import type { Place } from '@/features/island/places';
+import type { IslandVariant, Place } from '@/features/island/places';
 import { ProductCard } from './product-card';
 import { SalonScene } from './salon-scene';
 import { StandScene } from './stand-scene';
 
+// Framing of the scenery: the whole drawing on desktop, cropped around the middle on the phone
+// and, a little less, on the open foldable (SPEC § 7).
+const SALON_VIEW_BOX: Record<IslandVariant, string | undefined> = {
+  desktop: undefined,
+  foldable: '180 0 720 900',
+  phone: '300 0 416 900',
+};
+const STAND_VIEW_BOX: Record<IslandVariant, string | undefined> = {
+  desktop: undefined,
+  foldable: '300 0 643 804',
+  phone: '350 0 371 804',
+};
+
 type InteriorViewProps = {
   place: Place;
-  isPhone: boolean;
+  /** Image of the island now shown: picks the framing of the scenery (SPEC § 7). */
+  variant: IslandVariant;
   /** true after a click on the island: fade in and take the focus; false for a direct link. */
   isEntering: boolean;
   onExit: () => void;
@@ -21,7 +35,7 @@ type InteriorViewProps = {
  * Inside a place (SPEC § 7): the scenery covers the screen, the products are in front in a glass
  * panel (on the right on desktop, centred over the counter at the market, a sheet on the phone).
  */
-export function InteriorView({ place, isPhone, isEntering, onExit }: InteriorViewProps) {
+export function InteriorView({ place, variant, isEntering, onExit }: InteriorViewProps) {
   const headingRef = useRef<HTMLHeadingElement>(null);
   const cartCount = useCartCount();
   const isStall = place.kind === 'stall';
@@ -45,13 +59,9 @@ export function InteriorView({ place, isPhone, isEntering, onExit }: InteriorVie
     >
       <div aria-hidden="true" className="absolute inset-0">
         {isStall ? (
-          <StandScene viewBox={isPhone ? '350 0 371 804' : undefined} />
+          <StandScene viewBox={STAND_VIEW_BOX[variant]} />
         ) : (
-          <SalonScene
-            wall={place.wall}
-            accent={place.accent}
-            viewBox={isPhone ? '300 0 416 900' : undefined}
-          />
+          <SalonScene wall={place.wall} accent={place.accent} viewBox={SALON_VIEW_BOX[variant]} />
         )}
       </div>
 
@@ -110,7 +120,7 @@ export function InteriorView({ place, isPhone, isEntering, onExit }: InteriorVie
           </p>
 
           {products.length > 0 && (
-            <div className="grid grid-cols-3 gap-2.75 pt-1 phone:grid-cols-2 phone:pt-0">
+            <div className="grid grid-cols-3 gap-2.75 pt-1 phone:pt-0 phone-image:grid-cols-2">
               {products.map((product) => (
                 <ProductCard key={product.id} product={product} />
               ))}

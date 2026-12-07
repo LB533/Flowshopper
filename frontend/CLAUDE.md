@@ -11,28 +11,33 @@ page").
 
 ## Summary of the SPEC
 
-- **Concept**: the home page is an illustrated island (`public/images/ile-desktop.png` 1376×768,
-  `ile-mobile.png` 768×1376). Each house is a section of the store. Click a house: the camera
-  zooms on its door, the door lights up, the camera goes in, the living room appears with the
+- **Concept**: the home page is an illustrated island, one image per screen shape:
+  `public/images/ile-desktop.png` 1376×768, `ile-mobile.png` 768×1376 (phone) and
+  `ile-pliant.png` 928×1152 (open foldable phone, tablet in portrait). Each house is a section
+  of the store. Click a house: the camera zooms on its door, the door lights up, the camera goes in, the living room appears with the
   products in front. The market is an open-air stall: no door, no glow, no interior.
 - **Places** (`src/features/island/places.ts`): `new-arrivals`, `category-1`, `market` (stall),
   `category-2`, `our-story` (text only, no products). Hotspots, doors, glows and labels are in
-  **% of each image**.
+  **% of each image** (`desktop`, `phone`, `foldable`).
 - **Island framing**: one box at the image ratio that covers the viewport (`width = max(100vw,
-  100dvh × ratio)`, `height = width / ratio`, centred). Phone image when
-  `(max-width: 767px), (orientation: portrait) and (max-width: 1024px)` (Tailwind variant `phone:`).
+  100dvh × ratio)`, `height = width / ratio`, centred). The image is the one whose ratio is the
+  closest to the screen's (`pickVariant()`): phone up to a width/height ratio of 0.6705, foldable
+  up to 1.2014, desktop above. The CSS makes the same choice with `max-aspect-ratio` queries
+  (`camera.ts`, Tailwind variants `phone:` = phone interface on phone and foldable,
+  `phone-image:` = phone only), so the image changes live when a phone is folded or unfolded.
 - **Camera**: `translate() scale()` with origin 0 0 on that box, aiming the place's `door` at the
   screen centre. Houses: scale 5 in 1100 ms `cubic-bezier(.65,0,.35,1)` → door glow 700 ms at
   1150 ms → scale 18 in 700 ms `ease-in` with a warm veil `#FFE7A8` (600 ms) at 1900 ms →
   interior fades in (scale 1.04 → 1) at 2600 ms. Market: scale 3 → 5 with a light veil
-  `#F4F8F2`, stall at 1700 ms. Phone scales: 4.5 → 15 (houses), 2.4 → 3.6 (market). Exit: cancel,
-  back to scale 1 with the same curve. Reduced motion: no zoom, 200 ms fade.
+  `#F4F8F2`, stall at 1700 ms. Phone and foldable scales: 4.5 → 15 (houses), 2.4 → 3.6
+  (market). Exit: cancel, back to scale 1 with the same curve. Reduced motion: no zoom, 200 ms fade.
 - **URL**: `/` is the island, `/place/<slug>` is a place. Back leaves the place; a direct link
   opens it without animation.
 - **Interiors**: `SalonScene` (wall/accent colours of the place) or `StandScene` (market), full
   screen. Desktop: glass panel on the right (~540 px, top 70 px; centred ~500 px at the market),
-  3-column product grid. Phone: scene behind, glass sheet in front from 200 px to 10 px from the
-  bottom, 2 columns, slides up 60 px in 550 ms; glass "← Island" and "Cart · N" buttons on top.
+  3-column product grid. Phone and foldable: scene behind (cropped viewBox, wider on the
+  foldable), glass sheet in front from 200 px to 10 px from the bottom, 2 columns on the phone and
+  3 on the foldable, slides up 60 px in 550 ms; glass "← Island" and "Cart · N" buttons on top.
 - **Style**: smooth, mature, bright; never thick outlines, hard shadows or childish patterns.
   Outfit (titles, buttons, labels) and Inter (text). Frosted glass for bars, labels and panels.
   Every colour is a theme token in `src/app/globals.css` (`island-*`).
