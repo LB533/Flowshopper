@@ -1,10 +1,11 @@
 import type { RequestHandler } from 'express';
+import { optionalVillagerId } from '../../middlewares/auth.js';
 import { productIdSchema, productSearchSchema } from './products.schemas.js';
 import { getCatalogFilters, getProduct, searchProducts } from './products.service.js';
 
 /** GET /products: the search bar, its filters and the pagination. */
 export const listProducts: RequestHandler = async (req, res) => {
-  const data = await searchProducts(productSearchSchema.parse(req.query));
+  const data = await searchProducts(productSearchSchema.parse(req.query), optionalVillagerId(res));
   res.status(200).json({ success: true, code: 200, data });
 };
 
