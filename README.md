@@ -142,6 +142,10 @@ now: it also builds `reco`, which fails (see the TODO below). If port 5432 is al
 machine, start with `POSTGRES_PORT=5433 docker compose up --scale reco=0 site` and set
 `DATABASE_PORT=5433` in `backend/.env`.
 
+For front-end work, `docker compose --profile dev up --scale reco=0 site-dev` runs the store with
+`next dev` on the mounted `frontend/`: a saved file shows at once. It uses the same port as `site`:
+start one or the other.
+
 Before the site server starts, the `migrate` service applies the Prisma migrations of
 `backend/prisma/migrations/`, then runs the seed from `Data/` (about 40 s the first time, a few
 seconds afterwards: the seed is idempotent and never overwrites live stock, preferences or
@@ -188,6 +192,7 @@ Database commands, from `backend/`:
 | Part | Command | URL or port |
 |---|---|---|
 | Store | `docker compose up site` | http://localhost:3000 |
+| Store with hot reload | `docker compose --profile dev up --scale reco=0 site-dev` | http://localhost:3000 |
 | Site server | `docker compose up server` | http://localhost:4000/health |
 | PostgreSQL | `docker compose up db` | `localhost:5432` (or `POSTGRES_PORT`) |
 | Back-office | TODO | TODO |
