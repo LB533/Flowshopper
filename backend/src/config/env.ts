@@ -14,8 +14,10 @@ const envSchema = z.object({
   DATABASE_HOST: z.string().min(1).optional(),
   DATABASE_PORT: z.string().regex(/^\d+$/, 'DATABASE_PORT must be a number').optional(),
   DATABASE_URL: z.url().optional(),
-  // Optional: the site must work without the recommendation service.
+  // Optional: the site must work without the recommendation service. Both are needed to call it.
   RECO_API_URL: z.url().optional(),
+  // Key sent to the recommendation API (CONTRACT.md § 1): the same value as RECO_API_KEY in AI/.env.
+  RECO_API_KEY: z.string().min(32, 'RECO_API_KEY must be at least 32 characters').optional(),
   // The store's address: the only origin allowed by CORS and by the write check (auth module).
   SITE_ORIGIN: z.url().default('http://localhost:3000'),
   // Secret key of the villager pseudonyms (HMAC-SHA256). Changing it changes every pseudonym.

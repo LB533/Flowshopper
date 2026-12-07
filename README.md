@@ -66,7 +66,8 @@ The seed stops with an explicit error if one of them, or one of their columns, i
 TODO: installation steps for the other parts (back-office, simulator, recommendation system,
 mocks).
 
-TODO: how to get or rebuild the models. Model weights are never committed.
+Recommendation models: they are not in Git, the training writes them from the CSV files
+(AI/README.md § Training, one command, about 30 s).
 
 ## Configuration
 
@@ -100,7 +101,7 @@ Use test keys only. Never commit `backend/.env`. `docker-compose.yml` gives it o
 | `SEED_INITIAL_STOCK` | Stock of a product when the catalog gives none | `50` |
 | `SEED_DEMO_PASSWORD` | Optional: password of every demo account created by the seed (`v-0001@nook.test`…, `nook.admin@nook.test`…), at least 12 characters. Without it, the seed creates no account | — |
 | `RECO_API_URL` | Optional: recommendation API. The site works without it | `http://localhost:8000` |
-| `RECO_API_KEY` | Key sent to the recommendation API, the same value as in `AI/.env`. Not read by the server yet (#39) | a 64-character random hex string |
+| `RECO_API_KEY` | Key sent to the recommendation API, the same value as in `AI/.env`. Without it, or without `RECO_API_URL`, the site shows its own best sellers | a 64-character random hex string |
 | `LOG_LEVEL` | Log level of the server: `fatal`, `error`, `warn`, `info`, `debug`, `trace` or `silent` | `info` |
 
 Published ports have defaults in `docker-compose.yml` and can be changed from the shell, for
@@ -129,17 +130,31 @@ TODO: the variables of the other parts once they exist.
 
 ## Launch
 
-Start the store, the site server and PostgreSQL with Docker:
+Before the first launch, from the repository root (the CSV files must be in `Data/`, § Installation):
 
 ```bash
-docker compose build site server migrate
-docker compose up --scale reco=0 site
+cp backend/.env.example backend/.env   # then fill it in (§ Configuration)
+cp AI/.env.example AI/.env             # then set RECO_API_KEY, the same value as in backend/.env
+(cd AI && uv sync --group train && uv run --group train python -m reco.train)  # ~20 s, every model
 ```
 
-Starting `site` also starts `db`, `migrate` and `server`. Do not run a plain `docker compose up` for
-now: it also builds `reco`, which fails (see the TODO below). If port 5432 is already used on your
-machine, start with `POSTGRES_PORT=5433 docker compose up --scale reco=0 site` and set
-`DATABASE_PORT=5433` in `backend/.env`.
+Then start everything:
+
+```bash
+docker compose up --build
+```
+
+This starts PostgreSQL (`db`), the migrations and the seed (`migrate`), the site server (`server`),
+the recommendation API (`reco`) and the store (`site`). The store works without `reco`: without its
+key or its model files, it shows its fallback.
+
+If port 5432 is already used on your machine, choose another one in a `.env` file at the repository
+root, which compose reads and Git ignores (for example `POSTGRES_PORT=5434`), and set the same value
+as `DATABASE_PORT` in `backend/.env`.
+
+For front-end work, `docker compose --profile dev up site-dev` runs the store with `next dev` on the
+mounted `frontend/`: a saved file shows at once. It uses the same port as `site`: start one or the
+other.
 
 Before the site server starts, the `migrate` service applies the Prisma migrations of
 `backend/prisma/migrations/`, then runs the seed from `Data/` (about 40 s the first time, a few
@@ -150,17 +165,10 @@ delete the database.
 
 The recommendation API needs its key (§ Configuration > Recommendation API) and its model files,
 which are not part of the images: the training writes them to `AI/models/`, mounted read-only into
-the API. From the repository root:
-
-```bash
-cp AI/.env.example AI/.env                       # then set RECO_API_KEY
-(cd AI && uv sync --group train && uv run --group train python -m reco.buy_again.train)  # ~20 s
-docker compose up --build reco
-```
-
-Without the model files, the API still starts, `GET /health` answers `"modelReady": false` and Buy
-it again answers `503`. Without `RECO_API_KEY`, it refuses to start; the rest of the stack works
-without it.
+the API (AI/README.md § Training). Without the model files, the API still starts, `GET /health`
+answers `"modelReady": false` and every recommendation route answers `503`: the site shows its
+fallback, its own best sellers (`GET /recommendations/:type` answers `"fallback": true`). Without
+`RECO_API_KEY`, it refuses to start; the rest of the stack works without it.
 
 Without Docker, for development with hot reload (PostgreSQL still runs in Docker):
 
@@ -187,6 +195,7 @@ Database commands, from `backend/`:
 | Part | Command | URL or port |
 |---|---|---|
 | Store | `docker compose up site` | http://localhost:3000 |
+| Store with hot reload | `docker compose --profile dev up site-dev` | http://localhost:3000 |
 | Site server | `docker compose up server` | http://localhost:4000/health |
 | PostgreSQL | `docker compose up db` | `localhost:5432` (or `POSTGRES_PORT`) |
 | Back-office | TODO | TODO |
@@ -212,9 +221,9 @@ docker compose logs migrate --tail 20
 |---|---|---|
 | `db` stops at once: "superuser password is not specified" | `POSTGRES_PASSWORD` is empty in `backend/.env` | Set it, then start again |
 | "password authentication failed", with the right password | The password was changed after the first start: the database volume keeps the first one | `docker compose down -v`, then start again. It deletes the local database (accounts, carts and orders made on the site); the seed fills it again |
-| "port is already allocated" or "address already in use" on 5432 | Another PostgreSQL runs on your machine | Start with `POSTGRES_PORT=5433`, and set `DATABASE_PORT=5433` in `backend/.env` |
+| "port is already allocated" or "address already in use" on 5432 | Another PostgreSQL runs on your machine | Put a free port in a `.env` file at the repository root (`POSTGRES_PORT=5433`; not 5434, the port of `db-test`), and the same `DATABASE_PORT` in `backend/.env` |
 | `migrate` exits with an error | A CSV file or one of its columns is missing in `Data/` (the error names it), or the database is unreachable | Check `Data/` (§ Installation), then the `db` logs |
-| `docker compose up` fails while building `reco` | `AI/` has no API yet | `docker compose up --scale reco=0 site` |
+| `reco` restarts with "exec format error" | Its image was built while Docker's disk was full: a file was written empty | `docker builder prune`, then `docker compose build --no-cache reco` |
 | `npm run dev` or `npm run db:*` cannot reach the database | `DATABASE_PORT` differs from the published port | Use the same value as `POSTGRES_PORT` (5432 by default) |
 | A database client (DBeaver, psql) finds nothing | It points to another port, or to the other PostgreSQL of the machine | Use `localhost` and the port of `POSTGRES_PORT` (5432 by default), with the user and password of `backend/.env` |
 

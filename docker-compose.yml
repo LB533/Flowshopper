@@ -103,6 +103,33 @@ services:
       server:
         condition: service_healthy
 
+  # The store in development: `next dev` on the mounted sources, so a saved file shows at once
+  # (hot reload). Only with the dev profile: docker compose --profile dev up site-dev
+  # Same port as `site`: start one or the other, not both.
+  site-dev:
+    image: node:24-alpine
+    profiles: [dev]
+    working_dir: /app
+    # The dependencies are installed in the container (Alpine), never taken from the host's node_modules.
+    command: ["sh", "-c", "npm ci && npx next dev --hostname 0.0.0.0 --port 3000"]
+    environment:
+      NEXT_PUBLIC_API_URL: http://localhost:${SERVER_PORT:-4000}
+      API_URL: http://server:4000
+      NEXT_TELEMETRY_DISABLED: 1
+      # File changes do not always reach a container (macOS, Windows, WSL): polling sees them everywhere.
+      WATCHPACK_POLLING: "true"
+    ports:
+      - "${SITE_PORT:-3000}:3000"
+    volumes:
+      - ./frontend:/app
+      # Kept in the container: the host's node_modules are built for another system, and .next is
+      # the container's own build cache.
+      - site-dev-modules:/app/node_modules
+      - site-dev-next:/app/.next
+    depends_on:
+      server:
+        condition: service_healthy
+
   reco:
     build:
       context: ./AI
@@ -116,7 +143,7 @@ services:
       MODELS_DIR: /app/models
       STATE_DIR: /app/state
     volumes:
-      # Written by the training (python -m reco.buy_again.train), read-only for the API.
+      # Written by the training (cd AI && uv run --group train python -m reco.train), read-only for the API.
       - ./AI/models:/app/models:ro
       # The API's own state: erased villagers must stay erased after a restart (CONTRACT.md § 5).
       - reco-state:/app/state
@@ -143,3 +170,5 @@ services:
 volumes:
   db-data:
   reco-state:
+  site-dev-modules:
+  site-dev-next:

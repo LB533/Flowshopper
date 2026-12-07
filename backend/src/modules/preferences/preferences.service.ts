@@ -19,7 +19,8 @@ export type Preferences = Prisma.VillagerPreferenceGetPayload<{
   select: typeof PREFERENCE_FIELDS;
 }>;
 
-const DEFAULT_SUGGESTION_LIMIT = 6;
+/** Number of suggestions per list when the villager chose none (and for visitors). */
+export const DEFAULT_SUGGESTION_LIMIT = 6;
 
 const NOTHING_DECLARED: Preferences = {
   diets: [],

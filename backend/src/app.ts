@@ -11,6 +11,14 @@ import { checkoutRouter } from './modules/payment/checkout.routes.js';
 import { stripeRouter } from './modules/payment/stripe.routes.js';
 import { productsRouter } from './modules/products/products.routes.js';
 import { preferencesRouter } from './modules/preferences/preferences.routes.js';
+import { consentsRouter } from './modules/consents/consents.routes.js';
+import { analyticsRouter } from './modules/analytics/analytics.routes.js';
+import { meDataRouter } from './modules/me-data/me-data.routes.js';
+import { backofficeAuthRouter } from './modules/backoffice-auth/backoffice-auth.routes.js';
+import { backofficeRouter } from './modules/backoffice/backoffice.routes.js';
+import { recommendationsRouter } from './modules/recommendations/recommendations.routes.js';
+import { backofficeDataAuthRouter } from './modules/backoffice-data/backoffice-data-auth.routes.js';
+import { backofficeDataRouter } from './modules/backoffice-data/backoffice-data.routes.js';
 
 export const app = express();
 
@@ -32,6 +40,14 @@ app.use('/products', productsRouter);
 app.use('/cart', cartRouter);
 app.use('/checkout', checkoutRouter);
 app.use('/me/preferences', preferencesRouter);
+app.use('/me/consents', consentsRouter);
+app.use('/analytics', analyticsRouter);
+app.use('/me/data', meDataRouter);
+app.use('/backoffice-auth', backofficeAuthRouter);
+app.use('/backoffice', backofficeRouter);
+app.use('/recommendations', recommendationsRouter);
+app.use('/backoffice-data-auth', backofficeDataAuthRouter);
+app.use('/backoffice-data', backofficeDataRouter);
 
 app.use(notFound);
 app.use(errorHandler);

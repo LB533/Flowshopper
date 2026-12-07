@@ -170,13 +170,14 @@ One URL per recommendation type. All of them are `POST` (the request holds the p
 | Field | Required | Rule |
 |---|---|---|
 | `items[].productId` | yes | |
-| `items[].score` | no | Confidence between 0 and 1. For `BUY_AGAIN`, a calibrated probability that the product is in the next order |
+| `items[].score` | no | Confidence between 0 and 1. For `BUY_AGAIN`, a calibrated probability that the product is in the next order. For `POPULAR`, the purchases of the product divided by those of the first product. For `USUAL`, the share of the villager's orders that contain the product, recent orders weighing more. For `COLD_START`, the popularity plus 0.5 for a product of a favorite category, divided by 1.5. For `FOR_YOU`, the closeness to what the villager buys, 1 for the first product. For `SEARCH_RERANK`, (tier + score in the tier) / 3, the tiers being the villager's products, then `FOR_YOU`, then the best sellers; no score for a product that does not move up |
 | `items[].reasonCode` | no | Why this product, as a code of the type (below) |
 | `items[].reasonParams` | no | The numbers of the reason (integers), so that the site can write its own text |
 | `items[].reason` | no | The reason as a short text in English, ready to show |
 | `emptyReason` | no | `null` when `items` is not empty; otherwise why it is empty (below) |
 
-Reason codes of `BUY_AGAIN` (the other types add theirs when they are built):
+Reason codes of `BUY_AGAIN` and `USUAL`, from the villager's own purchases (the other types add
+theirs when they are built):
 
 | `reasonCode` | `reasonParams` | `reason` |
 |---|---|---|
@@ -186,9 +187,36 @@ Reason codes of `BUY_AGAIN` (the other types add theirs when they are built):
 | `LAST_ORDER` | — | "In your last order" |
 | `BOUGHT_BEFORE` | `count` | "You have bought it 4 times" |
 
+Reason codes of `SIMILAR` and `REPLACE`, from facts of the catalog only:
+
+| `reasonCode` | `reasonParams` | `reason` |
+|---|---|---|
+| `SAME_KIND` | `priceChange` (unit price gap in %, only for the same unit), `nutriScore` and `productNutriScore` (1 = A … 5 = E, only when both are known) | "Same shelf, 43% cheaper, Nutri-Score B, like this product" |
+
+Reason codes of `POPULAR`, from the purchases of every villager (counts only, never who bought):
+
+| `reasonCode` | `reasonParams` | `reason` |
+|---|---|---|
+| `BEST_SELLER` | `count`, `days` | "Bought 440 times on the island in the last 30 days" |
+
+Reason codes of `COLD_START`: `BEST_SELLER` (above) and
+
+| `reasonCode` | `reasonParams` | `reason` |
+|---|---|---|
+| `FAVORITE_CATEGORY` | `count`, `days` | "Popular in a category you like: bought 120 times in the last 30 days" |
+
+Reason codes of `FOR_YOU`, from the purchases of other villagers (counts only):
+
+| `reasonCode` | `reasonParams` | `reason` |
+|---|---|---|
+| `ALSO_BOUGHT` | `villagers` (who bought both) | "Villagers who buy Coral Bay Baguette also buy this" (a product name that names a diet or an allergen is never quoted) |
+
+`SEARCH_RERANK` gives the code of the tier that moved the product up (the codes of `USUAL`,
+`ALSO_BOUGHT`, `BEST_SELLER`), and none for a product that did not move.
+
 | `emptyReason` | When |
 |---|---|
-| `insufficient_history` | Unknown villager, or not enough orders (fewer than 2 for `BUY_AGAIN`): the site can use cold start |
+| `insufficient_history` | Unknown villager, or not enough orders (fewer than 2 for `BUY_AGAIN`, none for `USUAL` and `FOR_YOU`): the site can use cold start |
 | `no_eligible_product` | Every candidate was removed by the rules below (allergens, stock, `excludeProductIds`) |
 | `not_confident_enough` | Candidates are left, but the AI is not confident enough in any of them |
 
@@ -201,7 +229,9 @@ Reason codes of `BUY_AGAIN` (the other types add theirs when they are built):
 - Never return a product of `excludeProductIds`, the same product twice, or more than `limit`
   items. Fewer items, even none, is a valid answer.
 - No answer may depend on an inferred health condition. A `reason` comes from the villager's own
-  data (orders, declared preferences) and never mentions health, a diet or an allergy.
+  data (orders, declared preferences), from facts of the catalog (shelf, unit price, Nutri-Score,
+  nutrition) or from counts of purchases over every villager, and never mentions health, a diet or
+  an allergy.
 - An unknown `villagerId` is not an error: answer like for a villager without history.
 
 ### Rules for the site
@@ -218,6 +248,13 @@ Reason codes of `BUY_AGAIN` (the other types add theirs when they are built):
   `emptyReason` to choose (for example cold start for `insufficient_history`).
 - A suggestion can always be ignored, and nothing is added to the cart without an action from the
   customer.
+
+### Search reranking
+
+`items` holds the products of `productIds`, each once, in a new order. Left out, never moved up: an
+unknown product, out of stock, in `excludeProductIds`, or with a declared or `UNKNOWN` allergen.
+Without a villager (visitor, no consent) or without history, the site order is kept. The site may
+still show the products left out, after the items and with its own checks.
 
 ### Errors
 
@@ -320,6 +357,17 @@ Only with the PERSONALIZATION consent. Used to evaluate the recommendations.
 
 `type` is the recommendation type of § 3.
 
+### 4.5 What the AI does with the events
+
+- Each event is checked on its own; a wrong one is rejected with its reason: unknown type, missing
+  payload field, `villagerId` missing for a type of § 4.3 or § 4.4, villager erased, negative stock.
+- `reco_dismissed`: the product is never suggested again to that villager (it stays in their own
+  search results).
+- `stock_changed`: a product at 0 is left out of every list at once, until a newer event brings it
+  back (batches are not sorted: an older event changes nothing).
+- The other events are kept for the evaluation and the next trainings. An erasure deletes every
+  event of the villager (§ 5).
+
 ---
 
 ## 5. Erasure
@@ -354,9 +402,24 @@ No key needed. Read by Docker and the back-office.
 {
   "success": true,
   "code": 200,
-  "data": { "contractVersion": "1.0.0", "modelVersion": "2026-11-20", "modelReady": true }
+  "data": {
+    "contractVersion": "1.0.0",
+    "modelVersion": "buy-again-2026-11-01",
+    "modelReady": true,
+    "models": {
+      "BUY_AGAIN": "buy-again-2026-11-01",
+      "SIMILAR": "similar-2026-12-03",
+      "REPLACE": "similar-2026-12-03"
+    }
+  }
 }
 ```
+
+| Field | Rule |
+|---|---|
+| `models` | The version of each recommendation type whose model is loaded. A type that is not listed answers `503` |
+| `modelReady` | `true` when at least one model is loaded |
+| `modelVersion` | Kept for compatibility: the version of the first type of `models`, `null` when none is loaded. Read `models` instead |
 
 ---
 
@@ -399,3 +462,6 @@ To settle before version 1.0.0:
 |---|---|---|
 | 1.0.0-draft | 2026-11-25 | First draft (Web team), to complete with the AI team |
 | 1.0.0-draft | 2026-12-03 | Content of a recommendation item (`score`, `reasonCode`, `reasonParams`, `reason`) and `emptyReason` (§ 3, open question 1 settled); closed lists of allergen and diet tokens, `peanuts` in the examples (§ 1, § 2); the other cases of `503` (§ 3). #74 |
+| 1.0.0-draft | 2026-12-05 | Reason code `SAME_KIND` of `SIMILAR` and `REPLACE`; a reason may come from facts of the catalog (§ 3); `GET /health` gives the version of each loaded type (`models`), `modelReady` when at least one is loaded (§ 6). #80 |
+| 1.0.0-draft | 2026-12-05 | Reason code `BEST_SELLER` of `POPULAR`; `USUAL` gives the reason codes of `BUY_AGAIN`; the meaning of `score` for both, and `insufficient_history` for `USUAL`; a reason may come from counts of purchases over every villager (§ 3). #83 |
+| 1.0.0-draft | 2026-12-06 | `score` and reason codes of `COLD_START` (`FAVORITE_CATEGORY`), `FOR_YOU` (`ALSO_BOUGHT`) and `SEARCH_RERANK`; `insufficient_history` for `FOR_YOU`; search reranking leaves the forbidden products out (§ 3); what the AI does with the events (§ 4.5). #90 |

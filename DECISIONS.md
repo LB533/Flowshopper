@@ -7,6 +7,108 @@ Each entry has: Date and title, Context, Positions, Decision, Impact, Contract c
 
 ---
 
+## 2026-12-06 — Cold start, for you, search reranking and events
+
+**Context.** Issue #90. Cold start (#37), Picked for you (#36), search reranking (#38) and the events
+(#42) are built (PRs #87, #88, #89 and the events PR). CONTRACT.md § 3 had no reason code for
+`COLD_START` and `FOR_YOU`, did not say what `SEARCH_RERANK` answers (#38 left open whether a product
+with a declared allergen is removed or moved to the end), and § 4 did not say what the AI does with
+the events.
+
+**Positions.**
+
+- AI team: proposes this change; the routes follow it.
+- Web team: TODO: confirm in the review of this PR.
+
+**Decision.**
+
+1. `COLD_START` gives `BEST_SELLER` or `FAVORITE_CATEGORY` (`count`, `days`); its `score` is the
+   popularity plus 0.5 for a product of a favorite category, divided by 1.5.
+2. `FOR_YOU` gives `ALSO_BOUGHT` (`villagers`), quoting the bought product unless its name names a
+   diet or an allergen; its `score` is 1 for the first product. No order: `insufficient_history`.
+3. `SEARCH_RERANK` leaves out, and never moves up, an unknown product, out of stock, excluded, or with
+   a declared or `UNKNOWN` allergen (the rule of § 3 for every list). Without a villager or without
+   history, the site order is kept. A product moved up carries the reason of its tier.
+4. Events: each one is checked on its own and rejected with its reason. `reco_dismissed` removes the
+   product from that villager's lists for good (not from their own search); `stock_changed` to 0
+   removes it from every list until a newer event. An erasure deletes the villager's events.
+5. The AI does not create villagers nor store their preferences (planned in #42): the preferences
+   come with every request (§ 2).
+
+**Impact.** Web: the client of the recommendation API (#39) can show the new reasons, or write its
+own text from the codes. The search can call `search-rerank` and keep its own order when the service
+is down. The outbox can rely on `accepted` and `rejected`: a rejected event is never sent again.
+
+**Contract change.** Still `1.0.0-draft`. New optional values and rules (MINOR).
+
+---
+
+## 2026-12-05 — Reason codes and scores of popular and usual
+
+**Context.** Issue #83. Popular and Usual are chosen and computed (#28,
+`AI/notebooks/04_popular_usual.ipynb`): Popular counts the purchases of the last 30 days, Usual
+scores each product the villager already bought by frequency × recency (half-life of 30 days).
+CONTRACT.md § 3 has no reason code for them, says what `score` means for `BUY_AGAIN` only, and a
+reason of Popular comes from the purchases of every villager, neither the villager's own data nor
+the catalog.
+
+**Positions.**
+
+- AI team: proposes this change; the `popular` and `usual` routes follow it.
+- Web team: TODO: confirm in the review of this PR.
+
+**Decision.**
+
+1. `POPULAR` gives the reason code `BEST_SELLER`, with `count` and `days`. Its `score` is the
+   purchases of the product divided by those of the first product.
+2. `USUAL` gives the reason codes of `BUY_AGAIN`, from the villager's own purchases. Its `score` is
+   the share of the villager's orders that contain the product, recent orders weighing more. A
+   villager without any order gets `insufficient_history`.
+3. A reason may also come from counts of purchases over every villager: never who bought, and still
+   never health, a diet or an allergy.
+4. Filters: `POPULAR` follows the declared allergens and diets; `USUAL`, like `BUY_AGAIN`, the
+   allergens only, since it shows only what the villager already buys.
+
+**Impact.** Web: the client of the recommendation API (#39) can show `reason` as it is, or write
+its own text from `BEST_SELLER` and the codes it already knows. Nothing breaks meanwhile: an
+unknown code is shown without a reason (§ 3).
+
+**Contract change.** Still `1.0.0-draft`. New optional values (MINOR).
+
+---
+
+## 2026-12-05 — Reason codes of similar and replace, health with several models
+
+**Context.** Issue #80. The `similar` and `replace` routes are built (#35, PR #79). CONTRACT.md
+§ 3 lists the reason codes of `BUY_AGAIN` only, and says that a reason comes from the villager's own
+data, while the reasons of these routes come from facts of the catalog. With a second model,
+`GET /health` (§ 6) no longer says which routes are served: it gives one `modelVersion` and one
+`modelReady`.
+
+**Positions.**
+
+- AI team: proposes this change; the `similar` and `replace` routes follow it.
+- Web team: TODO: confirm in the review of this PR.
+
+**Decision.**
+
+1. `SIMILAR` and `REPLACE` give the reason code `SAME_KIND`, with `priceChange`, `nutriScore` and
+   `productNutriScore` when they apply.
+2. A reason may come from the villager's own data or from facts of the catalog (shelf, unit price,
+   Nutri-Score, nutrition). It still never mentions health, a diet or an allergy.
+3. `GET /health` gives `models`, the version of each recommendation type whose model is loaded (a
+   type not listed answers `503`). `modelReady` is `true` when at least one model is loaded, and
+   `modelVersion` is kept for compatibility (the first type of `models`).
+
+**Impact.** Web: the client of the recommendation API (#39) can show `reason` as it is, or write its
+own text from `SAME_KIND` and its numbers. Nothing breaks meanwhile: an unknown code is shown
+without a reason (§ 3). Back-office: the reco usage view (#46) can show which model serves each
+type, and its version.
+
+**Contract change.** Still `1.0.0-draft`. New optional values and a new optional field (MINOR).
+
+---
+
 ## 2026-12-03 — Island home page: where it departs from the store coding rules
 
 **Context.** The home page becomes an illustrated island (design kit in
