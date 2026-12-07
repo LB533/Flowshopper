@@ -14,6 +14,20 @@
   --on-primary: #ffffff;
   --danger: #9b0c0c;
   --focus: #1747c4;
+
+  /*
+   * Island home page (docs/island/SPEC.md § 4, DECISIONS.md "Island home page"). The island is
+   * an illustration with its own light, so these colors are the same in dark mode. The text
+   * colors keep 7:1 on the frosted glass, even over the darkest parts of the scenes.
+   */
+  --island-ink: #3b2f22;
+  --island-ink-soft: #4e3f2f;
+  --island-action: #2f4a3a;
+  --island-on-action: #ffffff;
+  --island-sea: #3fa6d3;
+  --island-room: #f4ecdd;
+  --island-veil-warm: #ffe7a8;
+  --island-veil-light: #f4f8f2;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -29,6 +43,16 @@
   }
 }
 
+/*
+ * Phone layout of the island: the portrait image and the phone interface (SPEC § 3). Default
+ * classes are the desktop layout; `phone:` classes override them.
+ */
+@custom-variant phone {
+  @media (max-width: 767px), (orientation: portrait) and (max-width: 1024px) {
+    @slot;
+  }
+}
+
 @theme inline {
   --color-surface: var(--surface);
   --color-surface-raised: var(--surface-raised);
@@ -38,9 +62,160 @@
   --color-on-primary: var(--on-primary);
   --color-danger: var(--danger);
   --color-focus: var(--focus);
-  --font-sans: var(--font-atkinson), system-ui, sans-serif;
+  --font-sans: var(--font-inter), system-ui, sans-serif;
+  /* Titles, buttons and labels of the island (SPEC § 4). */
+  --font-display: var(--font-outfit), system-ui, sans-serif;
   /* Minimum size of anything clickable: 2.75rem = 49.5 px with the 18 px base. */
   --spacing-target: 2.75rem;
+
+  --color-island-ink: var(--island-ink);
+  --color-island-ink-soft: var(--island-ink-soft);
+  --color-island-action: var(--island-action);
+  --color-island-on-action: var(--island-on-action);
+  --color-island-sea: var(--island-sea);
+  --color-island-room: var(--island-room);
+  --color-island-veil-warm: var(--island-veil-warm);
+  --color-island-veil-light: var(--island-veil-light);
+}
+
+@theme {
+  /* Island buttons: 44 px at the default zoom (SPEC § 4), still in rem. */
+  --spacing-island-target: 2.4444rem;
+
+  /* Island text sizes: the kit's px values at the 18 px base, so they follow the browser zoom. */
+  --text-island-caption: 0.6667rem; /* 12 px */
+  --text-island-note: 0.7222rem; /* 13 px */
+  --text-island-label: 0.7778rem; /* 14 px */
+  --text-island-ui: 0.8333rem; /* 15 px */
+  --text-island-lead: 0.9444rem; /* 17 px */
+  --text-island-brand: 1.1111rem; /* 20 px */
+  --text-island-title-sm: 1.4444rem; /* 26 px */
+  --text-island-title: 1.7778rem; /* 32 px */
+
+  /* Radii: buttons 10–12 px, product cards 16 px, panels 22–26 px. */
+  --radius-island-button: 0.5556rem;
+  --radius-island-control: 0.6667rem;
+  --radius-island-card: 0.8889rem;
+  --radius-island-bar: 0.8889rem;
+  --radius-island-menu: 1.1111rem;
+  --radius-island-panel: 1.2222rem;
+  --radius-island-sheet: 1.4444rem;
+
+  /* Soft shadows only, never hard "relief" shadows. */
+  --shadow-island-card: 0 6px 18px rgb(40 25 10 / 0.1);
+  --shadow-island-chip: 0 2px 8px rgb(40 30 20 / 0.1);
+
+  /* Camera curve of the zoom and of the exit (SPEC § 6). */
+  --ease-camera: cubic-bezier(0.65, 0, 0.35, 1);
+  --ease-sheet: cubic-bezier(0.2, 0.8, 0.2, 1);
+
+  /* Floating labels: 4 px up and down over 2.6 s. */
+  --animate-island-bob: island-bob 2.6s ease-in-out infinite;
+  /* Interior appearing: fade with a slight 1.04 → 1 scale. */
+  --animate-island-enter: island-enter 0.7s ease both;
+  /* Phone product sheet: slides up 60 px. */
+  --animate-island-sheet: island-sheet 0.55s var(--ease-sheet) both;
+
+  /* Vertical only: the label is centred by the `translate` property (-translate-x-1/2). */
+  @keyframes island-bob {
+    50% {
+      transform: translateY(-4px);
+    }
+  }
+  @keyframes island-enter {
+    from {
+      opacity: 0;
+      transform: scale(1.04);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+  @keyframes island-sheet {
+    from {
+      opacity: 0;
+      transform: translateY(60px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+}
+
+/* Frosted glass of the bars, labels and buttons on the island (SPEC § 4). */
+@utility island-glass {
+  background: rgb(255 255 255 / 0.72);
+  backdrop-filter: blur(14px);
+  border: 1px solid rgb(255 255 255 / 0.65);
+  box-shadow: 0 10px 30px rgb(20 40 60 / 0.16);
+}
+
+/* Desktop product panel of the interiors: a little more opaque, larger shadow. */
+@utility island-glass-panel {
+  background: rgb(255 255 255 / 0.78);
+  backdrop-filter: blur(16px);
+  border: 1px solid rgb(255 255 255 / 0.7);
+  box-shadow: 0 24px 60px rgb(40 25 10 / 0.22);
+}
+
+/* Phone product sheet: 72 % opaque (50 % in the kit) to keep 7:1 over the dark floor. */
+@utility island-glass-sheet {
+  background: rgb(255 255 255 / 0.72);
+  backdrop-filter: blur(18px) saturate(1.2);
+  border: 1px solid rgb(255 255 255 / 0.6);
+  box-shadow: 0 16px 40px rgb(40 25 10 / 0.25);
+}
+
+/* Secondary button of the interiors ("← Leave"). */
+@utility island-soft-button {
+  background: rgb(255 255 255 / 0.7);
+  border: 1px solid rgb(74 59 42 / 0.16);
+}
+
+/*
+ * The island box: at the image ratio (--island-ratio), covering the viewport like
+ * object-fit: cover, so that the % positions of the hotspots stay on the image (SPEC § 3).
+ */
+@utility island-cover {
+  /* Desktop image 1376×768; same query as the `phone:` variant for the 768×1376 image. */
+  --island-ratio: 1376 / 768;
+  @media (max-width: 767px), (orientation: portrait) and (max-width: 1024px) {
+    --island-ratio: 768 / 1376;
+  }
+  width: max(100vw, calc(100dvh * var(--island-ratio)));
+  aspect-ratio: var(--island-ratio);
+}
+
+/* Soft radial light under a place when it is hovered or focused. */
+@utility island-hover-glow {
+  border-radius: 40%;
+  background: radial-gradient(
+    ellipse at 50% 55%,
+    rgb(255 240 190 / 0.38),
+    rgb(255 240 190 / 0) 70%
+  );
+}
+
+/* Warm light in the shape of an arched door (SPEC § 6, step 2). */
+@utility island-door-glow {
+  border-radius: 40% 40% 6% 6%;
+  background: radial-gradient(
+    ellipse at 50% 70%,
+    #fff6d0 0%,
+    #ffd27a 45%,
+    rgb(255 190 90 / 0) 100%
+  );
+  box-shadow: 0 0 22px 10px rgb(255 210 120 / 0.55);
+}
+
+/* A row that scrolls sideways without showing a scrollbar (phone menu, phone sheet). */
+@utility no-scrollbar {
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
 }
 
 /* 18 px base text, in % so that the browser's own text size and zoom still apply. */
@@ -67,5 +242,19 @@ body {
   *::after {
     animation-duration: 0.01ms !important;
     transition-duration: 0.01ms !important;
+  }
+
+  /* The interiors still fade in, in 200 ms, instead of the camera zoom (SPEC § 6). */
+  .island-reduced-fade {
+    animation: island-fade 200ms ease both !important;
+  }
+}
+
+@keyframes island-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
   }
 }
