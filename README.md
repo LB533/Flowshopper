@@ -170,6 +170,17 @@ answers `"modelReady": false` and every recommendation route answers `503`: the 
 fallback, its own best sellers (`GET /recommendations/:type` answers `"fallback": true`). Without
 `RECO_API_KEY`, it refuses to start; the rest of the stack works without it.
 
+To check the recommendations, with the stack running (`npm run reco:smoke` asks the site server
+for each list, as a visitor, and says where it came from):
+
+```bash
+cd backend
+npm run reco:smoke -- ai         # the lists come from the AI
+docker compose stop reco
+npm run reco:smoke -- fallback   # the store's best sellers, in under 1.5 s
+docker compose start reco        # the AI is used again within 30 s
+```
+
 Without Docker, for development with hot reload (PostgreSQL still runs in Docker):
 
 ```bash
