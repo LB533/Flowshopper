@@ -145,9 +145,37 @@ hiding the sections (CONTRACT.md § 3, rules for the site).
 **Logs.** A failure logs the type and its cause, never the request: it holds the villager's
 preferences.
 
-**Not done yet.** The events of CONTRACT.md § 4 (orders, cart, stock) and the erasure requests of
-§ 5 are written in the database (`OutboxEvent`, `ErasureRequest`) but not sent to the AI yet
-(#101).
+### Events for the AI (#101)
+
+The AI learns what happens on the site from events (CONTRACT.md § 4). The server writes each one
+in `OutboxEvent`, in the same transaction as the action it describes (no action without its
+event, no event without its action), then sends them later: an action never waits for the AI.
+
+| Event                                  | Written when                                                                                                                      | Condition                       |
+| -------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- | ------------------------------- |
+| `order_confirmed`                      | Stripe's webhook confirms the payment                                                                                             | `PERSONALIZATION` consent       |
+| `stock_changed`                        | A paid order takes products out of the stock (one per product, never below 0)                                                     | Always: it is about the catalog |
+| `cart_item_added`, `cart_item_removed` | The cart changes (`PUT`, `DELETE /cart/items/:id`, `DELETE /cart`, `POST /cart/usual`); the payload holds the difference in units | `PERSONALIZATION` consent       |
+| `reco_added_to_cart`                   | A product is added from a recommendation list (`addedFrom`, or the AI's usual cart)                                               | `PERSONALIZATION` consent       |
+| `preferences_updated`                  | The declared diets, allergens or favorite categories change; never the display needs                                              | `PERSONALIZATION` consent       |
+
+The consent is read at the time of the action. Each payload is checked with zod before it is
+stored (`backend/src/modules/outbox/`). Events are not tied to a visit (`sessionId: null`).
+
+**Sending.** Every 10 s, the server sends the 100 oldest events waiting (`PENDING` or `FAILED`)
+to `POST /v1/events`, one batch at a time, and a full batch is followed at once by the next. The
+AI's answer sets each one `SENT`, or `REJECTED` with its reason (never sent again). When the
+batch is not received (AI down, slow, `503`), the events become `FAILED` with `attempts` and
+`lastError`, and the wait doubles after each failure, up to 5 minutes. An event sent again
+keeps its `id`, so the AI counts it once. The sender only runs when `RECO_API_URL` and
+`RECO_API_KEY` are set, and logs the cause of a failure, never the events.
+
+**Not done yet.** The erasure requests of CONTRACT.md § 5 (`ErasureRequest`) are not sent to the
+AI yet, and the events still waiting for a villager who withdraws the consent are not deleted
+(#101, second part). The events that need the store (`product_viewed`, `search_performed`,
+`reco_shown`, `reco_clicked`, `reco_dismissed`) come with the recommendation sections (#39).
+`product_upserted` is not sent: no screen changes the catalog, and the AI reads it from the CSV
+files.
 
 ## Technical choices
 
@@ -164,9 +192,9 @@ preferences.
   events sent to the AI (whose format belongs to `CONTRACT.md` and changes with its version), and
   analytics properties. A few payload fields are copied into typed columns (`recoFeature`,
   `productId`, `simulated`) for the back-office indicators.
-- **Outbox table for the AI**: events are to be written in the same transaction as the action,
-  then sent in batches, so an AI outage only delays them. Only the table exists so far: writing
-  and sending the events is not implemented yet.
+- **Outbox table for the AI**: events are written in the same transaction as the action, then
+  sent in batches by the server (§ Data flows > Events for the AI), so an AI outage only delays
+  them.
 
 Alternatives considered and set aside:
 
@@ -184,6 +212,8 @@ Limits of the chosen option:
 - Arrays have no foreign key: `favoriteCategoryIds` may point to a category that no longer exists,
   and the code must tolerate it.
 - Imported history orders use today's prices, not the prices paid.
+- The sender runs inside the site server: with several server instances, two of them could send
+  the same batch. The AI counts an event once (same `id`), but a single instance is assumed.
 
 **Login: email + password, JWT in a cookie, session in the database.** (Issue #26.)
 

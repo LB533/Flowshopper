@@ -7,6 +7,12 @@ import { HttpError } from '../../lib/http-error.js';
 import { logger } from '../../lib/logger.js';
 import { stripe } from '../../lib/stripe.js';
 import { getCart, removeOrderedFromCart } from '../cart/cart.service.js';
+import type { CatalogEvent } from '../outbox/outbox.schemas.js';
+import {
+  recordCatalogEvents,
+  recordVillagerEvents,
+  stockChanged,
+} from '../outbox/outbox.service.js';
 import type { CheckoutLine } from './checkout.schemas.js';
 
 /** Prices are in hundredths of a bell; 1 bell is charged as 1 euro (DECISIONS.md). */
@@ -139,15 +145,36 @@ export async function confirmOrder(
     data: { status: 'SUCCEEDED', paymentIntentId },
   });
   await takeOutOfStock(tx, order.id, order.items);
-  // An order of an erased villager has no villager any more, hence no cart.
-  if (order.villagerId) {
-    await removeOrderedFromCart(
-      tx,
-      order.villagerId,
-      order.items.map((item) => item.productId),
-    );
-  }
+  // An order of an erased villager has no villager any more: no cart, no event about them.
+  if (order.villagerId) await closeVillagerOrder(tx, order.villagerId, order);
   return order.id;
+}
+
+// The paid products leave the villager's cart, and the order goes to the AI (with the consent).
+async function closeVillagerOrder(
+  tx: Prisma.TransactionClient,
+  villagerId: string,
+  order: { id: string; totalCents: number; items: OrderItem[] },
+): Promise<void> {
+  await removeOrderedFromCart(
+    tx,
+    villagerId,
+    order.items.map((item) => item.productId),
+  );
+  await recordVillagerEvents(tx, villagerId, [
+    {
+      type: 'order_confirmed',
+      payload: {
+        orderId: order.id,
+        items: order.items.map(({ productId, quantity, unitPriceCents }) => ({
+          productId,
+          quantity,
+          unitPriceCents,
+        })),
+        totalCents: order.totalCents,
+      },
+    },
+  ]);
 }
 
 /**
@@ -159,6 +186,7 @@ async function takeOutOfStock(
   orderId: string,
   items: OrderItem[],
 ): Promise<void> {
+  const stocks: CatalogEvent[] = [];
   for (const item of items) {
     const stock = await tx.stock.update({
       where: { productId: item.productId },
@@ -170,6 +198,7 @@ async function takeOutOfStock(
         'Product oversold',
       );
     }
+    stocks.push(stockChanged(item.productId, stock.quantity));
   }
   await tx.stockMovement.createMany({
     data: items.map((item) => ({
@@ -179,6 +208,8 @@ async function takeOutOfStock(
       orderId,
     })),
   });
+  // Always sent: the stock is about the catalog, not about the villager (CONTRACT.md § 4.2).
+  await recordCatalogEvents(tx, stocks);
 }
 
 /** Status of an unpaid order once its payment ends: abandoned checkout, or failed payment. */

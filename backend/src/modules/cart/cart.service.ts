@@ -6,6 +6,7 @@ import { HttpError } from '../../lib/http-error.js';
 import { askReco } from '../../lib/reco.js';
 import { hasConsent } from '../consents/consents.service.js';
 import { getPreferences } from '../preferences/preferences.service.js';
+import { cartChanged, recordVillagerEvents } from '../outbox/outbox.service.js';
 import { allergenFilter, stockStatusOf, type StockStatus } from '../products/products.service.js';
 import { MAX_CART_LINES, MAX_LINE_QUANTITY, type CartItemInput } from './cart.schemas.js';
 
@@ -87,17 +88,22 @@ export async function setCartItem(
     where: { villagerId },
     create: { villagerId },
     update: {},
-    select: { id: true, items: { select: { productId: true } } },
+    select: { id: true, items: { select: { productId: true, quantity: true } } },
   });
-  const isNewLine = !cart.items.some((item) => item.productId === productId);
+  const line = cart.items.find((item) => item.productId === productId);
+  const isNewLine = !line;
   if (isNewLine && cart.items.length >= MAX_CART_LINES) {
     throw new HttpError(409, 'Your cart is full');
   }
-  await prisma.cartItem.upsert({
-    where: { cartId_productId: { cartId: cart.id, productId } },
-    create: { cartId: cart.id, productId, quantity: input.quantity, addedFrom: input.addedFrom },
-    // The feature that first led to the product is kept: the indicators measure it.
-    update: { quantity: input.quantity },
+  await prisma.$transaction(async (tx) => {
+    await tx.cartItem.upsert({
+      where: { cartId_productId: { cartId: cart.id, productId } },
+      create: { cartId: cart.id, productId, quantity: input.quantity, addedFrom: input.addedFrom },
+      // The feature that first led to the product is kept: the indicators measure it.
+      update: { quantity: input.quantity },
+    });
+    const change = { productId, before: line?.quantity ?? 0, after: input.quantity };
+    await recordVillagerEvents(tx, villagerId, cartChanged(change, input.addedFrom));
   });
   return getCart(villagerId);
 }
@@ -115,14 +121,30 @@ async function checkCanHold(productId: string, quantity: number): Promise<void> 
 
 /** Takes a product out of the villager's cart; nothing happens if it was not there. */
 export async function removeCartItem(villagerId: string, productId: string): Promise<CartView> {
-  await prisma.cartItem.deleteMany({ where: { productId, cart: { villagerId } } });
+  await deleteLines(villagerId, productId);
   return getCart(villagerId);
 }
 
 /** Empties the villager's cart. */
 export async function clearCart(villagerId: string): Promise<CartView> {
-  await prisma.cartItem.deleteMany({ where: { cart: { villagerId } } });
+  await deleteLines(villagerId);
   return getCart(villagerId);
+}
+
+// Takes one line, or all of them, out of the cart, with a cart_item_removed event for each.
+async function deleteLines(villagerId: string, productId?: string): Promise<void> {
+  const where = { cart: { villagerId }, ...(productId ? { productId } : {}) };
+  await prisma.$transaction(async (tx) => {
+    const lines = await tx.cartItem.findMany({
+      where,
+      select: { productId: true, quantity: true },
+    });
+    await tx.cartItem.deleteMany({ where });
+    const events = lines.flatMap((line) =>
+      cartChanged({ productId: line.productId, before: line.quantity, after: 0 }),
+    );
+    await recordVillagerEvents(tx, villagerId, events);
+  });
 }
 
 /**
@@ -181,9 +203,16 @@ export async function fillWithUsualCart(villagerId: string): Promise<UsualCart> 
     usual.lines,
     cart.items.map((item) => item.productId),
   );
-  await prisma.cartItem.createMany({
-    data: plan.toAdd.map((line) => ({ cartId: cart.id, ...line, addedFrom: usual.from })),
-    skipDuplicates: true,
+  await prisma.$transaction(async (tx) => {
+    await tx.cartItem.createMany({
+      data: plan.toAdd.map((line) => ({ cartId: cart.id, ...line, addedFrom: usual.from })),
+      skipDuplicates: true,
+    });
+    // From the AI's list: also reco_added_to_cart USUAL; from the last order: cart_item_added only.
+    const events = plan.toAdd.flatMap((line) =>
+      cartChanged({ productId: line.productId, before: 0, after: line.quantity }, usual.from),
+    );
+    await recordVillagerEvents(tx, villagerId, events);
   });
   return { cart: await getCart(villagerId), added: plan.toAdd.length, skipped: plan.skipped };
 }
