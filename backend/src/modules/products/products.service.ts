@@ -151,8 +151,8 @@ function matchWord(word: string): Prisma.ProductWhereInput {
   return { OR: [{ name: contains }, { brand: contains }, { category: { name: contains } }] };
 }
 
-// An UNKNOWN product is never safe for someone who avoids an allergen (CONTRACT.md § 3).
-function allergenFilter(allergens: string[] | undefined): Prisma.ProductWhereInput {
+/** Products safe for these allergens: an UNKNOWN product never is (CONTRACT.md § 3). */
+export function allergenFilter(allergens: string[] | undefined): Prisma.ProductWhereInput {
   if (!allergens?.length) return {};
   return { allergenStatus: 'KNOWN', NOT: { allergens: { hasSome: allergens } } };
 }
