@@ -139,3 +139,24 @@ describe('events of a paid order', () => {
     expect((await outbox()).map((e) => e.type)).toEqual(['stock_changed', 'stock_changed']);
   });
 });
+
+describe('traffic of the simulator', () => {
+  it('flags the events of a request sent with the simulator key, and only those', async () => {
+    await grantPersonalization();
+
+    await write('put', '/cart/items/P-BREAD', { quantity: 1 }).set(
+      'X-Simulator-Key',
+      env.SIMULATOR_KEY ?? '',
+    );
+    await write('put', '/cart/items/P-MILK', { quantity: 1 });
+
+    const rows = await prisma.outboxEvent.findMany({
+      orderBy: { createdAt: 'asc' },
+      select: { productId: true, simulated: true },
+    });
+    expect(rows).toEqual([
+      { productId: 'P-BREAD', simulated: true },
+      { productId: 'P-MILK', simulated: false },
+    ]);
+  });
+});

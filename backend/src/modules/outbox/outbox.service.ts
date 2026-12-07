@@ -1,5 +1,6 @@
 import type { Prisma } from '../../generated/prisma/client.js';
 import type { RecoFeature } from '../../generated/prisma/enums.js';
+import { isSimulated } from '../../lib/request-context.js';
 import { hasConsent } from '../consents/consents.service.js';
 import {
   CONTRACT_VERSION,
@@ -75,5 +76,7 @@ function toRow(
     // Typed copies of the payload, for the back-office indicators.
     productId: 'productId' in payload ? payload.productId : null,
     recoFeature: event.type === 'reco_added_to_cart' ? event.payload.type : null,
+    // The simulator's events reach the AI flagged: it can leave them out (CONTRACT.md § 4.1).
+    simulated: isSimulated(),
   };
 }

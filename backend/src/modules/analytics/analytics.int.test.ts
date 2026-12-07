@@ -296,3 +296,63 @@ describe('POST /analytics', () => {
     expect(await prisma.analyticsEvent.count()).toBe(0);
   });
 });
+
+describe('traffic of the simulator', () => {
+  const simulator = { 'X-Simulator-Key': env.SIMULATOR_KEY ?? '' };
+
+  /** Opens a site session as the simulator; returns its cookie. */
+  async function simulatedSession(authCookie: string): Promise<string> {
+    const response = await request(app)
+      .post(`${PATH}/session`)
+      .set('Origin', ORIGIN)
+      .set('Cookie', authCookie)
+      .set(simulator);
+    return requireSiteCookie(extractSiteCookie(response.headers['set-cookie']));
+  }
+
+  it('marks the session and its events simulated with the simulator key', async () => {
+    const authCookie = await createCustomerSession();
+    await grantAnalyticsConsent();
+    const siteCookie = await simulatedSession(authCookie);
+
+    const response = await request(app)
+      .post(PATH)
+      .set('Origin', ORIGIN)
+      .set('Cookie', [authCookie, siteCookie])
+      .set(simulator)
+      .send({ events: [event] });
+
+    expect(response.status).toBe(202);
+    expect(await prisma.siteSession.findMany({ select: { simulated: true } })).toEqual([
+      { simulated: true },
+    ]);
+    expect(await prisma.analyticsEvent.findMany({ select: { simulated: true } })).toEqual([
+      { simulated: true },
+    ]);
+  });
+
+  it('never lets real traffic write into a simulated session', async () => {
+    const authCookie = await createCustomerSession();
+    await grantAnalyticsConsent();
+    const siteCookie = await simulatedSession(authCookie);
+
+    const response = await postAnalytics(authCookie, siteCookie, { events: [event] });
+
+    expect(response.status).toBe(401);
+    expect(await prisma.analyticsEvent.count()).toBe(0);
+  });
+
+  it('ignores a wrong key: the session is real', async () => {
+    const authCookie = await createCustomerSession();
+
+    await request(app)
+      .post(`${PATH}/session`)
+      .set('Origin', ORIGIN)
+      .set('Cookie', authCookie)
+      .set('X-Simulator-Key', 'not-the-simulator-key-at-all-0123456789');
+
+    expect(await prisma.siteSession.findMany({ select: { simulated: true } })).toEqual([
+      { simulated: false },
+    ]);
+  });
+});

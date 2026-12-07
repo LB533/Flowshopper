@@ -2,12 +2,14 @@ import { randomUUID } from 'node:crypto';
 import type { Prisma } from '../../generated/prisma/client.js';
 import { HttpError } from '../../lib/http-error.js';
 import { prisma } from '../../lib/db.js';
+import { isSimulated } from '../../lib/request-context.js';
 import { getCurrentConsents } from '../privacy/consent.service.js';
 import type { AnalyticsBatch } from './analytics.schemas.js';
 
 const siteSessionSelect = {
   id: true,
   villagerId: true,
+  simulated: true,
 } satisfies Prisma.SiteSessionSelect;
 
 type SiteSessionResult = Prisma.SiteSessionGetPayload<{
@@ -31,6 +33,7 @@ export async function getOrCreateSiteSession(
   input: CreateSiteSessionInput,
 ): Promise<SiteSessionResult> {
   const { sessionId, villagerId, deviceClass } = input;
+  const simulated = isSimulated();
 
   if (sessionId) {
     const existing = await prisma.siteSession.findUnique({
@@ -38,7 +41,8 @@ export async function getOrCreateSiteSession(
       select: siteSessionSelect,
     });
 
-    if (existing?.villagerId === villagerId && existing !== null) {
+    // A session is never shared between a villager and the simulator.
+    if (existing?.villagerId === villagerId && existing.simulated === simulated) {
       return existing;
     }
   }
@@ -48,7 +52,7 @@ export async function getOrCreateSiteSession(
       id: randomUUID(),
       villagerId,
       deviceClass,
-      simulated: false,
+      simulated,
     },
     select: siteSessionSelect,
   });
@@ -57,9 +61,10 @@ export async function getOrCreateSiteSession(
 /** Stores a batch of analytics events after verifying session ownership and consent. */
 export async function saveAnalyticsEvents(input: SaveAnalyticsInput): Promise<number> {
   const { sessionId, villagerId, batch } = input;
+  const simulated = isSimulated();
 
   const session = await prisma.siteSession.findFirst({
-    where: { id: sessionId, villagerId, simulated: false },
+    where: { id: sessionId, villagerId, simulated },
     select: { id: true },
   });
 
@@ -80,7 +85,7 @@ export async function saveAnalyticsEvents(input: SaveAnalyticsInput): Promise<nu
       name: event.name,
       feature: event.feature,
       ...(event.props === undefined ? {} : { props: event.props }),
-      simulated: false,
+      simulated,
     })),
     skipDuplicates: true,
   });
