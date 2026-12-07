@@ -8,6 +8,7 @@ from app.config import CONTRACT_VERSION, load_settings
 from app.erasure import ErasureRegistry
 from app.errors import install_error_handlers
 from app.models.buy_again import load_buy_again
+from app.models.for_you import load_for_you
 from app.models.popular import load_popular
 from app.models.similar import load_similar
 from app.models.usual import load_usual
@@ -24,7 +25,8 @@ async def lifespan(app: FastAPI):
     models = {"buy_again": load_buy_again(models_dir, app.state.erasure.ids),
               "similar": load_similar(models_dir),
               "popular": load_popular(models_dir),
-              "usual": load_usual(models_dir, app.state.erasure.ids)}
+              "usual": load_usual(models_dir, app.state.erasure.ids),
+              "for_you": load_for_you(models_dir, app.state.erasure.ids)}
     app.state.models = {name: model for name, model in models.items() if model}
     yield
 

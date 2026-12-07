@@ -55,10 +55,11 @@ def test_non_personal_type_without_villager_is_not_a_consent_error(client, auth,
 
 
 def test_not_built_feature_is_503_model_not_ready(client, auth, body):
-    response = client.post("/v1/recommendations/for-you", json=body, headers=auth)
+    response = client.post("/v1/recommendations/search-rerank",
+                           json={**body, "query": "milk", "productIds": ["FS-0001"]}, headers=auth)
     assert response.status_code == 503
     assert response.json() == {"success": False, "code": 503,
-                               "message": "Model not ready: FOR_YOU is not built yet"}
+                               "message": "Model not ready: SEARCH_RERANK is not built yet"}
 
 
 def test_similar_needs_a_product_id(client, auth, body):

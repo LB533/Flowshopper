@@ -92,6 +92,18 @@ def recommend_usual(body: RecommendationRequest, request: Request) -> dict:
     return ok({"type": "USUAL", "modelVersion": model.version, "items": items, "emptyReason": empty_reason})
 
 
+@router.post("/for-you", response_model=Envelope[RecommendationData], summary="FOR_YOU recommendations")
+def recommend_for_you(body: RecommendationRequest, request: Request) -> dict:
+    # "Picked for you": products the villager never bought, from what similar villagers buy.
+    check_consent(RecommendationType.FOR_YOU, body)
+    model = request.app.state.models.get("for_you")
+    if model is None:
+        raise ApiError(503, "Model not ready: FOR_YOU is not loaded")
+    items, empty_reason = model.recommend(body.villagerId, body.preferences.allergens, body.preferences.diets,
+                                          body.limit, set(body.excludeProductIds))
+    return ok({"type": "FOR_YOU", "modelVersion": model.version, "items": items, "emptyReason": empty_reason})
+
+
 def similar_items(kind: RecommendationType, body: ProductRequest, request: Request) -> dict:
     # SIMILAR and REPLACE follow the same rules (notebooks/03_similar_products § 7 and § 8): only the
     # type in the answer differs. emptyReason stays in the answer, null when the list is served.
@@ -119,7 +131,6 @@ def recommend_replace(body: ProductRequest, request: Request) -> dict:
 
 # The features not built yet: one route each, all answering 503 for now.
 for _path, _kind, _body in [
-    ("/for-you", RecommendationType.FOR_YOU, RecommendationRequest),
     ("/search-rerank", RecommendationType.SEARCH_RERANK, SearchRerankRequest),
 ]:
     _route(_path, _kind, _body)
