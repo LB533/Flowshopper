@@ -101,7 +101,7 @@ Use test keys only. Never commit `backend/.env`. `docker-compose.yml` gives it o
 | `SEED_INITIAL_STOCK` | Stock of a product when the catalog gives none | `50` |
 | `SEED_DEMO_PASSWORD` | Optional: password of every demo account created by the seed (`v-0001@nook.test`…, `nook.admin@nook.test`…), at least 12 characters. Without it, the seed creates no account | — |
 | `RECO_API_URL` | Optional: recommendation API. The site works without it | `http://localhost:8000` |
-| `RECO_API_KEY` | Key sent to the recommendation API, the same value as in `AI/.env`. Not read by the server yet (#39) | a 64-character random hex string |
+| `RECO_API_KEY` | Key sent to the recommendation API, the same value as in `AI/.env`. Without it, or without `RECO_API_URL`, the site shows its own best sellers | a 64-character random hex string |
 | `LOG_LEVEL` | Log level of the server: `fatal`, `error`, `warn`, `info`, `debug`, `trace` or `silent` | `info` |
 
 Published ports have defaults in `docker-compose.yml` and can be changed from the shell, for
@@ -167,7 +167,8 @@ The recommendation API needs its key (§ Configuration > Recommendation API) and
 which are not part of the images: the training writes them to `AI/models/`, mounted read-only into
 the API (AI/README.md § Training). Without the model files, the API still starts, `GET /health`
 answers `"modelReady": false` and every recommendation route answers `503`: the site shows its
-fallback. Without `RECO_API_KEY`, it refuses to start; the rest of the stack works without it.
+fallback, its own best sellers (`GET /recommendations/:type` answers `"fallback": true`). Without
+`RECO_API_KEY`, it refuses to start; the rest of the stack works without it.
 
 Without Docker, for development with hot reload (PostgreSQL still runs in Docker):
 
@@ -220,7 +221,7 @@ docker compose logs migrate --tail 20
 |---|---|---|
 | `db` stops at once: "superuser password is not specified" | `POSTGRES_PASSWORD` is empty in `backend/.env` | Set it, then start again |
 | "password authentication failed", with the right password | The password was changed after the first start: the database volume keeps the first one | `docker compose down -v`, then start again. It deletes the local database (accounts, carts and orders made on the site); the seed fills it again |
-| "port is already allocated" or "address already in use" on 5432 | Another PostgreSQL runs on your machine | Put a free port in a `.env` file at the repository root (`POSTGRES_PORT=5434`), and the same `DATABASE_PORT` in `backend/.env` |
+| "port is already allocated" or "address already in use" on 5432 | Another PostgreSQL runs on your machine | Put a free port in a `.env` file at the repository root (`POSTGRES_PORT=5433`; not 5434, the port of `db-test`), and the same `DATABASE_PORT` in `backend/.env` |
 | `migrate` exits with an error | A CSV file or one of its columns is missing in `Data/` (the error names it), or the database is unreachable | Check `Data/` (§ Installation), then the `db` logs |
 | `reco` restarts with "exec format error" | Its image was built while Docker's disk was full: a file was written empty | `docker builder prune`, then `docker compose build --no-cache reco` |
 | `npm run dev` or `npm run db:*` cannot reach the database | `DATABASE_PORT` differs from the published port | Use the same value as `POSTGRES_PORT` (5432 by default) |
