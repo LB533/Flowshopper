@@ -1,37 +1,38 @@
 import type { Metadata } from 'next';
-import { Atkinson_Hyperlegible } from 'next/font/google';
+import { Inter, Outfit } from 'next/font/google';
 import './globals.css';
 
-// A font designed for readers with low vision.
-const atkinson = Atkinson_Hyperlegible({
-  variable: '--font-atkinson',
+// Text font of the store (SPEC § 4, DECISIONS.md "Island home page").
+const inter = Inter({
+  variable: '--font-inter',
   subsets: ['latin'],
-  weight: ['400', '700'],
+  weight: ['400', '500', '600'],
+});
+
+// Titles, buttons and labels.
+const outfit = Outfit({
+  variable: '--font-outfit',
+  subsets: ['latin'],
+  weight: ['400', '500', '600', '700'],
 });
 
 export const metadata: Metadata = {
-  title: 'Flowshopper',
-  description: 'The online grocery store of Nook island',
+  title: { default: '[STORE NAME]', template: '%s · [STORE NAME]' },
+  description: 'The online store of the island',
 };
 
 export default function RootLayout({ children }: LayoutProps<'/'>) {
   return (
-    <html lang="en" className={`${atkinson.variable} h-full antialiased`}>
+    <html lang="en" className={`${inter.variable} ${outfit.variable} h-full antialiased`}>
       <body className="flex min-h-full flex-col font-sans">
         {/* First stop of the keyboard: jumps over the header to the content. */}
         <a
           href="#main"
-          className="sr-only min-h-target bg-primary px-4 py-2 text-on-primary focus:not-sr-only focus:absolute focus:top-2 focus:left-2"
+          className="sr-only z-50 min-h-target bg-primary px-4 py-2 text-on-primary focus:not-sr-only focus:absolute focus:top-2 focus:left-2"
         >
           Skip to content
         </a>
-        <main
-          id="main"
-          tabIndex={-1}
-          className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-6 px-6 py-16"
-        >
-          {children}
-        </main>
+        {children}
       </body>
     </html>
   );

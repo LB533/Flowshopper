@@ -109,6 +109,41 @@ type, and its version.
 
 ---
 
+## 2026-12-03 — Island home page: where it departs from the store coding rules
+
+**Context.** The home page becomes an illustrated island (design kit in
+`frontend/docs/island/`). The kit's SPEC was written before `frontend/CODING.md` and differs from
+it on the language, the cart, the style and motion.
+
+**Positions.**
+
+- Web team: proposes the points below with this PR.
+- AI team: not concerned (store front only). TODO: confirm in the review of this PR.
+
+**Decision.**
+
+1. Language: CODING.md wins. Every text is in English, the place names too (`New arrivals`,
+   `Category 1`, `The market`, `Category 2`, `Our story`) and the placeholders (`[STORE NAME]`,
+   `[PRICE]`, `[...]`).
+2. Cart: until the cart API exists, the cart lives in the browser (`localStorage`), behind
+   `features/cart/cart-store.ts`, which the site server cart replaces later.
+3. Style: the kit's look is kept, but through theme tokens (`island-*` colours, Outfit and Inter
+   fonts, sizes in `rem`). The fonts replace Atkinson Hyperlegible on the whole store. The island
+   texts keep the kit sizes (12 to 32 px at the default zoom), smaller than the 18 px base, and
+   still follow the browser's text size.
+4. Contrast stays at 7:1: the kit's secondary texts (`#6B5A45`, `#7A6A55`, `#4F4030`) become
+   `#4E3F2F`, and the phone's product sheet is 72 % opaque instead of 50 %.
+5. Motion: the floating labels (4 px, 2.6 s) and the camera are kept, and are switched off with
+   `prefers-reduced-motion` (no zoom, a 200 ms fade).
+6. The site server status check moves from `/` to `/status`.
+
+**Impact.** Web only. Rule 3 of CODING.md § 4 (Atkinson) and § 3 (cart on the server) have these
+exceptions until the cart API lands.
+
+**Contract change.** None.
+
+---
+
 ## 2026-12-03 — Content of a recommendation item, allergen tokens
 
 **Context.** Issue #74. CONTRACT.md § 9, question 1 left the content of a recommendation item beyond
