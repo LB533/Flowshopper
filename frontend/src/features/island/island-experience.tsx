@@ -1,7 +1,7 @@
 'use client';
 
 import { usePathname, useRouter } from 'next/navigation';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { InteriorView } from '@/features/interior/interior-view';
 import { cameraScale, cameraTransform, cameraTransition, nextStep, type Phase } from './camera';
 import { IslandBar, IslandHint, WhereToBar } from './island-bar';
@@ -31,7 +31,12 @@ const ISLAND: Scene = { phase: 'idle', slug: null, isEntering: false };
  * The whole home page: the island, the camera that enters a place, and the interior. The open
  * place is in the URL (`/place/<slug>`): Back leaves it, a direct link opens it without animation.
  */
-export function IslandExperience() {
+type IslandExperienceProps = {
+  /** What the page of the URL renders: the products of the open place, nothing on the island. */
+  children: ReactNode;
+};
+
+export function IslandExperience({ children }: IslandExperienceProps) {
   const router = useRouter();
   const urlSlug = slugFromPathname(usePathname());
   // Desktop, phone or foldable image: changes live when a phone is folded or unfolded.
@@ -141,6 +146,7 @@ export function IslandExperience() {
           place={place}
           variant={variant}
           isMotionReduced={prefersReducedMotion}
+          products={children}
           isEntering={scene.isEntering}
           onExit={exit}
         />

@@ -31,8 +31,8 @@ test.describe('island home page', () => {
     await expect(title).toBeVisible({ timeout: 5000 });
     await expect(title).toBeFocused();
     await expect(page).toHaveURL('/place/category-2');
-    await page.getByRole('button', { name: 'Add Product 1 to the cart' }).click();
-    await expect(page.getByRole('status')).toHaveText('Cart: 1 item');
+    await page.getByRole('button', { name: 'Add Test household-cleaning 1 to the cart' }).click();
+    await expect(page.getByRole('status').filter({ hasText: 'Cart: 1 item' })).toBeAttached();
     await page.goBack();
 
     await expect(page).toHaveURL('/');
@@ -75,11 +75,11 @@ test.describe('island home page', () => {
 
   test('keeps the cart after a reload', async ({ page }) => {
     await page.goto('/place/new-arrivals');
-    await page.getByRole('button', { name: 'Add Product 2 to the cart' }).click();
+    await page.getByRole('button', { name: 'Add Test baby 2 to the cart' }).click();
 
     await page.reload();
 
-    await expect(page.getByRole('status')).toHaveText('Cart: 1 item');
+    await expect(page.getByRole('status').filter({ hasText: 'Cart: 1 item' })).toBeAttached();
   });
 
   test('skips the zoom for people who asked for less motion', async ({ page }) => {

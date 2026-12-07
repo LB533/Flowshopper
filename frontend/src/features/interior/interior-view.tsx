@@ -1,12 +1,10 @@
 'use client';
 
-import { useEffect, useRef, type CSSProperties } from 'react';
+import { useEffect, useRef, type CSSProperties, type ReactNode } from 'react';
 import { CartBadge, formatItemCount } from '@/features/cart/cart-badge';
 import { useCartCount } from '@/features/cart/cart-store';
-import { productsFor } from '@/features/catalog/products';
 import { isOpenAir, type IslandVariant, type Place } from '@/features/island/places';
 import { CampfireScene } from './campfire-scene';
-import { ProductCard } from './product-card';
 import { SalonScene } from './salon-scene';
 import { StandScene } from './stand-scene';
 
@@ -28,14 +26,6 @@ const CAMPFIRE_VIEW_BOX: Record<IslandVariant, string | undefined> = {
   phone: '535 0 371 804',
 };
 
-// Where the products panel sits on desktop: on the right in a living room, centred over the
-// counter at the market, centred at the top by the campfire so that the fire stays visible.
-const DESKTOP_PANEL: Record<Place['kind'], { wrapper: string; panel: string }> = {
-  house: { wrapper: 'justify-end pt-15.5 pr-11', panel: 'w-120' },
-  stall: { wrapper: 'justify-center pt-42', panel: 'w-111' },
-  campfire: { wrapper: 'justify-center pt-9', panel: 'w-111' },
-};
-
 type InteriorViewProps = {
   place: Place;
   /** Image of the island now shown: picks the framing of the scenery (SPEC § 7). */
@@ -44,26 +34,29 @@ type InteriorViewProps = {
   isEntering: boolean;
   /** The person asked for less motion: the scenery stays still (the campfire's flames). */
   isMotionReduced: boolean;
+  /** The products of the place, read on the server by the place's page (none for Our story). */
+  products: ReactNode;
   onExit: () => void;
 };
 
 /**
- * Inside a place (SPEC § 7): the scenery covers the screen, the products are in front in a glass
- * panel (on the right on desktop, centred at the market and at the campfire, a sheet on the phone).
+ * Inside a place: the scenery covers the screen, the products are in front. On desktop they take
+ * the whole screen, centred, like the product listing of an online store, in a clear glass that
+ * lets the scenery show through; on the phone, a sheet from 200 px down (DECISIONS.md "Island home
+ * page", point 7, a change from SPEC § 7).
  */
 export function InteriorView({
   place,
   variant,
   isEntering,
   isMotionReduced,
+  products,
   onExit,
 }: InteriorViewProps) {
   const headingRef = useRef<HTMLHeadingElement>(null);
   const cartCount = useCartCount();
-  const products = place.isShop ? productsFor(place.slug) : [];
   // One leaves a house; one goes back from an open-air place (SPEC § 7).
   const exitLabel = isOpenAir(place.kind) ? 'Back to the island' : 'Leave';
-  const desktopPanel = DESKTOP_PANEL[place.kind];
 
   // Keyboard and screen reader users land on the name of the place they entered.
   useEffect(() => {
@@ -106,59 +99,48 @@ export function InteriorView({
         <CartBadge look="glass" />
       </div>
 
-      {/* Desktop: the panel sits where DESKTOP_PANEL says and scrolls if needed. The
-          full-screen wrapper lets clicks through, so the phone buttons above stay usable. */}
-      <div
-        className={`pointer-events-none absolute inset-0 flex items-start pb-4 phone:px-2.25 phone:pt-44.5 phone:pb-2.25 ${
-          desktopPanel.wrapper
-        }`}
-      >
-        <div
-          className={`pointer-events-auto no-scrollbar flex max-h-full flex-col gap-3 overflow-y-auto rounded-island-panel px-6 pt-6 pb-5.25 island-glass-panel phone:h-full phone:w-full phone:animate-island-sheet phone:gap-0 phone:rounded-island-sheet phone:px-3.5 phone:pt-2.25 phone:pb-4.5 phone:island-glass-sheet ${
-            desktopPanel.panel
-          }`}
-        >
+      {/* The panel scrolls if needed. The full-screen wrapper lets clicks through, so the phone
+          buttons above stay usable. */}
+      <div className="pointer-events-none absolute inset-0 flex items-start justify-center p-6 phone:px-2.25 phone:pt-44.5 phone:pb-2.25">
+        <div className="pointer-events-auto no-scrollbar flex h-full w-full max-w-7xl flex-col gap-3 overflow-y-auto rounded-island-panel px-6 pt-6 pb-5.25 island-glass-clear phone:animate-island-sheet phone:gap-0 phone:rounded-island-sheet phone:px-3.5 phone:pt-2.25 phone:pb-4.5">
           {/* Phone: handle of the sheet. */}
           <div
             aria-hidden="true"
             className="mx-auto mb-3 hidden h-1 w-9 shrink-0 rounded-full bg-island-ink/20 phone:block"
           />
 
-          <div className="flex items-center justify-between gap-3.5">
-            <h1
-              id="place-title"
-              ref={headingRef}
-              tabIndex={-1}
-              className="font-display text-island-title font-semibold tracking-tight phone:mb-1.25 phone:text-island-title-sm"
-            >
-              {place.name}
-            </h1>
-            <button
-              type="button"
-              onClick={onExit}
-              className="h-island-target shrink-0 cursor-pointer rounded-island-control px-4 font-display text-island-ui font-medium whitespace-nowrap island-soft-button phone:hidden"
-            >
-              <span aria-hidden="true">← </span>
-              {exitLabel}
-            </button>
-          </div>
-
-          <p className="text-island-ui leading-relaxed text-island-ink-soft phone:mb-3.5 phone:text-island-label">
-            {place.intro}
-          </p>
-
-          {products.length > 0 && (
-            <div className="grid grid-cols-3 gap-2.75 pt-1 phone:pt-0 phone-image:grid-cols-2">
-              {products.map((product) => (
-                <ProductCard key={product.id} product={product} />
-              ))}
+          {/* Header of the place, on its own glass so the text keeps its contrast. */}
+          <header className="flex shrink-0 flex-col gap-2 rounded-island-card px-5 py-4 island-glass phone:mb-3 phone:px-4 phone:py-3">
+            <div className="flex items-center justify-between gap-3.5">
+              <h1
+                id="place-title"
+                ref={headingRef}
+                tabIndex={-1}
+                className="font-display text-island-title font-semibold tracking-tight phone:text-island-title-sm"
+              >
+                {place.name}
+              </h1>
+              <button
+                type="button"
+                onClick={onExit}
+                className="h-island-target shrink-0 cursor-pointer rounded-island-control px-4 font-display text-island-ui font-medium whitespace-nowrap island-soft-button phone:hidden"
+              >
+                <span aria-hidden="true">← </span>
+                {exitLabel}
+              </button>
             </div>
-          )}
+
+            <p className="text-island-ui leading-relaxed text-island-ink-soft phone:text-island-label">
+              {place.intro}
+            </p>
+          </header>
+
+          {place.isShop && products}
 
           {/* Announced when "Add" changes it; shown on desktop only, like the mockup. */}
           <p
             role="status"
-            className="text-island-note font-medium text-island-ink-soft phone:sr-only"
+            className="self-start rounded-full px-3 py-1 text-island-note font-medium text-island-ink-soft island-glass phone:sr-only"
           >
             Cart: {formatItemCount(cartCount)}
           </p>

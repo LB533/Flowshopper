@@ -36,15 +36,26 @@ page").
 - **URL**: `/` is the island, `/place/<slug>` is a place. Back leaves the place; a direct link opens
   it without animation.
 - **Interiors**: `SalonScene` (wall/accent colours of the place), `StandScene` (market) or
-  `CampfireScene` (animated flames, still with reduced motion), full screen. Desktop: glass panel on
-  the right (~540 px, top 70 px; centred ~500 px at the market, at the top, 40 px, by the fire),
-  3-column product grid. Phone and foldable: scene behind (cropped viewBox, wider on the foldable),
-  glass sheet in front from 200 px to 10 px from the bottom, 2 columns on the phone and 3 on the
-  foldable, slides up 60 px in 550 ms; glass "← Island" and "Cart · N" buttons on top.
+  `CampfireScene` (animated flames, still with reduced motion), full screen. Products (a change
+  from the SPEC, DECISIONS.md "Island home page" point 7): in every place they take the whole
+  screen, centred, in a clear glass (`island-glass-clear`), with a header, sticky category tabs
+  and a grid of 2 to 4 columns (container queries); text always sits on an opaque surface. Phone
+  and foldable: scene behind (cropped viewBox, wider on the foldable), glass sheet in front from
+  200 px to 10 px from the bottom, slides up 60 px in 550 ms; glass "← Island" and "Cart · N"
+  buttons on top.
 - **Style**: smooth, mature, bright; never thick outlines, hard shadows or childish patterns. Outfit
   (titles, buttons, labels) and Inter (text). Frosted glass for bars, labels and panels. Every
   colour is a theme token in `src/app/globals.css` (`island-*`).
+- **Catalog** (#105): each place lists catalog categories (`categoryIds` in `places.ts`, chosen
+  by theme: fruits and vegetables at the market, snacks and drinks by the fire). The page
+  `/place/<slug>` reads them on the server (`features/catalog/place-products.tsx`, 12 per page,
+  `?section=<categoryId>&page=<n>`) and the island shows them in the place's panel. Each product
+  has its page `/product/<id>`. Prices are hundredths of a bell (`lib/format.ts`). An `UNKNOWN`
+  allergen status is "Allergens not known", never "no allergens".
+- **End-to-end tests** read a stand-in for the site server (`e2e/mock-api/server.mjs`, started by
+  `playwright.config.ts`): the CI has no backend. Add the data a new test needs there.
 - **Cart**: browser store persisted in `localStorage` (`src/features/cart/cart-store.ts`), counter
   in every bar. The cart page and payment are out of scope.
 - **Never**: redraw the island in code, add characters, invent texts, prices or names. Keep the
-  placeholders `[STORE NAME]`, `[PRICE]` and `[...]`.
+  placeholders `[STORE NAME]`, the place names (`Category 1`…) and `[...]`; prices come from the
+  catalog.

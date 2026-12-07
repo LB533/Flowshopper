@@ -30,6 +30,12 @@ export type Place = {
   wall: string;
   /** false: a text-only page, without products. */
   isShop: boolean;
+  /**
+   * Catalog categories shown in the place, one section each, in this order (a category includes
+   * its subcategories). Ids of the site server (`GET /products/filters`); chosen by theme so that
+   * the scenery fits: fruit crates at the market, snacks and drinks by the fire.
+   */
+  categoryIds: string[];
   intro: string;
   desktop: PlaceGeometry;
   phone: PlaceGeometry;
@@ -73,6 +79,7 @@ export const PLACES: Place[] = [
     accent: '#B5524A',
     wall: '#F6E3D3',
     isShop: true,
+    categoryIds: ['baby', 'pet'],
     intro: '[Welcome text: the latest items that arrived on the island.]',
     desktop: {
       hotspot: { x: 12.35, y: 29.95, w: 21.8, h: 28.65 },
@@ -100,6 +107,7 @@ export const PLACES: Place[] = [
     accent: '#4E6E9E',
     wall: '#E2E9F2',
     isShop: true,
+    categoryIds: ['food-bakery', 'food-dairy-eggs', 'food-frozen', 'food-meat-fish', 'food-pantry'],
     intro: '[Presentation of this product category.]',
     desktop: {
       hotspot: { x: 38.15, y: 0.0, w: 11.63, h: 20.18 },
@@ -127,6 +135,7 @@ export const PLACES: Place[] = [
     accent: '#5F9C94',
     wall: '#E5F0EC',
     isShop: true,
+    categoryIds: ['food-fruits-vegetables'],
     intro: '[The deals of the moment, up to [X]% off.]',
     desktop: {
       hotspot: { x: 59.23, y: 18.88, w: 9.81, h: 18.88 },
@@ -154,6 +163,7 @@ export const PLACES: Place[] = [
     accent: '#C9962F',
     wall: '#F7EBCF',
     isShop: true,
+    categoryIds: ['household', 'personal-care'],
     intro: '[Presentation of this second category.]',
     desktop: {
       hotspot: { x: 52.33, y: 37.11, w: 14.17, h: 29.3 },
@@ -181,6 +191,7 @@ export const PLACES: Place[] = [
     accent: '#C8643B',
     wall: '#F6E1CF',
     isShop: true,
+    categoryIds: ['food-snacks-sweets', 'beverages'],
     intro: '[Presentation of this third category, around the campfire.]',
     desktop: {
       hotspot: { x: 59.59, y: 68.36, w: 15.26, h: 20.18 },
@@ -208,6 +219,7 @@ export const PLACES: Place[] = [
     accent: '#B98236',
     wall: '#F5E8D2',
     isShop: false,
+    categoryIds: [],
     intro:
       '[Tell here who you are, why you created the store and what makes it unique. Add a contact link.]',
     desktop: {
@@ -234,6 +246,17 @@ export const PLACES: Place[] = [
 /** Whether the place is in the open air (market, campfire): no door, the camera does not go in. */
 export function isOpenAir(kind: Place['kind']): boolean {
   return kind !== 'house';
+}
+
+/**
+ * The place that shows this catalog category, or undefined. The site server builds the id of a
+ * subcategory from its parent's (`food` → `food-pantry`), so a place showing `beverages` also
+ * shows `beverages-juices-smoothies`.
+ */
+export function placeOfCategory(categoryId: string): Place | undefined {
+  return PLACES.find((place) =>
+    place.categoryIds.some((id) => categoryId === id || categoryId.startsWith(`${id}-`)),
+  );
 }
 
 /** The place with this slug, or undefined for an unknown slug. */
