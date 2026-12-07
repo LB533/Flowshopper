@@ -207,3 +207,28 @@ describe('sendEvents', () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 });
+
+describe('eraseVillager', () => {
+  it('sends the erasure with the key, and returns once the AI confirmed', async () => {
+    fetchMock.mockResolvedValue(
+      answer(200, { success: true, code: 200, data: { villagerId: 'V-0001', erased: true } }),
+    );
+    const { eraseVillager } = await loadClient();
+
+    await eraseVillager('V-0001');
+
+    const [url, init] = fetchMock.mock.calls[0] ?? [];
+    expect(url).toBe(`${URL}/v1/villagers/V-0001`);
+    expect(init).toMatchObject({ method: 'DELETE', headers: { authorization: `Bearer ${KEY}` } });
+    expect(init?.body).toBeUndefined();
+  });
+
+  it('throws when the AI did not confirm', async () => {
+    fetchMock.mockResolvedValueOnce(answer(500, { success: false, code: 500, message: 'x' }));
+    fetchMock.mockResolvedValueOnce(answer(200, { success: true, code: 200, data: {} }));
+    const { eraseVillager } = await loadClient();
+
+    await expect(eraseVillager('V-0001')).rejects.toThrow('status 500');
+    await expect(eraseVillager('V-0001')).rejects.toThrow();
+  });
+});
