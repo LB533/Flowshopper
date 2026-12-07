@@ -42,6 +42,15 @@ def make_split(lines: pd.DataFrame, orders: pd.DataFrame, catalog_size: int, nam
     return Split(name, lines[lines.order_date < cutoff].reset_index(drop=True), truth, catalog_size)
 
 
+def hide_history(split: Split, n: int) -> pd.DataFrame:
+    # Cold start (#37): the history where each evaluated villager keeps only their n most recent
+    # orders before the cut-off, as if they had joined recently. The others keep everything.
+    h = split.history
+    evaluated = h.user_id.isin(split.truth)
+    last = h[evaluated].groupby("user_id").order_number.max()
+    return h[~evaluated | (h.order_number > h.user_id.map(last) - n)].reset_index(drop=True)
+
+
 def ranking_metrics(ranked: dict[str, list[str]], truth: dict[str, set[str]], ks=KS) -> pd.DataFrame:
     # One row per evaluated villager (every key of `truth`). A missing or empty list scores 0:
     # staying silent is never rewarded by these metrics, coverage is reported next to them.
