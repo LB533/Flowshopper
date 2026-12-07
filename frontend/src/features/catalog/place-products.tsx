@@ -1,4 +1,3 @@
-import Link from 'next/link';
 import { connection } from 'next/server';
 import { apiGet } from '@/lib/api/server';
 import { RetryButton } from '@/ui/retry-button';
@@ -9,6 +8,7 @@ import {
   type CatalogProduct,
   type CategoryNode,
 } from './catalog.schemas';
+import { PageLinks } from './page-links';
 import { PAGE_SIZE, offsetOf, pageCount, pageOf, pagePath } from './place-paging';
 import { ProductCard } from './product-card';
 
@@ -160,33 +160,15 @@ function ProductSection({ categoryId, name, products, total, page, path }: Produ
           <p role="status" className="text-island-note text-island-ink-soft">
             Products {first} to {last} of {total}
           </p>
-          <div className="flex gap-2">
-            {page > 1 && (
-              <PageLink href={pagePath(path, categoryId, page - 1)}>Previous products</PageLink>
-            )}
-            {page < pages && (
-              <PageLink href={pagePath(path, categoryId, page + 1)}>Next products</PageLink>
-            )}
-          </div>
+          {/* Client links: they keep the keyboard focus when one of them disappears. */}
+          <PageLinks
+            page={page}
+            previousHref={page > 1 ? pagePath(path, categoryId, page - 1) : undefined}
+            nextHref={page < pages ? pagePath(path, categoryId, page + 1) : undefined}
+          />
         </nav>
       )}
     </>
-  );
-}
-
-function PageLink({ href, children }: { href: string; children: string }) {
-  return (
-    // scroll={false}: the island and the panel stay where they are; only the products change.
-    // replace: the pages are not added to the history, so Back and "Leave" still go back to the
-    // island in one step.
-    <Link
-      href={href}
-      scroll={false}
-      replace
-      className="flex h-island-target items-center rounded-island-control px-3 font-display text-island-label font-medium island-soft-button"
-    >
-      {children}
-    </Link>
   );
 }
 
