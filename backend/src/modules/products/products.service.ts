@@ -2,6 +2,7 @@ import type { Prisma } from '../../generated/prisma/client.js';
 import { NutriScore } from '../../generated/prisma/enums.js';
 import { prisma } from '../../lib/db.js';
 import { HttpError } from '../../lib/http-error.js';
+import { MAX_RERANK_CANDIDATES, rerankSearch } from '../recommendations/search-rerank.service.js';
 import type { ProductSearch } from './products.schemas.js';
 
 /** Fields of a product shown in lists. */
@@ -49,13 +50,45 @@ const ORDER_BY = {
   '-price': { priceCents: 'desc' },
   unitPrice: { unitPriceCents: 'asc' },
   '-unitPrice': { unitPriceCents: 'desc' },
-} as const satisfies Record<ProductSearch['sort'], Prisma.ProductOrderByWithRelationInput>;
+} as const satisfies Record<
+  NonNullable<ProductSearch['sort']>,
+  Prisma.ProductOrderByWithRelationInput
+>;
 
-/** Searches the active products; every filter is optional and they all combine. */
+type SearchPage = { items: CatalogProduct[]; total: number };
+
+function orderOf(sort: ProductSearch['sort']): Prisma.ProductOrderByWithRelationInput[] {
+  // The id breaks ties, so that pages never overlap.
+  return [ORDER_BY[sort ?? 'name'], { id: 'asc' }];
+}
+
+/**
+ * Searches the active products; every filter is optional and they all combine. A search of a
+ * logged-in villager, without a chosen sort, may come in the AI's order (CONTRACT.md § 3).
+ */
 export async function searchProducts(
   search: ProductSearch,
-): Promise<{ items: CatalogProduct[]; total: number }> {
-  const where: Prisma.ProductWhereInput = {
+  villagerId: string | null = null,
+): Promise<SearchPage> {
+  const where = await searchWhere(search);
+  const canRerank = villagerId && search.q && !search.sort && search.offset < MAX_RERANK_CANDIDATES;
+  const reranked = canRerank ? await rerankedPage(where, search, villagerId) : null;
+  if (reranked) return reranked;
+  const [rows, total] = await prisma.$transaction([
+    prisma.product.findMany({
+      where,
+      select: PRODUCT_FIELDS,
+      orderBy: orderOf(search.sort),
+      take: search.limit,
+      skip: search.offset,
+    }),
+    prisma.product.count({ where }),
+  ]);
+  return { items: rows.map(toCatalogProduct), total };
+}
+
+async function searchWhere(search: ProductSearch): Promise<Prisma.ProductWhereInput> {
+  return {
     active: true,
     AND: [
       ...wordsOf(search.q).map(matchWord),
@@ -66,18 +99,44 @@ export async function searchProducts(
       search.inStock ? { stock: { quantity: { gt: 0 } } } : {},
     ],
   };
-  const [rows, total] = await prisma.$transaction([
-    prisma.product.findMany({
-      where,
-      select: PRODUCT_FIELDS,
-      // The id breaks ties, so that pages never overlap.
-      orderBy: [ORDER_BY[search.sort], { id: 'asc' }],
-      take: search.limit,
-      skip: search.offset,
-    }),
+}
+
+// The first results in the store's order, reordered by the AI; the page is cut from them. A page
+// that goes past them is completed in the store's order. Null when the AI keeps the store's order.
+async function rerankedPage(
+  where: Prisma.ProductWhereInput,
+  search: ProductSearch,
+  villagerId: string,
+): Promise<SearchPage | null> {
+  const candidates = await prisma.product.findMany({
+    where,
+    select: { id: true },
+    orderBy: orderOf(undefined),
+    take: MAX_RERANK_CANDIDATES,
+  });
+  const order = await rerankSearch(
+    villagerId,
+    search.q ?? '',
+    candidates.map((row) => row.id),
+  );
+  if (!order) return null;
+  const end = search.offset + search.limit;
+  const rest =
+    candidates.length === MAX_RERANK_CANDIDATES && end > MAX_RERANK_CANDIDATES
+      ? await prisma.product.findMany({
+          where,
+          select: { id: true },
+          orderBy: orderOf(undefined),
+          skip: MAX_RERANK_CANDIDATES,
+          take: end - MAX_RERANK_CANDIDATES,
+        })
+      : [];
+  const pageIds = [...order, ...rest.map((row) => row.id)].slice(search.offset, end);
+  const [items, total] = await Promise.all([
+    findCatalogProducts(pageIds, {}),
     prisma.product.count({ where }),
   ]);
-  return { items: rows.map(toCatalogProduct), total };
+  return { items, total };
 }
 
 const MAX_SEARCH_WORDS = 10;
@@ -92,10 +151,28 @@ function matchWord(word: string): Prisma.ProductWhereInput {
   return { OR: [{ name: contains }, { brand: contains }, { category: { name: contains } }] };
 }
 
-// An UNKNOWN product is never safe for someone who avoids an allergen (CONTRACT.md § 3).
-function allergenFilter(allergens: string[] | undefined): Prisma.ProductWhereInput {
+/** Products safe for these allergens: an UNKNOWN product never is (CONTRACT.md § 3). */
+export function allergenFilter(allergens: string[] | undefined): Prisma.ProductWhereInput {
   if (!allergens?.length) return {};
   return { allergenStatus: 'KNOWN', NOT: { allergens: { hasSome: allergens } } };
+}
+
+/** What a suggestion may show: active, in stock, and safe for these allergens. */
+export function showableWhere(allergens: string[]): Prisma.ProductWhereInput {
+  return { active: true, stock: { quantity: { gt: 0 } }, ...allergenFilter(allergens) };
+}
+
+/** The products of these ids that match `where`, each once, in the order of the ids. */
+export async function findCatalogProducts(
+  ids: string[],
+  where: Prisma.ProductWhereInput,
+): Promise<CatalogProduct[]> {
+  const rows = await prisma.product.findMany({
+    where: { ...where, id: { in: ids } },
+    select: PRODUCT_FIELDS,
+  });
+  const byId = new Map(rows.map((row) => [row.id, toCatalogProduct(row)]));
+  return [...new Set(ids)].flatMap((id) => byId.get(id) ?? []);
 }
 
 async function categoryFilter(categoryId: string | undefined): Promise<Prisma.ProductWhereInput> {

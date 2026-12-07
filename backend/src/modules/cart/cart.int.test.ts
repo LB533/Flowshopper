@@ -1,22 +1,35 @@
 import request from 'supertest';
-import { afterAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { app } from '../../app.js';
 import { env } from '../../config/env.js';
 import { resetDatabase, testPrisma as prisma } from '../../test/db.js';
 import { createProduct, createVillager, loginAs } from '../../test/fixtures.js';
 import { MAX_CART_LINES } from './cart.schemas.js';
 
+// The recommendation API is outside the project: fetch is mocked (CODING.md § 12). Its address and
+// key are set before the app is imported, since the configuration is read once.
+vi.hoisted(() => {
+  process.env.RECO_API_URL = 'http://reco.test:8000';
+  process.env.RECO_API_KEY = 'k'.repeat(40);
+});
+
 const ORIGIN = new URL(env.SITE_ORIGIN).origin;
+const fetchMock = vi.fn<typeof fetch>();
 let cookie: string;
 
 beforeEach(async () => {
+  vi.stubGlobal('fetch', fetchMock);
+  fetchMock.mockReset();
   await resetDatabase();
   await createVillager('V-1');
   cookie = await loginAs({ email: 'v1@nook.test', villagerId: 'V-1' });
   await createProduct({ id: 'P-BREAD', name: 'Bread', priceCents: 250, stock: 10 });
   await createProduct({ id: 'P-MILK', name: 'Milk', priceCents: 120, stock: 3 });
 });
-afterAll(() => prisma.$disconnect());
+afterAll(async () => {
+  vi.unstubAllGlobals();
+  await prisma.$disconnect();
+});
 
 type CartBody = {
   items: { productId: string; quantity: number; lineTotalCents: number; problem: unknown }[];
@@ -223,6 +236,24 @@ function redoUsualCart(origin = ORIGIN) {
 
 type UsualBody = { cart: CartBody; added: number; skipped: unknown[] };
 
+/** The AI's USUAL list holds these products, in this order. */
+function aiAnswers(...productIds: string[]): void {
+  const items = productIds.map((productId) => ({ productId, reasonCode: 'FREQUENT' }));
+  const body = { success: true, code: 200, data: { type: 'USUAL', items } };
+  fetchMock.mockResolvedValue(
+    new Response(JSON.stringify(body), {
+      status: 200,
+      headers: { 'content-type': 'application/json' },
+    }),
+  );
+}
+
+async function grantPersonalization(): Promise<void> {
+  await prisma.consent.create({
+    data: { villagerId: 'V-1', purpose: 'PERSONALIZATION', granted: true, textVersion: '1.0' },
+  });
+}
+
 describe('POST /cart/usual', () => {
   it('puts back the products of the latest confirmed order, from the site or the history', async () => {
     await createOrder({
@@ -272,6 +303,66 @@ describe('POST /cart/usual', () => {
 
     expect(res.status).toBe(404);
     expect(res.body).toEqual({ success: false, code: 404, message: 'No previous order to repeat' });
+  });
+
+  it('with consent, puts back the AI usual list, marked USUAL, at the last quantities', async () => {
+    await grantPersonalization();
+    await prisma.villagerPreference.create({ data: { villagerId: 'V-1', allergens: ['milk'] } });
+    await prisma.product.updateMany({ data: { allergenStatus: 'KNOWN' } });
+    await createProduct({
+      id: 'P-CHEESE',
+      name: 'Cheese',
+      priceCents: 400,
+      stock: 10,
+      allergens: ['milk'],
+      allergenStatus: 'KNOWN',
+    });
+    await createProduct({ id: 'P-JAM', name: 'Jam', priceCents: 300, stock: 10 }); // UNKNOWN
+    await createOrder({
+      source: 'SITE',
+      confirmedAt: '2026-11-20',
+      lines: [{ productId: 'P-BREAD', quantity: 3 }],
+    });
+    aiAnswers('P-BREAD', 'P-CHEESE', 'P-JAM', 'P-MILK', 'P-BREAD');
+
+    const res = await redoUsualCart();
+
+    expect(res.status).toBe(200);
+    expect((res.body as { data: UsualBody }).data.added).toBe(2);
+    const items = await prisma.cartItem.findMany({ orderBy: { productId: 'asc' } });
+    // No cheese (milk declared) and no jam (allergens unknown); milk was never ordered: 1.
+    expect(items).toMatchObject([
+      { productId: 'P-BREAD', quantity: 3, addedFrom: 'USUAL' },
+      { productId: 'P-MILK', quantity: 1, addedFrom: 'USUAL' },
+    ]);
+  });
+
+  it('falls back on the last order when the AI is down', async () => {
+    await grantPersonalization();
+    await createOrder({
+      source: 'SITE',
+      confirmedAt: '2026-11-20',
+      lines: [{ productId: 'P-MILK', quantity: 2 }],
+    });
+    fetchMock.mockRejectedValue(new TypeError('fetch failed'));
+
+    await redoUsualCart();
+
+    expect(await prisma.cartItem.findMany()).toMatchObject([
+      { productId: 'P-MILK', quantity: 2, addedFrom: null },
+    ]);
+  });
+
+  it('never asks the AI without consent', async () => {
+    await createOrder({
+      source: 'SITE',
+      confirmedAt: '2026-11-20',
+      lines: [{ productId: 'P-MILK', quantity: 1 }],
+    });
+
+    await redoUsualCart();
+
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 
   it('needs a logged-in villager and the store origin', async () => {

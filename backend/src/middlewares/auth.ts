@@ -48,6 +48,23 @@ export const requireAuth: RequestHandler = async (req, res, next) => {
   next();
 };
 
+/** Reads the store session when there is one; a visitor goes through without an account. */
+export const optionalAuth: RequestHandler = async (req, res, next) => {
+  const token = sessionToken(req.cookies);
+  const session = token ? await getStoreSession(token) : null;
+  if (session) {
+    if (session.renewed) setSessionCookie(res, session.renewed);
+    res.locals.account = session.account;
+  }
+  next();
+};
+
+/** The logged-in villager's id, or null for a visitor or a staff account. After `optionalAuth`. */
+export function optionalVillagerId(res: Response): string | null {
+  const account: SessionAccount | undefined = res.locals.account;
+  return account?.villagerId ?? null;
+}
+
 /** The account set by `requireAuth`. Use it only in routes placed after `requireAuth`. */
 export function currentAccount(res: Response): SessionAccount {
   const { account } = res.locals;

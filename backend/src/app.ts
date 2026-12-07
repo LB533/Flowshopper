@@ -16,6 +16,7 @@ import { analyticsRouter } from './modules/analytics/analytics.routes.js';
 import { meDataRouter } from './modules/me-data/me-data.routes.js';
 import { backofficeAuthRouter } from './modules/backoffice-auth/backoffice-auth.routes.js';
 import { backofficeRouter } from './modules/backoffice/backoffice.routes.js';
+import { recommendationsRouter } from './modules/recommendations/recommendations.routes.js';
 import { backofficeDataAuthRouter } from './modules/backoffice-data/backoffice-data-auth.routes.js';
 import { backofficeDataRouter } from './modules/backoffice-data/backoffice-data.routes.js';
 
@@ -44,6 +45,7 @@ app.use('/analytics', analyticsRouter);
 app.use('/me/data', meDataRouter);
 app.use('/backoffice-auth', backofficeAuthRouter);
 app.use('/backoffice', backofficeRouter);
+app.use('/recommendations', recommendationsRouter);
 app.use('/backoffice-data-auth', backofficeDataAuthRouter);
 app.use('/backoffice-data', backofficeDataRouter);
 

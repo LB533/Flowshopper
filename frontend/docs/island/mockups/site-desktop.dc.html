@@ -1,0 +1,1290 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <title>Site – île interactive</title>
+    <script src="./support.js"></script>
+  </head>
+  <body>
+    <x-dc>
+      <helmet>
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link
+          href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&amp;family=Inter:wght@400;500;600&amp;display=swap"
+          rel="stylesheet"
+        />
+        <style>
+          body {
+            margin: 0;
+          }
+          .spot .ring {
+            opacity: 0;
+            transition: opacity 0.25s ease;
+          }
+          .spot:hover .ring,
+          .spot:focus-visible .ring {
+            opacity: 1;
+          }
+          .spot:focus-visible {
+            outline: 2px solid #ffffff;
+            outline-offset: -2px;
+            border-radius: 24px;
+          }
+          .glass {
+            background: rgba(255, 255, 255, 0.72);
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+            border: 1px solid rgba(255, 255, 255, 0.65);
+            box-shadow: 0 10px 30px rgba(20, 40, 60, 0.16);
+          }
+          .nav {
+            height: 44px;
+            padding: 0 14px;
+            border: 0;
+            border-radius: 10px;
+            background: transparent;
+            font: inherit;
+            font-size: 15px;
+            font-weight: 500;
+            color: #3b2f22;
+            cursor: pointer;
+          }
+          .nav:hover {
+            background: rgba(255, 255, 255, 0.7);
+          }
+          .bob {
+            animation: bob 2.6s ease-in-out infinite;
+          }
+          @keyframes bob {
+            50% {
+              transform: translate(-50%, -4px);
+            }
+          }
+          .fadein {
+            animation: fi 0.7s ease both;
+          }
+          @keyframes fi {
+            from {
+              opacity: 0;
+              transform: scale(1.04);
+            }
+            to {
+              opacity: 1;
+              transform: none;
+            }
+          }
+        </style>
+      </helmet>
+      <div
+        ref="{{rootRef}}"
+        style="
+          width: 1440px;
+          height: 804px;
+          position: relative;
+          overflow: hidden;
+          background: #3fa6d3;
+          font-family: Inter, system-ui, sans-serif;
+          color: #3b2f22;
+        "
+      >
+        <div
+          style="position: absolute; left: 0; top: 0; width: 1440px; height: 804px; transform-origin: 0 0; transform: {{sceneTransform}}; transition: {{sceneTransition}}"
+        >
+          <img
+            src="/_blob/983f71cd1b907132320da96a4bcc814a"
+            alt="Île de la boutique avec ses maisons, son marché et ses habitants"
+            style="
+              position: absolute;
+              left: 0;
+              top: 0;
+              width: 1440px;
+              height: 804px;
+              display: block;
+            "
+          />
+
+          <sc-for list="{{houses}}" as="h" hint-placeholder-count="5">
+            <div
+              aria-hidden="true"
+              style="position: absolute; left: {{h.gx}}px; top: {{h.gy}}px; width: {{h.dw}}px; height: {{h.dh}}px; border-radius: 40% 40% 6% 6%; background: radial-gradient(ellipse at 50% 70%, #FFF6D0 0%, #FFD27A 45%, rgba(255,190,90,0) 100%); box-shadow: 0 0 22px 10px rgba(255,210,120,.55); opacity: {{h.glow}}; transition: opacity .7s ease"
+            ></div>
+          </sc-for>
+
+          <sc-for list="{{houses}}" as="h" hint-placeholder-count="5">
+            <button
+              class="spot"
+              onClick="{{h.enter}}"
+              aria-label="Aller à : {{h.name}}"
+              style="position: absolute; left: {{h.x}}px; top: {{h.y}}px; width: {{h.w}}px; height: {{h.hh}}px; padding: 0; border: 0; background: transparent; cursor: pointer"
+            >
+              <div
+                class="ring"
+                style="
+                  position: absolute;
+                  inset: 0;
+                  border-radius: 40%;
+                  background: radial-gradient(
+                    ellipse at 50% 55%,
+                    rgba(255, 240, 190, 0.38),
+                    rgba(255, 240, 190, 0) 70%
+                  );
+                "
+              ></div>
+            </button>
+          </sc-for>
+
+          <sc-if value="{{idle}}" hint-placeholder-val="{{ true }}">
+            <sc-for list="{{houses}}" as="h" hint-placeholder-count="5">
+              <span
+                class="glass bob"
+                style="position: absolute; left: {{h.lx}}px; top: {{h.ly}}px; transform: translateX(-50%); padding: 5px 12px; border-radius: 10px; font-family: Outfit, sans-serif; font-weight: 500; font-size: 14px; white-space: nowrap; pointer-events: none"
+                >{{h.name}}</span
+              >
+            </sc-for>
+          </sc-if>
+        </div>
+
+        <div
+          style="position: absolute; inset: 0; background: {{flashColor}}; pointer-events: none; opacity: {{flash}}; transition: opacity .6s ease"
+        ></div>
+
+        <sc-if value="{{idle}}" hint-placeholder-val="{{ true }}">
+          <header
+            class="glass"
+            style="
+              position: absolute;
+              left: 24px;
+              right: 24px;
+              top: 18px;
+              border-radius: 16px;
+              padding: 8px 10px 8px 20px;
+              display: flex;
+              flex-wrap: wrap;
+              align-items: center;
+              gap: 12px;
+            "
+          >
+            <span
+              style="
+                font-family: Outfit, sans-serif;
+                font-weight: 600;
+                font-size: 20px;
+                letter-spacing: 0.2px;
+                flex-grow: 1;
+              "
+              >[NOM DE LA BOUTIQUE]</span
+            >
+            <nav style="display: flex; flex-wrap: wrap; gap: 2px">
+              <sc-for list="{{houses}}" as="h" hint-placeholder-count="5">
+                <button class="nav" onClick="{{h.enter}}">{{h.name}}</button>
+              </sc-for>
+            </nav>
+            <button
+              aria-label="Panier, {{cartCount}} articles"
+              style="
+                height: 44px;
+                padding: 0 16px;
+                border: 0;
+                border-radius: 10px;
+                background: #2f4a3a;
+                color: #ffffff;
+                font-family: Outfit, sans-serif;
+                font-weight: 500;
+                font-size: 15px;
+                cursor: pointer;
+              "
+            >
+              Panier · {{cartCount}}
+            </button>
+          </header>
+          <p
+            class="glass"
+            style="
+              position: absolute;
+              left: 50%;
+              bottom: 22px;
+              transform: translateX(-50%);
+              margin: 0;
+              padding: 10px 20px;
+              border-radius: 12px;
+              font-family: Outfit, sans-serif;
+              font-weight: 500;
+              font-size: 15px;
+              white-space: nowrap;
+            "
+          >
+            Clique sur une maison ou le marché pour entrer
+          </p>
+        </sc-if>
+
+        <sc-if value="{{insideStand}}" hint-placeholder-val="{{ false }}">
+          <div class="fadein" style="position: absolute; inset: 0; background: #cdeaf6">
+            <svg
+              aria-hidden="true"
+              width="1440"
+              height="804"
+              viewBox="0 0 1440 804"
+              style="position: absolute; left: 0; top: 0"
+            >
+              <defs>
+                <linearGradient id="sSky" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0" stop-color="#7EC2EA"></stop>
+                  <stop offset=".7" stop-color="#D8EEF6"></stop>
+                  <stop offset="1" stop-color="#F3EFDF"></stop>
+                </linearGradient>
+                <linearGradient id="sHill" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0" stop-color="#8CC65E"></stop>
+                  <stop offset="1" stop-color="#5E9E3E"></stop>
+                </linearGradient>
+                <linearGradient id="sGround" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0" stop-color="#D9C08C"></stop>
+                  <stop offset="1" stop-color="#C4A672"></stop>
+                </linearGradient>
+                <linearGradient id="sWood" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0" stop-color="#B98457"></stop>
+                  <stop offset="1" stop-color="#7E5233"></stop>
+                </linearGradient>
+                <linearGradient id="sPost" x1="0" y1="0" x2="1" y2="0">
+                  <stop offset="0" stop-color="#A4734A"></stop>
+                  <stop offset=".5" stop-color="#8A5A36"></stop>
+                  <stop offset="1" stop-color="#5E3B22"></stop>
+                </linearGradient>
+                <linearGradient id="sShade" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0" stop-color="#FFF" stop-opacity=".25"></stop>
+                  <stop offset="1" stop-color="#000" stop-opacity=".22"></stop>
+                </linearGradient>
+                <pattern id="sStripes" width="210" height="10" patternUnits="userSpaceOnUse">
+                  <rect width="70" height="10" fill="#6FA7A0"></rect>
+                  <rect x="70" width="70" height="10" fill="#F4EBDD"></rect>
+                  <rect x="140" width="70" height="10" fill="#E7A7A0"></rect>
+                </pattern>
+                <radialGradient id="sGlow">
+                  <stop offset="0" stop-color="#FFE6A8" stop-opacity=".85"></stop>
+                  <stop offset="1" stop-color="#FFE6A8" stop-opacity="0"></stop>
+                </radialGradient>
+                <radialGradient id="sTree" cx="35%" cy="30%" r="75%">
+                  <stop offset="0" stop-color="#A8DA7E"></stop>
+                  <stop offset="1" stop-color="#3E8233"></stop>
+                </radialGradient>
+                <radialGradient id="sVig" cx="50%" cy="50%" r="75%">
+                  <stop offset=".55" stop-color="#000" stop-opacity="0"></stop>
+                  <stop offset="1" stop-color="#1A2A10" stop-opacity=".35"></stop>
+                </radialGradient>
+                <filter id="sBlur20" x="-30%" y="-30%" width="160%" height="160%">
+                  <feGaussianBlur stdDeviation="20"></feGaussianBlur>
+                </filter>
+                <filter id="sBlur6" x="-30%" y="-30%" width="160%" height="160%">
+                  <feGaussianBlur stdDeviation="6"></feGaussianBlur>
+                </filter>
+              </defs>
+              <rect width="1440" height="804" fill="url(#sSky)"></rect>
+              <g filter="url(#sBlur20)" opacity=".9">
+                <ellipse cx="260" cy="110" rx="140" ry="40" fill="#FFF"></ellipse>
+                <ellipse cx="1180" cy="80" rx="160" ry="44" fill="#FFF"></ellipse>
+                <rect x="0" y="330" width="1440" height="60" fill="#5FB4DA"></rect>
+                <ellipse cx="300" cy="460" rx="520" ry="150" fill="url(#sHill)"></ellipse>
+                <ellipse cx="1180" cy="450" rx="560" ry="160" fill="url(#sHill)"></ellipse>
+                <circle cx="140" cy="300" r="90" fill="url(#sTree)"></circle>
+                <circle cx="1320" cy="290" r="100" fill="url(#sTree)"></circle>
+                <circle cx="560" cy="330" r="60" fill="url(#sTree)"></circle>
+                <circle cx="900" cy="320" r="70" fill="url(#sTree)"></circle>
+              </g>
+              <rect x="0" y="560" width="1440" height="244" fill="url(#sGround)"></rect>
+              <ellipse
+                cx="720"
+                cy="740"
+                rx="620"
+                ry="40"
+                fill="#000"
+                fill-opacity=".22"
+                filter="url(#sBlur20)"
+              ></ellipse>
+              <rect x="222" y="150" width="34" height="560" rx="6" fill="url(#sPost)"></rect>
+              <rect x="1184" y="150" width="34" height="560" rx="6" fill="url(#sPost)"></rect>
+              <path d="M170 150 L720 92 L1270 150 L1270 250 H170 Z" fill="url(#sStripes)"></path>
+              <path d="M170 150 L720 92 L1270 150 L1270 250 H170 Z" fill="url(#sShade)"></path>
+              <g fill="url(#sStripes)">
+                <circle cx="205" cy="250" r="35"></circle>
+                <circle cx="275" cy="250" r="35"></circle>
+                <circle cx="345" cy="250" r="35"></circle>
+                <circle cx="415" cy="250" r="35"></circle>
+                <circle cx="485" cy="250" r="35"></circle>
+                <circle cx="555" cy="250" r="35"></circle>
+                <circle cx="625" cy="250" r="35"></circle>
+                <circle cx="695" cy="250" r="35"></circle>
+                <circle cx="765" cy="250" r="35"></circle>
+                <circle cx="835" cy="250" r="35"></circle>
+                <circle cx="905" cy="250" r="35"></circle>
+                <circle cx="975" cy="250" r="35"></circle>
+                <circle cx="1045" cy="250" r="35"></circle>
+                <circle cx="1115" cy="250" r="35"></circle>
+                <circle cx="1185" cy="250" r="35"></circle>
+                <circle cx="1255" cy="250" r="35"></circle>
+              </g>
+              <g fill="#000" fill-opacity=".12">
+                <circle cx="205" cy="250" r="35"></circle>
+                <circle cx="275" cy="250" r="35"></circle>
+                <circle cx="345" cy="250" r="35"></circle>
+                <circle cx="415" cy="250" r="35"></circle>
+                <circle cx="485" cy="250" r="35"></circle>
+                <circle cx="555" cy="250" r="35"></circle>
+                <circle cx="625" cy="250" r="35"></circle>
+                <circle cx="695" cy="250" r="35"></circle>
+                <circle cx="765" cy="250" r="35"></circle>
+                <circle cx="835" cy="250" r="35"></circle>
+                <circle cx="905" cy="250" r="35"></circle>
+                <circle cx="975" cy="250" r="35"></circle>
+                <circle cx="1045" cy="250" r="35"></circle>
+                <circle cx="1115" cy="250" r="35"></circle>
+                <circle cx="1185" cy="250" r="35"></circle>
+                <circle cx="1255" cy="250" r="35"></circle>
+              </g>
+              <rect
+                x="170"
+                y="246"
+                width="1100"
+                height="20"
+                fill="#000"
+                fill-opacity=".12"
+                filter="url(#sBlur6)"
+              ></rect>
+              <circle cx="239" cy="320" r="70" fill="url(#sGlow)"></circle>
+              <circle cx="1201" cy="320" r="70" fill="url(#sGlow)"></circle>
+              <path d="M239 286 V300" stroke="#3E3328" stroke-width="3"></path>
+              <rect
+                x="226"
+                y="300"
+                width="26"
+                height="34"
+                rx="6"
+                fill="#FFE3A0"
+                stroke="#3E3328"
+                stroke-width="3"
+              ></rect>
+              <path d="M1201 286 V300" stroke="#3E3328" stroke-width="3"></path>
+              <rect
+                x="1188"
+                y="300"
+                width="26"
+                height="34"
+                rx="6"
+                fill="#FFE3A0"
+                stroke="#3E3328"
+                stroke-width="3"
+              ></rect>
+              <g transform="translate(240,500)">
+                <ellipse
+                  cx="70"
+                  cy="66"
+                  rx="78"
+                  ry="10"
+                  fill="#000"
+                  fill-opacity=".25"
+                  filter="url(#sBlur6)"
+                ></ellipse>
+                <rect x="0" y="20" width="140" height="46" rx="4" fill="url(#sWood)"></rect>
+                <path
+                  d="M0 36 H140 M0 51 H140"
+                  stroke="#5A3820"
+                  stroke-opacity=".35"
+                  stroke-width="2"
+                ></path>
+                <circle cx="14" cy="14" r="11" fill="#D9473A"></circle>
+                <circle cx="10" cy="10" r="3" fill="#FFF" fill-opacity=".6"></circle>
+                <circle cx="33" cy="18" r="11" fill="#D9473A"></circle>
+                <circle cx="29" cy="14" r="3" fill="#FFF" fill-opacity=".6"></circle>
+                <circle cx="52" cy="14" r="11" fill="#D9473A"></circle>
+                <circle cx="48" cy="10" r="3" fill="#FFF" fill-opacity=".6"></circle>
+                <circle cx="71" cy="18" r="11" fill="#D9473A"></circle>
+                <circle cx="67" cy="14" r="3" fill="#FFF" fill-opacity=".6"></circle>
+                <circle cx="90" cy="14" r="11" fill="#D9473A"></circle>
+                <circle cx="86" cy="10" r="3" fill="#FFF" fill-opacity=".6"></circle>
+                <circle cx="109" cy="18" r="11" fill="#D9473A"></circle>
+                <circle cx="105" cy="14" r="3" fill="#FFF" fill-opacity=".6"></circle>
+                <circle cx="128" cy="14" r="11" fill="#D9473A"></circle>
+                <circle cx="124" cy="10" r="3" fill="#FFF" fill-opacity=".6"></circle>
+                <circle cx="24" cy="4" r="10" fill="#D9473A"></circle>
+                <circle cx="21" cy="0" r="2.5" fill="#FFF" fill-opacity=".55"></circle>
+                <circle cx="43" cy="4" r="10" fill="#D9473A"></circle>
+                <circle cx="40" cy="0" r="2.5" fill="#FFF" fill-opacity=".55"></circle>
+                <circle cx="62" cy="4" r="10" fill="#D9473A"></circle>
+                <circle cx="59" cy="0" r="2.5" fill="#FFF" fill-opacity=".55"></circle>
+                <circle cx="81" cy="4" r="10" fill="#D9473A"></circle>
+                <circle cx="78" cy="0" r="2.5" fill="#FFF" fill-opacity=".55"></circle>
+                <circle cx="100" cy="4" r="10" fill="#D9473A"></circle>
+                <circle cx="97" cy="0" r="2.5" fill="#FFF" fill-opacity=".55"></circle>
+                <circle cx="119" cy="4" r="10" fill="#D9473A"></circle>
+                <circle cx="116" cy="0" r="2.5" fill="#FFF" fill-opacity=".55"></circle>
+              </g>
+              <g transform="translate(390,500)">
+                <ellipse
+                  cx="70"
+                  cy="66"
+                  rx="78"
+                  ry="10"
+                  fill="#000"
+                  fill-opacity=".25"
+                  filter="url(#sBlur6)"
+                ></ellipse>
+                <rect x="0" y="20" width="140" height="46" rx="4" fill="url(#sWood)"></rect>
+                <path
+                  d="M0 36 H140 M0 51 H140"
+                  stroke="#5A3820"
+                  stroke-opacity=".35"
+                  stroke-width="2"
+                ></path>
+                <circle cx="14" cy="14" r="11" fill="#F08A2C"></circle>
+                <circle cx="10" cy="10" r="3" fill="#FFF" fill-opacity=".6"></circle>
+                <circle cx="33" cy="18" r="11" fill="#F08A2C"></circle>
+                <circle cx="29" cy="14" r="3" fill="#FFF" fill-opacity=".6"></circle>
+                <circle cx="52" cy="14" r="11" fill="#F08A2C"></circle>
+                <circle cx="48" cy="10" r="3" fill="#FFF" fill-opacity=".6"></circle>
+                <circle cx="71" cy="18" r="11" fill="#F08A2C"></circle>
+                <circle cx="67" cy="14" r="3" fill="#FFF" fill-opacity=".6"></circle>
+                <circle cx="90" cy="14" r="11" fill="#F08A2C"></circle>
+                <circle cx="86" cy="10" r="3" fill="#FFF" fill-opacity=".6"></circle>
+                <circle cx="109" cy="18" r="11" fill="#F08A2C"></circle>
+                <circle cx="105" cy="14" r="3" fill="#FFF" fill-opacity=".6"></circle>
+                <circle cx="128" cy="14" r="11" fill="#F08A2C"></circle>
+                <circle cx="124" cy="10" r="3" fill="#FFF" fill-opacity=".6"></circle>
+                <circle cx="24" cy="4" r="10" fill="#F08A2C"></circle>
+                <circle cx="21" cy="0" r="2.5" fill="#FFF" fill-opacity=".55"></circle>
+                <circle cx="43" cy="4" r="10" fill="#F08A2C"></circle>
+                <circle cx="40" cy="0" r="2.5" fill="#FFF" fill-opacity=".55"></circle>
+                <circle cx="62" cy="4" r="10" fill="#F08A2C"></circle>
+                <circle cx="59" cy="0" r="2.5" fill="#FFF" fill-opacity=".55"></circle>
+                <circle cx="81" cy="4" r="10" fill="#F08A2C"></circle>
+                <circle cx="78" cy="0" r="2.5" fill="#FFF" fill-opacity=".55"></circle>
+                <circle cx="100" cy="4" r="10" fill="#F08A2C"></circle>
+                <circle cx="97" cy="0" r="2.5" fill="#FFF" fill-opacity=".55"></circle>
+                <circle cx="119" cy="4" r="10" fill="#F08A2C"></circle>
+                <circle cx="116" cy="0" r="2.5" fill="#FFF" fill-opacity=".55"></circle>
+              </g>
+              <g transform="translate(960,500)">
+                <ellipse
+                  cx="70"
+                  cy="66"
+                  rx="78"
+                  ry="10"
+                  fill="#000"
+                  fill-opacity=".25"
+                  filter="url(#sBlur6)"
+                ></ellipse>
+                <rect x="0" y="20" width="140" height="46" rx="4" fill="url(#sWood)"></rect>
+                <path
+                  d="M0 36 H140 M0 51 H140"
+                  stroke="#5A3820"
+                  stroke-opacity=".35"
+                  stroke-width="2"
+                ></path>
+                <circle cx="14" cy="14" r="11" fill="#7DBA4A"></circle>
+                <circle cx="10" cy="10" r="3" fill="#FFF" fill-opacity=".6"></circle>
+                <circle cx="33" cy="18" r="11" fill="#7DBA4A"></circle>
+                <circle cx="29" cy="14" r="3" fill="#FFF" fill-opacity=".6"></circle>
+                <circle cx="52" cy="14" r="11" fill="#7DBA4A"></circle>
+                <circle cx="48" cy="10" r="3" fill="#FFF" fill-opacity=".6"></circle>
+                <circle cx="71" cy="18" r="11" fill="#7DBA4A"></circle>
+                <circle cx="67" cy="14" r="3" fill="#FFF" fill-opacity=".6"></circle>
+                <circle cx="90" cy="14" r="11" fill="#7DBA4A"></circle>
+                <circle cx="86" cy="10" r="3" fill="#FFF" fill-opacity=".6"></circle>
+                <circle cx="109" cy="18" r="11" fill="#7DBA4A"></circle>
+                <circle cx="105" cy="14" r="3" fill="#FFF" fill-opacity=".6"></circle>
+                <circle cx="128" cy="14" r="11" fill="#7DBA4A"></circle>
+                <circle cx="124" cy="10" r="3" fill="#FFF" fill-opacity=".6"></circle>
+                <circle cx="24" cy="4" r="10" fill="#7DBA4A"></circle>
+                <circle cx="21" cy="0" r="2.5" fill="#FFF" fill-opacity=".55"></circle>
+                <circle cx="43" cy="4" r="10" fill="#7DBA4A"></circle>
+                <circle cx="40" cy="0" r="2.5" fill="#FFF" fill-opacity=".55"></circle>
+                <circle cx="62" cy="4" r="10" fill="#7DBA4A"></circle>
+                <circle cx="59" cy="0" r="2.5" fill="#FFF" fill-opacity=".55"></circle>
+                <circle cx="81" cy="4" r="10" fill="#7DBA4A"></circle>
+                <circle cx="78" cy="0" r="2.5" fill="#FFF" fill-opacity=".55"></circle>
+                <circle cx="100" cy="4" r="10" fill="#7DBA4A"></circle>
+                <circle cx="97" cy="0" r="2.5" fill="#FFF" fill-opacity=".55"></circle>
+                <circle cx="119" cy="4" r="10" fill="#7DBA4A"></circle>
+                <circle cx="116" cy="0" r="2.5" fill="#FFF" fill-opacity=".55"></circle>
+              </g>
+              <g transform="translate(1110,500)">
+                <ellipse
+                  cx="70"
+                  cy="66"
+                  rx="78"
+                  ry="10"
+                  fill="#000"
+                  fill-opacity=".25"
+                  filter="url(#sBlur6)"
+                ></ellipse>
+                <rect x="0" y="20" width="140" height="46" rx="4" fill="url(#sWood)"></rect>
+                <path
+                  d="M0 36 H140 M0 51 H140"
+                  stroke="#5A3820"
+                  stroke-opacity=".35"
+                  stroke-width="2"
+                ></path>
+                <circle cx="14" cy="14" r="11" fill="#E9C23A"></circle>
+                <circle cx="10" cy="10" r="3" fill="#FFF" fill-opacity=".6"></circle>
+                <circle cx="33" cy="18" r="11" fill="#E9C23A"></circle>
+                <circle cx="29" cy="14" r="3" fill="#FFF" fill-opacity=".6"></circle>
+                <circle cx="52" cy="14" r="11" fill="#E9C23A"></circle>
+                <circle cx="48" cy="10" r="3" fill="#FFF" fill-opacity=".6"></circle>
+                <circle cx="71" cy="18" r="11" fill="#E9C23A"></circle>
+                <circle cx="67" cy="14" r="3" fill="#FFF" fill-opacity=".6"></circle>
+                <circle cx="90" cy="14" r="11" fill="#E9C23A"></circle>
+                <circle cx="86" cy="10" r="3" fill="#FFF" fill-opacity=".6"></circle>
+                <circle cx="109" cy="18" r="11" fill="#E9C23A"></circle>
+                <circle cx="105" cy="14" r="3" fill="#FFF" fill-opacity=".6"></circle>
+                <circle cx="128" cy="14" r="11" fill="#E9C23A"></circle>
+                <circle cx="124" cy="10" r="3" fill="#FFF" fill-opacity=".6"></circle>
+                <circle cx="24" cy="4" r="10" fill="#E9C23A"></circle>
+                <circle cx="21" cy="0" r="2.5" fill="#FFF" fill-opacity=".55"></circle>
+                <circle cx="43" cy="4" r="10" fill="#E9C23A"></circle>
+                <circle cx="40" cy="0" r="2.5" fill="#FFF" fill-opacity=".55"></circle>
+                <circle cx="62" cy="4" r="10" fill="#E9C23A"></circle>
+                <circle cx="59" cy="0" r="2.5" fill="#FFF" fill-opacity=".55"></circle>
+                <circle cx="81" cy="4" r="10" fill="#E9C23A"></circle>
+                <circle cx="78" cy="0" r="2.5" fill="#FFF" fill-opacity=".55"></circle>
+                <circle cx="100" cy="4" r="10" fill="#E9C23A"></circle>
+                <circle cx="97" cy="0" r="2.5" fill="#FFF" fill-opacity=".55"></circle>
+                <circle cx="119" cy="4" r="10" fill="#E9C23A"></circle>
+                <circle cx="116" cy="0" r="2.5" fill="#FFF" fill-opacity=".55"></circle>
+              </g>
+              <g transform="translate(300,430)">
+                <ellipse
+                  cx="70"
+                  cy="66"
+                  rx="78"
+                  ry="10"
+                  fill="#000"
+                  fill-opacity=".25"
+                  filter="url(#sBlur6)"
+                ></ellipse>
+                <rect x="0" y="20" width="140" height="46" rx="4" fill="url(#sWood)"></rect>
+                <path
+                  d="M0 36 H140 M0 51 H140"
+                  stroke="#5A3820"
+                  stroke-opacity=".35"
+                  stroke-width="2"
+                ></path>
+                <circle cx="14" cy="14" r="11" fill="#C2385A"></circle>
+                <circle cx="10" cy="10" r="3" fill="#FFF" fill-opacity=".6"></circle>
+                <circle cx="33" cy="18" r="11" fill="#C2385A"></circle>
+                <circle cx="29" cy="14" r="3" fill="#FFF" fill-opacity=".6"></circle>
+                <circle cx="52" cy="14" r="11" fill="#C2385A"></circle>
+                <circle cx="48" cy="10" r="3" fill="#FFF" fill-opacity=".6"></circle>
+                <circle cx="71" cy="18" r="11" fill="#C2385A"></circle>
+                <circle cx="67" cy="14" r="3" fill="#FFF" fill-opacity=".6"></circle>
+                <circle cx="90" cy="14" r="11" fill="#C2385A"></circle>
+                <circle cx="86" cy="10" r="3" fill="#FFF" fill-opacity=".6"></circle>
+                <circle cx="109" cy="18" r="11" fill="#C2385A"></circle>
+                <circle cx="105" cy="14" r="3" fill="#FFF" fill-opacity=".6"></circle>
+                <circle cx="128" cy="14" r="11" fill="#C2385A"></circle>
+                <circle cx="124" cy="10" r="3" fill="#FFF" fill-opacity=".6"></circle>
+                <circle cx="24" cy="4" r="10" fill="#C2385A"></circle>
+                <circle cx="21" cy="0" r="2.5" fill="#FFF" fill-opacity=".55"></circle>
+                <circle cx="43" cy="4" r="10" fill="#C2385A"></circle>
+                <circle cx="40" cy="0" r="2.5" fill="#FFF" fill-opacity=".55"></circle>
+                <circle cx="62" cy="4" r="10" fill="#C2385A"></circle>
+                <circle cx="59" cy="0" r="2.5" fill="#FFF" fill-opacity=".55"></circle>
+                <circle cx="81" cy="4" r="10" fill="#C2385A"></circle>
+                <circle cx="78" cy="0" r="2.5" fill="#FFF" fill-opacity=".55"></circle>
+                <circle cx="100" cy="4" r="10" fill="#C2385A"></circle>
+                <circle cx="97" cy="0" r="2.5" fill="#FFF" fill-opacity=".55"></circle>
+                <circle cx="119" cy="4" r="10" fill="#C2385A"></circle>
+                <circle cx="116" cy="0" r="2.5" fill="#FFF" fill-opacity=".55"></circle>
+              </g>
+              <g transform="translate(1030,430)">
+                <ellipse
+                  cx="70"
+                  cy="66"
+                  rx="78"
+                  ry="10"
+                  fill="#000"
+                  fill-opacity=".25"
+                  filter="url(#sBlur6)"
+                ></ellipse>
+                <rect x="0" y="20" width="140" height="46" rx="4" fill="url(#sWood)"></rect>
+                <path
+                  d="M0 36 H140 M0 51 H140"
+                  stroke="#5A3820"
+                  stroke-opacity=".35"
+                  stroke-width="2"
+                ></path>
+                <circle cx="14" cy="14" r="11" fill="#F08A2C"></circle>
+                <circle cx="10" cy="10" r="3" fill="#FFF" fill-opacity=".6"></circle>
+                <circle cx="33" cy="18" r="11" fill="#F08A2C"></circle>
+                <circle cx="29" cy="14" r="3" fill="#FFF" fill-opacity=".6"></circle>
+                <circle cx="52" cy="14" r="11" fill="#F08A2C"></circle>
+                <circle cx="48" cy="10" r="3" fill="#FFF" fill-opacity=".6"></circle>
+                <circle cx="71" cy="18" r="11" fill="#F08A2C"></circle>
+                <circle cx="67" cy="14" r="3" fill="#FFF" fill-opacity=".6"></circle>
+                <circle cx="90" cy="14" r="11" fill="#F08A2C"></circle>
+                <circle cx="86" cy="10" r="3" fill="#FFF" fill-opacity=".6"></circle>
+                <circle cx="109" cy="18" r="11" fill="#F08A2C"></circle>
+                <circle cx="105" cy="14" r="3" fill="#FFF" fill-opacity=".6"></circle>
+                <circle cx="128" cy="14" r="11" fill="#F08A2C"></circle>
+                <circle cx="124" cy="10" r="3" fill="#FFF" fill-opacity=".6"></circle>
+                <circle cx="24" cy="4" r="10" fill="#F08A2C"></circle>
+                <circle cx="21" cy="0" r="2.5" fill="#FFF" fill-opacity=".55"></circle>
+                <circle cx="43" cy="4" r="10" fill="#F08A2C"></circle>
+                <circle cx="40" cy="0" r="2.5" fill="#FFF" fill-opacity=".55"></circle>
+                <circle cx="62" cy="4" r="10" fill="#F08A2C"></circle>
+                <circle cx="59" cy="0" r="2.5" fill="#FFF" fill-opacity=".55"></circle>
+                <circle cx="81" cy="4" r="10" fill="#F08A2C"></circle>
+                <circle cx="78" cy="0" r="2.5" fill="#FFF" fill-opacity=".55"></circle>
+                <circle cx="100" cy="4" r="10" fill="#F08A2C"></circle>
+                <circle cx="97" cy="0" r="2.5" fill="#FFF" fill-opacity=".55"></circle>
+                <circle cx="119" cy="4" r="10" fill="#F08A2C"></circle>
+                <circle cx="116" cy="0" r="2.5" fill="#FFF" fill-opacity=".55"></circle>
+              </g>
+              <rect x="200" y="566" width="1040" height="26" rx="6" fill="#C9966A"></rect>
+              <rect
+                x="200"
+                y="566"
+                width="1040"
+                height="8"
+                rx="4"
+                fill="#FFF"
+                fill-opacity=".25"
+              ></rect>
+              <rect x="214" y="592" width="1012" height="128" fill="url(#sWood)"></rect>
+              <path
+                d="M214 624 H1226 M214 656 H1226 M214 688 H1226"
+                stroke="#5A3820"
+                stroke-opacity=".3"
+                stroke-width="2"
+              ></path>
+              <rect x="214" y="592" width="1012" height="128" fill="#000" fill-opacity=".08"></rect>
+              <g transform="rotate(-4 150 640)">
+                <rect x="80" y="560" width="150" height="110" rx="8" fill="#8A5A36"></rect>
+                <rect x="90" y="570" width="130" height="90" rx="4" fill="#2F3A34"></rect>
+                <text
+                  x="155"
+                  y="606"
+                  text-anchor="middle"
+                  font-family="Outfit, sans-serif"
+                  font-size="18"
+                  fill="#F4EBDD"
+                >
+                  Prix du jour
+                </text>
+                <text
+                  x="155"
+                  y="638"
+                  text-anchor="middle"
+                  font-family="Outfit, sans-serif"
+                  font-size="15"
+                  fill="#F4EBDD"
+                  fill-opacity=".8"
+                >
+                  [X] € / kg
+                </text>
+              </g>
+              <rect width="1440" height="804" fill="url(#sVig)"></rect>
+            </svg>
+            <section
+              style="
+                position: absolute;
+                left: 470px;
+                top: 190px;
+                width: 500px;
+                box-sizing: border-box;
+                background: rgba(255, 255, 255, 0.78);
+                backdrop-filter: blur(16px);
+                border: 1px solid rgba(255, 255, 255, 0.7);
+                border-radius: 22px;
+                box-shadow: 0 24px 60px rgba(40, 25, 10, 0.22);
+                padding: 26px 26px 24px;
+                display: flex;
+                flex-direction: column;
+                gap: 12px;
+              "
+            >
+              <div
+                style="
+                  display: flex;
+                  justify-content: space-between;
+                  align-items: center;
+                  gap: 16px;
+                "
+              >
+                <h1
+                  style="
+                    margin: 0;
+                    font-family: Outfit, sans-serif;
+                    font-weight: 600;
+                    font-size: 32px;
+                    letter-spacing: -0.3px;
+                  "
+                >
+                  {{room.name}}
+                </h1>
+                <button
+                  onClick="{{exit}}"
+                  style="
+                    height: 44px;
+                    padding: 0 18px;
+                    border: 1px solid rgba(74, 59, 42, 0.16);
+                    border-radius: 12px;
+                    background: rgba(255, 255, 255, 0.7);
+                    font-family: Outfit, sans-serif;
+                    font-weight: 500;
+                    font-size: 15px;
+                    color: #4a3b2a;
+                    cursor: pointer;
+                    white-space: nowrap;
+                  "
+                >
+                  ← Retour à l'île
+                </button>
+              </div>
+              <p style="margin: 0; font-size: 15px; line-height: 1.6; color: #6b5a45">
+                {{room.intro}}
+              </p>
+              <sc-if value="{{room.isShop}}" hint-placeholder-val="{{ true }}">
+                <div
+                  style="
+                    display: grid;
+                    grid-template-columns: repeat(3, minmax(0, 1fr));
+                    gap: 12px;
+                    padding-top: 4px;
+                  "
+                >
+                  <sc-for list="{{roomProducts}}" as="p" hint-placeholder-count="3">
+                    <article
+                      style="
+                        border-radius: 16px;
+                        padding: 8px 8px 10px;
+                        display: flex;
+                        flex-direction: column;
+                        gap: 8px;
+                        background: #ffffff;
+                        box-shadow: 0 6px 18px rgba(40, 25, 10, 0.1);
+                      "
+                    >
+                      <div
+                        style="height: 120px; border-radius: 12px; background: linear-gradient(160deg, #FFFFFF, {{room.wall}}); display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 500; color: #7A6A55"
+                      >
+                        [Photo]
+                      </div>
+                      <h2
+                        style="
+                          margin: 0;
+                          padding: 0 4px;
+                          font-family: Outfit, sans-serif;
+                          font-weight: 500;
+                          font-size: 15px;
+                        "
+                      >
+                        {{p.name}}
+                      </h2>
+                      <span
+                        style="
+                          padding: 0 4px;
+                          font-family: Outfit, sans-serif;
+                          font-weight: 600;
+                          font-size: 15px;
+                        "
+                        >[PRIX] €</span
+                      >
+                      <button
+                        onClick="{{add}}"
+                        style="
+                          height: 44px;
+                          border: 0;
+                          border-radius: 10px;
+                          background: #2f4a3a;
+                          font-family: Outfit, sans-serif;
+                          font-weight: 500;
+                          font-size: 14px;
+                          color: #ffffff;
+                          cursor: pointer;
+                        "
+                      >
+                        Ajouter
+                      </button>
+                    </article>
+                  </sc-for>
+                </div>
+              </sc-if>
+              <p style="margin: 0; font-size: 13px; font-weight: 500; color: #7a6a55">
+                Panier : {{cartCount}} article(s)
+              </p>
+            </section>
+          </div>
+        </sc-if>
+
+        <sc-if value="{{insideRoom}}" hint-placeholder-val="{{ false }}">
+          <div class="fadein" style="position: absolute; inset: 0; background: #f4ecdd">
+            <svg
+              aria-hidden="true"
+              width="1440"
+              height="804"
+              viewBox="0 48 1440 804"
+              preserveAspectRatio="xMidYMid slice"
+              style="position: absolute; left: 0; top: 0"
+            >
+              <defs>
+                <linearGradient id="gWall" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0" stop-color="#FFFFFF" stop-opacity=".35"></stop>
+                  <stop offset=".6" stop-color="#FFFFFF" stop-opacity="0"></stop>
+                  <stop offset="1" stop-color="#3A2614" stop-opacity=".16"></stop>
+                </linearGradient>
+                <linearGradient id="gWainscot" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0" stop-color="#000" stop-opacity=".04"></stop>
+                  <stop offset="1" stop-color="#000" stop-opacity=".12"></stop>
+                </linearGradient>
+                <linearGradient id="gFloor" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0" stop-color="#9C6A42"></stop>
+                  <stop offset=".35" stop-color="#B98457"></stop>
+                  <stop offset="1" stop-color="#C9966A"></stop>
+                </linearGradient>
+                <linearGradient id="gShine" x1="0" y1="0" x2="1" y2="0">
+                  <stop offset="0" stop-color="#FFF" stop-opacity="0"></stop>
+                  <stop offset=".5" stop-color="#FFF" stop-opacity=".14"></stop>
+                  <stop offset="1" stop-color="#FFF" stop-opacity="0"></stop>
+                </linearGradient>
+                <linearGradient id="gSofa" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0" stop-color="#FFFFFF" stop-opacity=".28"></stop>
+                  <stop offset=".5" stop-color="#FFFFFF" stop-opacity="0"></stop>
+                  <stop offset="1" stop-color="#000" stop-opacity=".28"></stop>
+                </linearGradient>
+                <linearGradient id="gWood" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0" stop-color="#C08A5C"></stop>
+                  <stop offset="1" stop-color="#7E5233"></stop>
+                </linearGradient>
+                <linearGradient id="gCurtain" x1="0" y1="0" x2="1" y2="0">
+                  <stop offset="0" stop-color="#000" stop-opacity=".22"></stop>
+                  <stop offset=".3" stop-color="#FFF" stop-opacity=".18"></stop>
+                  <stop offset=".6" stop-color="#000" stop-opacity=".12"></stop>
+                  <stop offset="1" stop-color="#FFF" stop-opacity=".12"></stop>
+                </linearGradient>
+                <linearGradient id="gSky" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0" stop-color="#9FD3F0"></stop>
+                  <stop offset="1" stop-color="#E4F3F8"></stop>
+                </linearGradient>
+                <radialGradient id="gArt" cx="35%" cy="35%" r="80%">
+                  <stop offset="0" stop-color="#FFF3D6"></stop>
+                  <stop offset=".5" stop-color="{{room.roof}}" stop-opacity=".75"></stop>
+                  <stop offset="1" stop-color="#5E7F8C" stop-opacity=".8"></stop>
+                </radialGradient>
+                <radialGradient id="gLeaf" cx="35%" cy="30%" r="75%">
+                  <stop offset="0" stop-color="#9ED27A"></stop>
+                  <stop offset=".6" stop-color="#4F9A44"></stop>
+                  <stop offset="1" stop-color="#2E6A2A"></stop>
+                </radialGradient>
+                <radialGradient id="gPot" cx="35%" cy="30%" r="80%">
+                  <stop offset="0" stop-color="#F3E9DA"></stop>
+                  <stop offset="1" stop-color="#B9A891"></stop>
+                </radialGradient>
+                <radialGradient id="gGlow">
+                  <stop offset="0" stop-color="#FFE9B0" stop-opacity=".75"></stop>
+                  <stop offset="1" stop-color="#FFE9B0" stop-opacity="0"></stop>
+                </radialGradient>
+                <radialGradient id="gVig" cx="50%" cy="50%" r="75%">
+                  <stop offset=".55" stop-color="#000" stop-opacity="0"></stop>
+                  <stop offset="1" stop-color="#2A1A0A" stop-opacity=".38"></stop>
+                </radialGradient>
+                <filter id="fBlur" x="-20%" y="-20%" width="140%" height="140%">
+                  <feGaussianBlur stdDeviation="14"></feGaussianBlur>
+                </filter>
+                <filter id="fSoft" x="-20%" y="-20%" width="140%" height="140%">
+                  <feGaussianBlur stdDeviation="6"></feGaussianBlur>
+                </filter>
+              </defs>
+              <polygon points="0,-44 1440,-44 1180,80 260,80" fill="{{room.wall}}"></polygon>
+              <polygon
+                points="0,-44 1440,-44 1180,80 260,80"
+                fill="#2A1A0A"
+                fill-opacity=".14"
+              ></polygon>
+              <rect x="260" y="80" width="920" height="520" fill="{{room.wall}}"></rect>
+              <rect x="260" y="80" width="920" height="520" fill="url(#gWall)"></rect>
+              <rect x="260" y="420" width="920" height="180" fill="url(#gWainscot)"></rect>
+              <rect x="260" y="418" width="920" height="4" fill="#FFFFFF" fill-opacity=".5"></rect>
+              <polygon points="0,-44 260,80 260,600 0,770" fill="{{room.wall}}"></polygon>
+              <polygon
+                points="0,-44 260,80 260,600 0,770"
+                fill="#2A1A0A"
+                fill-opacity=".08"
+              ></polygon>
+              <polygon points="1440,-44 1180,80 1180,600 1440,770" fill="{{room.wall}}"></polygon>
+              <polygon
+                points="1440,-44 1180,80 1180,600 1440,770"
+                fill="#2A1A0A"
+                fill-opacity=".2"
+              ></polygon>
+              <polygon
+                points="260,600 1180,600 1440,770 1440,900 0,900 0,770"
+                fill="url(#gFloor)"
+              ></polygon>
+              <path
+                d="M352 600 L-16 900 M444 600 L168 900 M536 600 L352 900 M628 600 L536 900 M720 600 L720 900 M812 600 L904 900 M904 600 L1088 900 M996 600 L1272 900 M1088 600 L1456 900"
+                stroke="#5A3820"
+                stroke-opacity=".18"
+                stroke-width="1.5"
+              ></path>
+              <polygon
+                points="260,600 1180,600 1440,770 1440,900 0,900 0,770"
+                fill="url(#gShine)"
+              ></polygon>
+              <rect x="260" y="590" width="920" height="10" fill="#F8F1E6"></rect>
+              <polygon points="0,760 260,590 260,600 0,770" fill="#E9DFCF"></polygon>
+              <polygon points="1440,760 1180,590 1180,600 1440,770" fill="#D9CDBA"></polygon>
+              <polygon points="60,209 200,228 200,392 60,418" fill="url(#gSky)"></polygon>
+              <polygon
+                points="60,209 200,228 200,392 60,418"
+                fill="none"
+                stroke="#F8F1E6"
+                stroke-width="10"
+                stroke-linejoin="round"
+              ></polygon>
+              <path d="M130 218 V405" stroke="#F8F1E6" stroke-width="5"></path>
+              <polygon points="30,180 70,186 74,470 30,478" fill="{{room.roof}}"></polygon>
+              <polygon points="30,180 70,186 74,470 30,478" fill="url(#gCurtain)"></polygon>
+              <polygon points="196,212 232,216 234,452 196,446" fill="{{room.roof}}"></polygon>
+              <polygon points="196,212 232,216 234,452 196,446" fill="url(#gCurtain)"></polygon>
+              <path
+                d="M20 176 L246 208"
+                stroke="#7E5233"
+                stroke-width="5"
+                stroke-linecap="round"
+              ></path>
+              <polygon
+                points="200,240 200,392 700,890 1060,890"
+                fill="#FFF3D0"
+                fill-opacity=".28"
+                filter="url(#fBlur)"
+              ></polygon>
+              <rect
+                x="452"
+                y="200"
+                width="196"
+                height="146"
+                rx="4"
+                fill="#000"
+                fill-opacity=".18"
+                filter="url(#fSoft)"
+                transform="translate(-6,8)"
+              ></rect>
+              <rect x="452" y="200" width="196" height="146" rx="4" fill="#F7F1E7"></rect>
+              <rect x="466" y="214" width="168" height="118" fill="url(#gArt)"></rect>
+              <ellipse
+                cx="530"
+                cy="612"
+                rx="270"
+                ry="22"
+                fill="#000"
+                fill-opacity=".28"
+                filter="url(#fSoft)"
+              ></ellipse>
+              <rect x="320" y="456" width="420" height="104" rx="30" fill="{{room.roof}}"></rect>
+              <rect x="320" y="456" width="420" height="104" rx="30" fill="url(#gSofa)"></rect>
+              <rect x="306" y="536" width="448" height="62" rx="22" fill="{{room.roof}}"></rect>
+              <rect x="306" y="536" width="448" height="62" rx="22" fill="url(#gSofa)"></rect>
+              <rect x="290" y="500" width="56" height="104" rx="26" fill="{{room.roof}}"></rect>
+              <rect x="290" y="500" width="56" height="104" rx="26" fill="url(#gSofa)"></rect>
+              <rect x="714" y="500" width="56" height="104" rx="26" fill="{{room.roof}}"></rect>
+              <rect x="714" y="500" width="56" height="104" rx="26" fill="url(#gSofa)"></rect>
+              <rect
+                x="372"
+                y="490"
+                width="96"
+                height="62"
+                rx="20"
+                fill="#F4ECDD"
+                transform="rotate(-6 420 521)"
+              ></rect>
+              <rect
+                x="596"
+                y="490"
+                width="96"
+                height="62"
+                rx="20"
+                fill="#E8D8BE"
+                transform="rotate(6 644 521)"
+              ></rect>
+              <rect x="310" y="602" width="10" height="16" rx="3" fill="#5A3820"></rect>
+              <rect x="740" y="602" width="10" height="16" rx="3" fill="#5A3820"></rect>
+              <ellipse
+                cx="530"
+                cy="730"
+                rx="350"
+                ry="90"
+                fill="{{room.roof}}"
+                fill-opacity=".35"
+              ></ellipse>
+              <ellipse
+                cx="530"
+                cy="730"
+                rx="350"
+                ry="90"
+                fill="none"
+                stroke="#FFFFFF"
+                stroke-opacity=".35"
+                stroke-width="2"
+              ></ellipse>
+              <ellipse
+                cx="530"
+                cy="742"
+                rx="140"
+                ry="26"
+                fill="#000"
+                fill-opacity=".25"
+                filter="url(#fSoft)"
+              ></ellipse>
+              <rect x="430" y="700" width="8" height="40" rx="3" fill="#6B4429"></rect>
+              <rect x="622" y="700" width="8" height="40" rx="3" fill="#6B4429"></rect>
+              <ellipse cx="530" cy="704" rx="124" ry="26" fill="#7E5233"></ellipse>
+              <ellipse cx="530" cy="698" rx="124" ry="26" fill="url(#gWood)"></ellipse>
+              <ellipse cx="500" cy="692" rx="60" ry="9" fill="#FFF" fill-opacity=".14"></ellipse>
+              <rect x="556" y="672" width="22" height="22" rx="5" fill="#F7F1E7"></rect>
+              <ellipse cx="567" cy="672" rx="11" ry="4" fill="#D9CDBA"></ellipse>
+              <circle cx="800" cy="360" r="120" fill="url(#gGlow)"></circle>
+              <rect x="797" y="380" width="6" height="250" fill="#3E3328"></rect>
+              <ellipse cx="800" cy="632" rx="34" ry="8" fill="#3E3328"></ellipse>
+              <path d="M762 384 L776 320 H824 L838 384 Z" fill="#F6E6C2"></path>
+              <path
+                d="M762 384 L776 320 H824 L838 384 Z"
+                fill="url(#gSofa)"
+                fill-opacity=".6"
+              ></path>
+              <ellipse
+                cx="110"
+                cy="872"
+                rx="80"
+                ry="16"
+                fill="#000"
+                fill-opacity=".25"
+                filter="url(#fSoft)"
+              ></ellipse>
+              <path d="M66 790 H154 L144 868 H76 Z" fill="url(#gPot)"></path>
+              <ellipse cx="110" cy="790" rx="44" ry="8" fill="#9C8B74"></ellipse>
+              <ellipse
+                cx="78"
+                cy="700"
+                rx="26"
+                ry="64"
+                fill="url(#gLeaf)"
+                transform="rotate(-22 78 700)"
+              ></ellipse>
+              <ellipse
+                cx="142"
+                cy="700"
+                rx="26"
+                ry="64"
+                fill="url(#gLeaf)"
+                transform="rotate(24 142 700)"
+              ></ellipse>
+              <ellipse cx="110" cy="670" rx="28" ry="80" fill="url(#gLeaf)"></ellipse>
+              <ellipse
+                cx="52"
+                cy="752"
+                rx="20"
+                ry="44"
+                fill="url(#gLeaf)"
+                transform="rotate(-50 52 752)"
+              ></ellipse>
+              <ellipse
+                cx="168"
+                cy="752"
+                rx="20"
+                ry="44"
+                fill="url(#gLeaf)"
+                transform="rotate(50 168 752)"
+              ></ellipse>
+              <rect x="0" y="0" width="1440" height="900" fill="url(#gVig)"></rect>
+            </svg>
+
+            <section
+              style="
+                position: absolute;
+                left: 850px;
+                top: 70px;
+                width: 540px;
+                box-sizing: border-box;
+                background: rgba(255, 255, 255, 0.78);
+                backdrop-filter: blur(16px);
+                border: 1px solid rgba(255, 255, 255, 0.7);
+                border-radius: 22px;
+                box-shadow: 0 24px 60px rgba(40, 25, 10, 0.22);
+                padding: 26px 26px 24px;
+                display: flex;
+                flex-direction: column;
+                gap: 12px;
+              "
+            >
+              <div
+                style="
+                  display: flex;
+                  justify-content: space-between;
+                  align-items: center;
+                  gap: 16px;
+                "
+              >
+                <h1
+                  style="
+                    margin: 0;
+                    font-family: Outfit, sans-serif;
+                    font-weight: 600;
+                    font-size: 32px;
+                    letter-spacing: -0.3px;
+                  "
+                >
+                  {{room.name}}
+                </h1>
+                <button
+                  onClick="{{exit}}"
+                  style="
+                    height: 44px;
+                    padding: 0 18px;
+                    border: 1px solid rgba(74, 59, 42, 0.16);
+                    border-radius: 12px;
+                    background: rgba(255, 255, 255, 0.7);
+                    font-family: Outfit, sans-serif;
+                    font-weight: 500;
+                    font-size: 15px;
+                    color: #4a3b2a;
+                    cursor: pointer;
+                    white-space: nowrap;
+                  "
+                >
+                  ← Sortir
+                </button>
+              </div>
+              <p style="margin: 0; font-size: 15px; line-height: 1.6; color: #6b5a45">
+                {{room.intro}}
+              </p>
+              <sc-if value="{{room.isShop}}" hint-placeholder-val="{{ true }}">
+                <div
+                  style="
+                    display: grid;
+                    grid-template-columns: repeat(3, minmax(0, 1fr));
+                    gap: 12px;
+                    padding-top: 4px;
+                  "
+                >
+                  <sc-for list="{{roomProducts}}" as="p" hint-placeholder-count="3">
+                    <article
+                      style="
+                        border-radius: 16px;
+                        padding: 8px 8px 10px;
+                        display: flex;
+                        flex-direction: column;
+                        gap: 8px;
+                        background: #ffffff;
+                        box-shadow: 0 6px 18px rgba(40, 25, 10, 0.1);
+                      "
+                    >
+                      <div
+                        style="height: 120px; border-radius: 12px; background: linear-gradient(160deg, #FFFFFF, {{room.wall}}); display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 500; color: #7A6A55"
+                      >
+                        [Photo]
+                      </div>
+                      <h2
+                        style="
+                          margin: 0;
+                          padding: 0 4px;
+                          font-family: Outfit, sans-serif;
+                          font-weight: 500;
+                          font-size: 15px;
+                        "
+                      >
+                        {{p.name}}
+                      </h2>
+                      <span
+                        style="
+                          padding: 0 4px;
+                          font-family: Outfit, sans-serif;
+                          font-weight: 600;
+                          font-size: 15px;
+                        "
+                        >[PRIX] €</span
+                      >
+                      <button
+                        onClick="{{add}}"
+                        style="
+                          height: 44px;
+                          border: 0;
+                          border-radius: 10px;
+                          background: #2f4a3a;
+                          font-family: Outfit, sans-serif;
+                          font-weight: 500;
+                          font-size: 14px;
+                          color: #ffffff;
+                          cursor: pointer;
+                        "
+                      >
+                        Ajouter
+                      </button>
+                    </article>
+                  </sc-for>
+                </div>
+              </sc-if>
+              <p style="margin: 0; font-size: 13px; font-weight: 500; color: #7a6a55">
+                Panier : {{cartCount}} article(s)
+              </p>
+            </section>
+          </div>
+        </sc-if>
+      </div>
+    </x-dc>
+    <script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":804}}'>
+      class Component extends DCLogic {
+        constructor(props) {
+          super(props);
+          this.state = { phase: 'idle', target: -1, cart: 0 };
+          this.timers = [];
+          this.root = null;
+          this.rootRef = (el) => { this.root = el; };
+          const H = (name, x, y, w, hh, dx, dy, dw, dh, lx, ly, roof, wall, isShop, intro) => ({ name, x, y, w, hh, dx, dy, dw, dh, gx: dx - dw / 2, gy: dy - dh / 2, lx, ly, roof, wall, isShop, intro });
+          this.houses = [
+            H('Nouveautés', 178, 241, 314, 230, 389, 431, 36, 52, 300, 214, '#B5524A', '#F6E3D3', true, '[Texte d\u2019accueil : les derniers articles arrivés sur l\u2019île.]'),
+            H('Catégorie 1', 549, 0, 168, 162, 667, 128, 34, 46, 633, 168, '#4E6E9E', '#E2E9F2', true, '[Présentation de cette catégorie de produits.]'),
+            Object.assign(H('Le marché', 853, 152, 141, 151, 921, 228, 70, 60, 923, 126, '#5F9C94', '#E5F0EC', true, '[Les bonnes affaires du moment, jusqu\u2019à [X]% de réduction.]'), { isStall: true }),
+            H('Catégorie 2', 753, 298, 205, 236, 898, 487, 36, 62, 852, 278, '#C9962F', '#F7EBCF', true, '[Présentation de cette deuxième catégorie.]'),
+            H('Notre histoire', 1031, 89, 209, 188, 1106, 228, 34, 52, 1140, 66, '#B98236', '#F5E8D2', false, '[Raconte ici qui tu es, pourquoi tu as créé la boutique et ce qui la rend unique. Ajoute un lien de contact.]')
+          ];
+        }
+        componentWillUnmount() { this.timers.forEach(clearTimeout); }
+        enter(i) {
+          if (this.state.phase !== 'idle') return;
+          this.setState({ phase: 'zoom', target: i });
+          if (this.houses[i].isStall) {
+            this.timers.push(setTimeout(() => this.setState({ phase: 'enter' }), 1100));
+            this.timers.push(setTimeout(() => this.setState({ phase: 'inside' }), 1700));
+            return;
+          }
+          this.timers.push(setTimeout(() => this.setState({ phase: 'door' }), 1150));
+          this.timers.push(setTimeout(() => this.setState({ phase: 'enter' }), 1900));
+          this.timers.push(setTimeout(() => this.setState({ phase: 'inside' }), 2600));
+        }
+        renderVals() {
+          const { phase, target, cart } = this.state;
+          const h = this.houses[target];
+          let s = 1, tx = 0, ty = 0;
+          if (h && phase !== 'idle') {
+            s = h.isStall ? (phase === 'zoom' ? 3 : 5) : (phase === 'enter' || phase === 'inside' ? 18 : 5);
+            tx = 720 - h.dx * s; ty = 402 - h.dy * s;
+          }
+          const opened = phase === 'door' || phase === 'enter' || phase === 'inside';
+          return {
+            rootRef: this.rootRef,
+            sceneTransform: 'translate(' + tx + 'px,' + ty + 'px) scale(' + s + ')',
+            sceneTransition: phase === 'enter' ? 'transform .7s ease-in' : 'transform 1.1s cubic-bezier(.65,0,.35,1)',
+            flash: phase === 'enter' ? 1 : 0,
+            idle: phase === 'idle',
+            insideRoom: phase === 'inside' && !(h && h.isStall),
+            insideStand: phase === 'inside' && !!(h && h.isStall),
+            flashColor: h && h.isStall ? '#F4F8F2' : '#FFE7A8',
+            cartCount: cart,
+            room: h || this.houses[0],
+            roomProducts: [{ name: 'Produit 1' }, { name: 'Produit 2' }, { name: 'Produit 3' }],
+            add: () => this.setState({ cart: this.state.cart + 1 }),
+            exit: () => { this.timers.forEach(clearTimeout); this.timers = []; this.setState({ phase: 'idle', target: -1 }); },
+            houses: this.houses.map((x, i) => ({ ...x, enter: () => this.enter(i), glow: opened && i === target && !x.isStall ? 1 : 0 }))
+          };
+        }
+      }
+    </script>
+  </body>
+</html>
