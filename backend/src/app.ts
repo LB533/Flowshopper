@@ -14,6 +14,7 @@ import { preferencesRouter } from './modules/preferences/preferences.routes.js';
 import { consentsRouter } from './modules/consents/consents.routes.js';
 import { analyticsRouter } from './modules/analytics/analytics.routes.js';
 import { meDataRouter } from './modules/me-data/me-data.routes.js';
+import { backofficeAuthRouter } from './modules/backoffice-auth/backoffice-auth.routes.js';
 
 export const app = express();
 
@@ -38,6 +39,7 @@ app.use('/me/preferences', preferencesRouter);
 app.use('/me/consents', consentsRouter);
 app.use('/analytics', analyticsRouter);
 app.use('/me/data', meDataRouter);
+app.use('/backoffice-auth', backofficeAuthRouter);
 
 app.use(notFound);
 app.use(errorHandler);
