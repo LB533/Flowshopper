@@ -181,6 +181,9 @@ npm run reco:smoke -- fallback   # the store's best sellers, in under 1.5 s
 docker compose start reco        # the AI is used again within 30 s
 ```
 
+To check the AI alone, like the site would talk to it (events, erasure), run
+`npm run reco:site-mock` in `backend/` while `reco` is running (CONTRACT.md § 8).
+
 Without Docker, for development with hot reload (PostgreSQL still runs in Docker):
 
 ```bash
