@@ -98,6 +98,24 @@ function allergenFilter(allergens: string[] | undefined): Prisma.ProductWhereInp
   return { allergenStatus: 'KNOWN', NOT: { allergens: { hasSome: allergens } } };
 }
 
+/** What a suggestion may show: active, in stock, and safe for these allergens. */
+export function showableWhere(allergens: string[]): Prisma.ProductWhereInput {
+  return { active: true, stock: { quantity: { gt: 0 } }, ...allergenFilter(allergens) };
+}
+
+/** The products of these ids that match `where`, each once, in the order of the ids. */
+export async function findCatalogProducts(
+  ids: string[],
+  where: Prisma.ProductWhereInput,
+): Promise<CatalogProduct[]> {
+  const rows = await prisma.product.findMany({
+    where: { ...where, id: { in: ids } },
+    select: PRODUCT_FIELDS,
+  });
+  const byId = new Map(rows.map((row) => [row.id, toCatalogProduct(row)]));
+  return [...new Set(ids)].flatMap((id) => byId.get(id) ?? []);
+}
+
 async function categoryFilter(categoryId: string | undefined): Promise<Prisma.ProductWhereInput> {
   if (!categoryId) return {};
   const categories = await prisma.category.findMany({ select: { id: true, parentId: true } });
