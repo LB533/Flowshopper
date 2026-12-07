@@ -129,10 +129,10 @@ describe('POST /backoffice-auth/login', () => {
   });
 
   it('refuses a wrong password', async () => {
-    await createAccount('admin@nook.test', 'ADMIN');
+    await createAccount('wrong-password-admin@nook.test', 'ADMIN');
 
     const res = await post('/backoffice-auth/login').send({
-      email: 'admin@nook.test',
+      email: 'wrong-password-admin@nook.test',
       password: 'incorrect password',
     });
 
@@ -144,10 +144,10 @@ describe('POST /backoffice-auth/login', () => {
   });
 
   it('returns the same error for an unknown email and a wrong password', async () => {
-    await createAccount('admin@nook.test', 'ADMIN');
+    await createAccount('comparison-admin@nook.test', 'ADMIN');
 
     const wrongPassword = await post('/backoffice-auth/login').send({
-      email: 'admin@nook.test',
+      email: 'comparison-admin@nook.test',
       password: 'incorrect password',
     });
 
@@ -177,8 +177,8 @@ describe('POST /backoffice-auth/login', () => {
 
 describe('GET /backoffice-auth/me', () => {
   it('returns the logged-in ADMIN account', async () => {
-    await createAccount('admin@nook.test', 'ADMIN');
-    const cookie = await logInAs('admin@nook.test');
+    await createAccount('me-admin@nook.test', 'ADMIN');
+    const cookie = await logInAs('me-admin@nook.test');
 
     const res = await request(app).get('/backoffice-auth/me').set('Cookie', cookie);
 
@@ -189,7 +189,7 @@ describe('GET /backoffice-auth/me', () => {
     expect(body).toMatchObject({
       success: true,
       code: 200,
-      data: { email: 'admin@nook.test', role: 'ADMIN' },
+      data: { email: 'me-admin@nook.test', role: 'ADMIN' },
     });
   });
 
@@ -261,8 +261,8 @@ describe('Back-office session isolation', () => {
   });
 
   it('does not accept a back-office cookie on store endpoints', async () => {
-    await createAccount('admin@nook.test', 'ADMIN');
-    const cookie = await logInAs('admin@nook.test');
+    await createAccount('store-cookie-admin@nook.test', 'ADMIN');
+    const cookie = await logInAs('store-cookie-admin@nook.test');
 
     const res = await request(app).get('/auth/me').set('Cookie', cookie);
 
@@ -270,8 +270,8 @@ describe('Back-office session isolation', () => {
   });
 
   it('rejects an expired back-office session', async () => {
-    await createAccount('admin@nook.test', 'ADMIN');
-    const cookie = await logInAs('admin@nook.test');
+    await createAccount('expired-admin@nook.test', 'ADMIN');
+    const cookie = await logInAs('expired-admin@nook.test');
 
     await prisma.authSession.updateMany({
       where: { app: 'BACKOFFICE' },
@@ -284,7 +284,7 @@ describe('Back-office session isolation', () => {
   });
 
   it('rejects a session belonging to another application', async () => {
-    const account = await createAccount('admin@nook.test', 'ADMIN');
+    const account = await createAccount('other-app-admin@nook.test', 'ADMIN');
     const session = await prisma.authSession.create({
       data: {
         accountId: account.id,
@@ -312,8 +312,8 @@ describe('Back-office session isolation', () => {
 
 describe('POST /backoffice-auth/logout', () => {
   it('revokes the session and clears the cookie', async () => {
-    await createAccount('admin@nook.test', 'ADMIN');
-    const cookie = await logInAs('admin@nook.test');
+    await createAccount('logout-admin@nook.test', 'ADMIN');
+    const cookie = await logInAs('logout-admin@nook.test');
 
     const logout = await post('/backoffice-auth/logout').set('Cookie', cookie);
 
@@ -340,10 +340,10 @@ describe('POST /backoffice-auth/logout', () => {
 
   it('does not revoke a store session when logging out of the back-office', async () => {
     const { createStoreSession } = await import('../auth/auth.service.js');
-    const account = await createAccount('admin@nook.test', 'ADMIN');
+    const account = await createAccount('logout-store-admin@nook.test', 'ADMIN');
 
     const storeSession = await createStoreSession(account.id);
-    const backofficeCookie = await logInAs('admin@nook.test');
+    const backofficeCookie = await logInAs('logout-store-admin@nook.test');
 
     await post('/backoffice-auth/logout').set('Cookie', backofficeCookie);
 

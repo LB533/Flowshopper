@@ -286,8 +286,21 @@ describe('GET /backoffice/sales', () => {
         chart: [
           {
             productId: 'P-ZERO',
+            name: 'Zero sales product',
             unitsSold: 0,
             revenueCents: 0,
+          },
+          {
+            productId: 'P-A',
+            name: 'Apple juice',
+            unitsSold: 3,
+            revenueCents: 600,
+          },
+          {
+            productId: 'P-B',
+            name: 'Banana bread',
+            unitsSold: 3,
+            revenueCents: 1500,
           },
         ],
       },
