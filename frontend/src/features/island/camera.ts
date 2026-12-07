@@ -1,7 +1,7 @@
 // Camera of the island (docs/island/SPEC.md § 6): a `translate() scale()` with origin 0 0 on the
 // island box, aiming the place's door at the centre of the screen. Pure functions, unit tested.
 
-import type { IslandVariant, Percent, Place } from './places';
+import { isOpenAir, type IslandVariant, type Percent, type Place } from './places';
 
 // Which image the screen gets, by its width / height ratio (SPEC § 3): the same choice as
 // `pickVariant()`, as media queries, so the CSS shows the right image before the JavaScript loads.
@@ -30,9 +30,10 @@ export function deviceOf(variant: IslandVariant): Device {
 export type Phase = 'idle' | 'zoom' | 'door' | 'enter' | 'inside';
 
 // [scale while zooming, scale when going in], per device and kind of place.
+// The campfire moves like the market (SPEC § 6).
 const SCALES: Record<Device, Record<Place['kind'], [number, number]>> = {
-  desktop: { house: [5, 18], stall: [3, 5] },
-  phone: { house: [4.5, 15], stall: [2.4, 3.6] },
+  desktop: { house: [5, 18], stall: [3, 5], campfire: [3, 5] },
+  phone: { house: [4.5, 15], stall: [2.4, 3.6], campfire: [2.4, 3.6] },
 };
 
 /** Scale of the camera for this step; the foldable uses the phone scales (SPEC § 6). */
@@ -79,7 +80,8 @@ export function nextStep(
   kind: Place['kind'],
   phase: Phase,
 ): { phase: Phase; delayMs: number } | null {
-  const step = (kind === 'house' ? HOUSE_STEPS : STALL_STEPS)[phase];
+  // Open-air places (market, campfire) have no door step.
+  const step = (isOpenAir(kind) ? STALL_STEPS : HOUSE_STEPS)[phase];
   return step ? { phase: step[0], delayMs: step[1] } : null;
 }
 

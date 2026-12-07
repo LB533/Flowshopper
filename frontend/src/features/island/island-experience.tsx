@@ -1,12 +1,12 @@
 'use client';
 
 import { usePathname, useRouter } from 'next/navigation';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { InteriorView } from '@/features/interior/interior-view';
 import { cameraScale, cameraTransform, cameraTransition, nextStep, type Phase } from './camera';
 import { IslandBar, IslandHint, WhereToBar } from './island-bar';
 import { IslandStage, hotspotId } from './island-stage';
-import { findPlace, placePath, slugFromPathname } from './places';
+import { findPlace, placePath, slugFromPathname, type Place } from './places';
 import { useIslandVariant, usePrefersReducedMotion } from './use-media-query';
 
 type Scene = {
@@ -17,13 +17,26 @@ type Scene = {
   isEntering: boolean;
 };
 
+// Colour of the veil while going in: warm for a house, light for the market, orange for the
+// campfire (SPEC § 6, step 3).
+const VEIL_CLASS: Record<Place['kind'], string> = {
+  house: 'bg-island-veil-warm',
+  stall: 'bg-island-veil-light',
+  campfire: 'bg-island-veil-fire',
+};
+
 const ISLAND: Scene = { phase: 'idle', slug: null, isEntering: false };
 
 /**
  * The whole home page: the island, the camera that enters a place, and the interior. The open
  * place is in the URL (`/place/<slug>`): Back leaves it, a direct link opens it without animation.
  */
-export function IslandExperience() {
+type IslandExperienceProps = {
+  /** What the page of the URL renders: the products of the open place, nothing on the island. */
+  children: ReactNode;
+};
+
+export function IslandExperience({ children }: IslandExperienceProps) {
   const router = useRouter();
   const urlSlug = slugFromPathname(usePathname());
   // Desktop, phone or foldable image: changes live when a phone is folded or unfolded.
@@ -111,11 +124,11 @@ export function IslandExperience() {
     >
       <IslandStage target={place} phase={scene.phase} camera={camera} onEnter={enter} />
 
-      {/* Veil while going in: warm for a house, light for the market (SPEC § 6, step 3). */}
+      {/* Veil while going in, coloured by the kind of place (VEIL_CLASS). */}
       <div
         aria-hidden="true"
         className={`pointer-events-none absolute inset-0 transition-opacity duration-600 ${
-          place?.kind === 'stall' ? 'bg-island-veil-light' : 'bg-island-veil-warm'
+          place ? VEIL_CLASS[place.kind] : ''
         } ${scene.phase === 'enter' ? 'opacity-100' : 'opacity-0'}`}
       />
 
@@ -132,6 +145,8 @@ export function IslandExperience() {
           key={place.slug}
           place={place}
           variant={variant}
+          isMotionReduced={prefersReducedMotion}
+          products={children}
           isEntering={scene.isEntering}
           onExit={exit}
         />

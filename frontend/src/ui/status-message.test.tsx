@@ -15,3 +15,15 @@ describe('StatusMessage', () => {
     expect(screen.getByRole('status')).toHaveClass('text-danger');
   });
 });
+
+describe('StatusMessage on a light surface', () => {
+  it('keeps the light mode colours', () => {
+    render(
+      <StatusMessage tone="danger" surface="light">
+        Products not loaded
+      </StatusMessage>,
+    );
+
+    expect(screen.getByRole('status')).toHaveClass('text-danger-on-light');
+  });
+});

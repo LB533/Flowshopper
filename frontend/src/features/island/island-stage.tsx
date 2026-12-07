@@ -3,7 +3,7 @@
 import { getImageProps } from 'next/image';
 import type { CSSProperties } from 'react';
 import { PHONE_IMAGE_QUERY, PHONE_UI_QUERY, isDoorLit, type Phase } from './camera';
-import { ISLAND_IMAGES, PLACES, type IslandVariant, type Place } from './places';
+import { ISLAND_IMAGES, PLACES, isOpenAir, type IslandVariant, type Place } from './places';
 
 const ALT =
   'Illustrated island of the store, with its houses, its market and its inhabitants. Each house is a section of the store.';
@@ -112,7 +112,8 @@ function PlaceSpot({ place, layout, isIdle, isDoorLit, onEnter }: PlaceSpotProps
         type="button"
         id={hotspotId(place.slug, layout)}
         onClick={() => onEnter(place.slug)}
-        aria-label={place.kind === 'stall' ? `Go to ${place.name}` : `Enter ${place.name}`}
+        // One goes *to* an open-air place, *into* a house.
+        aria-label={isOpenAir(place.kind) ? `Go to ${place.name}` : `Enter ${place.name}`}
         className="group absolute cursor-pointer rounded-3xl"
         style={percentBox(hotspot.x, hotspot.y, hotspot.w, hotspot.h)}
       >
