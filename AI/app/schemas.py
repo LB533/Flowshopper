@@ -88,8 +88,8 @@ class RecommendationData(BaseModel):
 
 
 class Event(BaseModel):
-    # One event of CONTRACT.md § 4.1. The type is checked per event once events are stored
-    # (an unknown type is then "rejected", not a 400 for the whole batch).
+    # One event of CONTRACT.md § 4.1. The type and the payload are checked per event (app/events.py):
+    # a wrong one is "rejected", not a 400 for the whole batch.
     model_config = ConfigDict(extra="ignore")
     id: UUID
     type: str = Field(min_length=1, max_length=50)
@@ -103,6 +103,16 @@ class Event(BaseModel):
 
 class EventBatch(BaseModel):
     events: list[Event] = Field(min_length=1, max_length=100)  # at most 100 per call (§ 4.1)
+
+
+class RejectedEvent(BaseModel):
+    id: str
+    reason: str
+
+
+class EventsData(BaseModel):
+    accepted: list[str]
+    rejected: list[RejectedEvent]
 
 
 class ErasureData(BaseModel):
