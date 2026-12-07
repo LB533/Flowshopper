@@ -66,7 +66,8 @@ The seed stops with an explicit error if one of them, or one of their columns, i
 TODO: installation steps for the other parts (back-office, simulator, recommendation system,
 mocks).
 
-TODO: how to get or rebuild the models. Model weights are never committed.
+Recommendation models: they are not in Git, the training writes them from the CSV files
+(AI/README.md § Training, one command, about 30 s).
 
 ## Configuration
 
@@ -154,12 +155,12 @@ the API. From the repository root:
 
 ```bash
 cp AI/.env.example AI/.env                       # then set RECO_API_KEY
-(cd AI && uv sync --group train && uv run --group train python -m reco.buy_again.train)  # ~20 s
+(cd AI && uv sync --group train && uv run --group train python -m reco.train)  # ~30 s, every model
 docker compose up --build reco
 ```
 
-Without the model files, the API still starts, `GET /health` answers `"modelReady": false` and Buy
-it again answers `503`. Without `RECO_API_KEY`, it refuses to start; the rest of the stack works
+Without the model files, the API still starts, `GET /health` answers `"modelReady": false` and every
+recommendation route answers `503`: the site shows its fallback. Without `RECO_API_KEY`, it refuses to start; the rest of the stack works
 without it.
 
 Without Docker, for development with hot reload (PostgreSQL still runs in Docker):

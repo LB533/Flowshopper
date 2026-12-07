@@ -116,7 +116,7 @@ services:
       MODELS_DIR: /app/models
       STATE_DIR: /app/state
     volumes:
-      # Written by the training (python -m reco.buy_again.train), read-only for the API.
+      # Written by the training (cd AI && uv run --group train python -m reco.train), read-only for the API.
       - ./AI/models:/app/models:ro
       # The API's own state: erased villagers must stay erased after a restart (CONTRACT.md § 5).
       - reco-state:/app/state

@@ -30,8 +30,33 @@ is not shared: every clone must run the command above once.
 
 ## Training
 
-The API serves precomputed files. To write them (about 20 s, CSV files in `Data/` at the
-repository root, or `DATA_DIR`):
+The API serves **precomputed files**: each training reads the CSV files (`Data/` at the repository
+root, or `DATA_DIR`), does the heavy work once, and writes `models/<feature>/` (`serving.joblib` and
+`meta.json`). The API loads them at startup and only reads them afterwards, which keeps every answer
+under a few milliseconds.
+
+`models/` is **not in Git** (no model weights, no data derived from the CSV files): every clone, and
+every machine that runs Docker, trains once. A route whose files are missing answers `503` "model not
+ready" and the site shows its fallback; `GET /health` lists the types that are loaded.
+
+Train everything (about 30 s), then restart the API:
+
+```bash
+uv run --group train python -m reco.train
+```
+
+| Folder | Training | Routes |
+|---|---|---|
+| `models/buy_again/` | `reco.buy_again.train` | `buy-again` |
+| `models/similar/` | `reco.similar.train` | `similar`, `replace` |
+| `models/popular/` | `reco.popular.train` | `popular`, `cold-start`, `search-rerank` |
+| `models/usual/` | `reco.usual.train` | `usual`, and `search-rerank` for the villager's products |
+| `models/for_you/` | `reco.for_you.train` | `for-you`, and `search-rerank` for the new products |
+
+Train again when the CSV files or the catalog change, and after erasures: every training leaves out
+the villagers listed in `state/`. The same data gives the same files (fixed seed).
+
+Each training on its own, Buy it again first (about 20 s):
 
 ```bash
 uv run --group train python -m reco.buy_again.train
@@ -103,7 +128,7 @@ README.md § Launch.
 | `POST /v1/recommendations/cold-start` | Built: for a villager without any order, the popular list where the declared favorite categories go up (`notebooks/05_cold_start.ipynb`), served from the files of Popular; reason codes `FAVORITE_CATEGORY` and `BEST_SELLER` |
 | `POST /v1/recommendations/usual` | Built: the villager's own products, frequency × recency (half-life 30 days), filtered on allergens; the reason codes of Buy it again |
 | `POST /v1/recommendations/for-you` | Built: products the villager never bought, from what similar villagers buy (item-based kNN, `notebooks/06_for_you.ipynb`), filtered on allergens and diets; reason code `ALSO_BOUGHT` |
-| `POST /v1/recommendations/search-rerank` | Request checked, then `503` "not built yet": the site shows its fallback |
+| `POST /v1/recommendations/search-rerank` | Built: the site's results with the villager's products first, then Picked for you, then the best sellers (`notebooks/07_search_rerank.ipynb`), from the models already loaded; a visitor keeps the site order, minus what the rules forbid |
 | `POST /v1/events` | Batch checked, then `503`: events are not stored yet, so the site keeps them and sends them again later |
 | `DELETE /v1/villagers/{villagerId}` | Built: recorded in `state/` before the `200`, forgotten by the loaded models, left out of the next training |
 
@@ -138,6 +163,7 @@ at the repository root (README.md § Installation), or from the `DATA_DIR` varia
 | `notebooks/04_popular_usual.ipynb` | Popular and usual: definitions compared on the shared protocol, and the choice (#28) |
 | `notebooks/05_cold_start.ipynb` | Cold start: history hidden down to 0–5 orders, favorites, the quality curve and the switch to Usual (#37) |
 | `notebooks/06_for_you.ipynb` | Picked for you: item kNN, SVD, content and hybrids on the products never bought, with catalog coverage (#36) |
+| `notebooks/07_search_rerank.ipynb` | Search reranking on simulated searches (one shelf of the target order): tiers usual, for you, popularity (#38) |
 
 [`eval/DATA.md`](eval/DATA.md): summary of the provided data, for both teams.
 

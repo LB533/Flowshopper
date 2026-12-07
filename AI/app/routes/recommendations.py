@@ -1,6 +1,6 @@
 """POST /v1/recommendations/* (CONTRACT.md § 3). Every route needs the key.
 
-The features that are not built yet answer 503 "model not ready": the site then shows its own
+A route whose model files are not loaded answers 503 "model not ready": the site then shows its own
 fallback (§ 3, Rules for the site), and never takes an empty list for a real answer.
 """
 
@@ -8,6 +8,7 @@ import pandas as pd
 from fastapi import APIRouter, Depends, Request
 
 from app.auth import require_key
+from app.models.search_rerank import rerank
 from app.responses import ApiError, Envelope, ok
 from app.schemas import (PERSONAL_TYPES, ProductRequest, RecommendationData, RecommendationRequest,
                          RecommendationType, SearchRerankRequest)
@@ -21,21 +22,6 @@ def check_consent(kind: RecommendationType, body: RecommendationRequest) -> None
     if kind in PERSONAL_TYPES and body.villagerId is None:
         raise ApiError(400, "Invalid request", [{"field": "villagerId",
                        "message": f"{kind} needs a villager (PERSONALIZATION consent)"}])
-
-
-def not_built(kind: RecommendationType) -> ApiError:
-    return ApiError(503, f"Model not ready: {kind} is not built yet")
-
-
-def _route(path: str, kind: RecommendationType, body_type: type[RecommendationRequest]) -> None:
-    # One POST route per type, all with the same behaviour until their feature is built.
-    def handler(body: body_type) -> dict:  # type: ignore[valid-type]
-        check_consent(kind, body)
-        raise not_built(kind)
-
-    handler.__name__ = f"recommend_{kind.lower()}"
-    router.add_api_route(path, handler, methods=["POST"], response_model=Envelope[RecommendationData],
-                         response_model_exclude_none=True, summary=f"{kind} recommendations")
 
 
 @router.post("/buy-again", response_model=Envelope[RecommendationData], summary="BUY_AGAIN recommendations")
@@ -104,6 +90,22 @@ def recommend_for_you(body: RecommendationRequest, request: Request) -> dict:
     return ok({"type": "FOR_YOU", "modelVersion": model.version, "items": items, "emptyReason": empty_reason})
 
 
+@router.post("/search-rerank", response_model=Envelope[RecommendationData], summary="SEARCH_RERANK recommendations")
+def recommend_search_rerank(body: SearchRerankRequest, request: Request) -> dict:
+    # The site's search results in a better order for this villager (notebooks/07_search_rerank).
+    # Without a villager (visitor, no consent), the site order is kept, minus what the rules forbid.
+    check_consent(RecommendationType.SEARCH_RERANK, body)
+    models = request.app.state.models
+    if "popular" not in models:  # its product table carries the rules (allergens, stock)
+        raise ApiError(503, "Model not ready: SEARCH_RERANK is not loaded")
+    today = pd.Timestamp.now(tz="UTC").normalize().tz_localize(None)
+    items, empty_reason = rerank(body.productIds, body.villagerId, body.preferences.allergens, body.limit,
+                                 set(body.excludeProductIds), today, models["popular"], models.get("usual"),
+                                 models.get("for_you"))
+    return ok({"type": "SEARCH_RERANK", "modelVersion": models["popular"].version, "items": items,
+               "emptyReason": empty_reason})
+
+
 def similar_items(kind: RecommendationType, body: ProductRequest, request: Request) -> dict:
     # SIMILAR and REPLACE follow the same rules (notebooks/03_similar_products § 7 and § 8): only the
     # type in the answer differs. emptyReason stays in the answer, null when the list is served.
@@ -127,10 +129,3 @@ def recommend_replace(body: ProductRequest, request: Request) -> dict:
     # Alternatives to a product out of stock or with a declared allergen. That product may itself be
     # out of stock (CONTRACT.md § 3); it is never among the items.
     return similar_items(RecommendationType.REPLACE, body, request)
-
-
-# The features not built yet: one route each, all answering 503 for now.
-for _path, _kind, _body in [
-    ("/search-rerank", RecommendationType.SEARCH_RERANK, SearchRerankRequest),
-]:
-    _route(_path, _kind, _body)
