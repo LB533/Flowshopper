@@ -10,6 +10,10 @@ export const BACKOFFICE_COOKIE = 'fs_backoffice';
 
 const NOT_LOGGED_IN = 'You need to log in';
 
+type BackofficeResponseLocals = {
+  backofficeAccount?: BackofficeAccount;
+};
+
 /** Reads the back-office session cookie. */
 export function backofficeSessionToken(cookies: unknown): string | null {
   if (typeof cookies !== 'object' || cookies === null) return null;
@@ -48,13 +52,14 @@ export const requireBackofficeAuth: RequestHandler = async (req, res, next) => {
     throw new HttpError(401, NOT_LOGGED_IN);
   }
 
-  res.locals.backofficeAccount = account;
+  (res.locals as BackofficeResponseLocals).backofficeAccount = account;
   next();
 };
 
 /** Returns the account established by requireBackofficeAuth. */
 export function currentBackofficeAccount(res: Response): BackofficeAccount {
-  const account: BackofficeAccount | undefined = res.locals.backofficeAccount;
+  const locals = res.locals as BackofficeResponseLocals;
+  const account = locals.backofficeAccount;
 
   if (!account) throw new HttpError(401, NOT_LOGGED_IN);
 

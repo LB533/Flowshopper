@@ -1,5 +1,6 @@
 import request from 'supertest';
 import { afterAll, beforeEach, describe, expect, it } from 'vitest';
+import { z } from 'zod';
 import { app } from '../../app.js';
 import { env } from '../../config/env.js';
 import type { AccountRole } from '../../generated/prisma/client.js';
@@ -8,6 +9,27 @@ import { resetDatabase, testPrisma as prisma } from '../../test/db.js';
 
 const ORIGIN = new URL(env.SITE_ORIGIN).origin;
 const PASSWORD = 'a long enough password';
+
+const successAccountSchema = z.object({
+  success: z.literal(true),
+  code: z.number(),
+  data: z.object({
+    email: z.string(),
+    role: z.enum(['ADMIN', 'STORE_MANAGER']),
+  }),
+});
+
+const successLogoutSchema = z.object({
+  success: z.literal(true),
+  code: z.number(),
+  data: z.null(),
+});
+
+const errorResponseSchema = z.object({
+  success: z.literal(false),
+  code: z.number(),
+  message: z.string(),
+});
 
 beforeEach(resetDatabase);
 afterAll(() => prisma.$disconnect());
@@ -67,7 +89,10 @@ describe('POST /backoffice-auth/login', () => {
     });
 
     expect(res.status).toBe(200);
-    expect(res.body).toMatchObject({
+
+    const body = successAccountSchema.parse(res.body);
+
+    expect(body).toMatchObject({
       success: true,
       code: 200,
       data: { email, role },
@@ -75,7 +100,7 @@ describe('POST /backoffice-auth/login', () => {
     expect(sessionCookie(res)).toMatch(/HttpOnly/);
     expect(sessionCookie(res)).toMatch(/SameSite=Lax/);
     expect(sessionCookie(res)).toMatch(/^fs_backoffice=/);
-    expect(JSON.stringify(res.body)).not.toContain(PASSWORD);
+    expect(JSON.stringify(body)).not.toContain(PASSWORD);
 
     const session = await prisma.authSession.findFirstOrThrow({
       where: { account: { email } },
@@ -93,7 +118,10 @@ describe('POST /backoffice-auth/login', () => {
     });
 
     expect(res.status).toBe(401);
-    expect(res.body).toMatchObject({
+
+    const body = errorResponseSchema.parse(res.body);
+
+    expect(body).toMatchObject({
       success: false,
       code: 401,
       message: 'Email or password incorrect',
@@ -109,7 +137,10 @@ describe('POST /backoffice-auth/login', () => {
     });
 
     expect(res.status).toBe(401);
-    expect(res.body.message).toBe('Email or password incorrect');
+
+    const body = errorResponseSchema.parse(res.body);
+
+    expect(body.message).toBe('Email or password incorrect');
   });
 
   it('returns the same error for an unknown email and a wrong password', async () => {
@@ -127,7 +158,11 @@ describe('POST /backoffice-auth/login', () => {
 
     expect(wrongPassword.status).toBe(401);
     expect(unknownEmail.status).toBe(401);
-    expect(wrongPassword.body).toEqual(unknownEmail.body);
+
+    const wrongPasswordBody = errorResponseSchema.parse(wrongPassword.body);
+    const unknownEmailBody = errorResponseSchema.parse(unknownEmail.body);
+
+    expect(wrongPasswordBody).toEqual(unknownEmailBody);
   });
 
   it('validates login input', async () => {
@@ -148,7 +183,10 @@ describe('GET /backoffice-auth/me', () => {
     const res = await request(app).get('/backoffice-auth/me').set('Cookie', cookie);
 
     expect(res.status).toBe(200);
-    expect(res.body).toMatchObject({
+
+    const body = successAccountSchema.parse(res.body);
+
+    expect(body).toMatchObject({
       success: true,
       code: 200,
       data: { email: 'admin@nook.test', role: 'ADMIN' },
@@ -162,7 +200,10 @@ describe('GET /backoffice-auth/me', () => {
     const res = await request(app).get('/backoffice-auth/me').set('Cookie', cookie);
 
     expect(res.status).toBe(200);
-    expect(res.body.data).toMatchObject({
+
+    const body = successAccountSchema.parse(res.body);
+
+    expect(body.data).toMatchObject({
       email: 'manager@nook.test',
       role: 'STORE_MANAGER',
     });
@@ -172,7 +213,10 @@ describe('GET /backoffice-auth/me', () => {
     const res = await request(app).get('/backoffice-auth/me');
 
     expect(res.status).toBe(401);
-    expect(res.body).toMatchObject({
+
+    const body = errorResponseSchema.parse(res.body);
+
+    expect(body).toMatchObject({
       success: false,
       code: 401,
       message: 'You need to log in',
@@ -274,7 +318,10 @@ describe('POST /backoffice-auth/logout', () => {
     const logout = await post('/backoffice-auth/logout').set('Cookie', cookie);
 
     expect(logout.status).toBe(200);
-    expect(logout.body).toMatchObject({
+
+    const body = successLogoutSchema.parse(logout.body);
+
+    expect(body).toMatchObject({
       success: true,
       code: 200,
       data: null,
@@ -305,8 +352,6 @@ describe('POST /backoffice-auth/logout', () => {
     });
 
     expect(storeSessionCount).toBe(1);
-
-    // This verifies the store session row was not deleted.
     expect(storeSession.token).toBeTruthy();
   });
 });
@@ -321,8 +366,9 @@ describe('Back-office protections', () => {
 
     expect(noOrigin.status).toBe(403);
     expect(otherSite.status).toBe(403);
-    expect(otherSite.body).toMatchObject({
-      message: 'Request origin not allowed',
-    });
+
+    const body = errorResponseSchema.parse(otherSite.body);
+
+    expect(body.message).toBe('Request origin not allowed');
   });
 });

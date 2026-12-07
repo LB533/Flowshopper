@@ -26,7 +26,17 @@ type SalesProduct = {
   revenueCents: number;
 };
 
-type RankedProduct = Omit<SalesProduct, 'productId'> & { productId: string };
+type RankedProduct = SalesProduct;
+
+type SalesData = {
+  items: SalesItem[];
+  activeProducts: { id: string; name: string; brand: string | null }[];
+};
+
+type SalesRankings = {
+  best: RankedProduct[];
+  worst: RankedProduct[];
+};
 
 /** Adds an order item's quantity and revenue to its product totals. */
 function aggregateSales(items: SalesItem[]): Map<string, SalesProduct> {
@@ -58,6 +68,7 @@ function rankProducts(
   return [...products]
     .sort((a, b) => {
       const difference = a.unitsSold - b.unitsSold;
+
       return direction === 'asc'
         ? difference || a.name.localeCompare(b.name)
         : -difference || a.name.localeCompare(b.name);
@@ -65,17 +76,8 @@ function rankProducts(
     .slice(0, limit);
 }
 
-/** Returns best and worst sellers and the totals for a confirmed-order period. */
-export async function getSalesDashboard(query: SalesQuery): Promise<{
-  period: { from: string; to: string };
-  totalUnitsSold: number;
-  totalRevenueCents: number;
-  bestSellers: { chart: RankedProduct[]; table: RankedProduct[] };
-  worstSellers: { chart: RankedProduct[]; table: RankedProduct[] };
-}> {
-  const from = new Date(query.from);
-  const to = new Date(query.to);
-
+/** Retrieves sales items and active products for the selected period. */
+async function getSalesData(from: Date, to: Date): Promise<SalesData> {
   const [items, activeProducts] = await Promise.all([
     prisma.orderItem.findMany({
       where: {
@@ -94,34 +96,65 @@ export async function getSalesDashboard(query: SalesQuery): Promise<{
     }),
   ]);
 
-  const totals = aggregateSales(items);
+  return { items, activeProducts };
+}
 
-  for (const product of activeProducts) {
-    if (!totals.has(product.id)) {
-      totals.set(product.id, {
-        productId: product.id,
-        name: product.name,
-        brand: product.brand,
-        unitsSold: 0,
-        revenueCents: 0,
-      });
-    }
+/** Adds active products without sales to the ranking data. */
+function addUnsoldProducts(
+  totals: Map<string, SalesProduct>,
+  products: SalesData['activeProducts'],
+): void {
+  for (const product of products) {
+    if (totals.has(product.id)) continue;
+
+    totals.set(product.id, {
+      productId: product.id,
+      name: product.name,
+      brand: product.brand,
+      unitsSold: 0,
+      revenueCents: 0,
+    });
   }
+}
 
+/** Builds the best- and worst-selling product rankings. */
+function buildSalesRankings(totals: Map<string, SalesProduct>, limit: number): SalesRankings {
   const products = [...totals.values()];
-  const best = rankProducts(
-    products.filter((product) => product.unitsSold > 0),
-    'desc',
-    query.limit,
-  );
-  const worst = rankProducts(products, 'asc', query.limit);
+
+  return {
+    best: rankProducts(
+      products.filter((product) => product.unitsSold > 0),
+      'desc',
+      limit,
+    ),
+    worst: rankProducts(products, 'asc', limit),
+  };
+}
+
+/** Returns best and worst sellers and the totals for a confirmed-order period. */
+export async function getSalesDashboard(query: SalesQuery): Promise<{
+  period: { from: string; to: string };
+  totalUnitsSold: number;
+  totalRevenueCents: number;
+  bestSellers: { chart: RankedProduct[]; table: RankedProduct[] };
+  worstSellers: { chart: RankedProduct[]; table: RankedProduct[] };
+}> {
+  const data = await getSalesData(new Date(query.from), new Date(query.to));
+  const totals = aggregateSales(data.items);
+
+  addUnsoldProducts(totals, data.activeProducts);
+
+  const rankings = buildSalesRankings(totals, query.limit);
 
   return {
     period: { from: query.from, to: query.to },
-    totalUnitsSold: items.reduce((sum, item) => sum + item.quantity, 0),
-    totalRevenueCents: items.reduce((sum, item) => sum + item.quantity * item.unitPriceCents, 0),
-    bestSellers: { chart: best, table: best },
-    worstSellers: { chart: worst, table: worst },
+    totalUnitsSold: data.items.reduce((sum, item) => sum + item.quantity, 0),
+    totalRevenueCents: data.items.reduce(
+      (sum, item) => sum + item.quantity * item.unitPriceCents,
+      0,
+    ),
+    bestSellers: { chart: rankings.best, table: rankings.best },
+    worstSellers: { chart: rankings.worst, table: rankings.worst },
   };
 }
 
@@ -199,5 +232,6 @@ export async function getStockDashboard(): Promise<{
 /** Returns only products currently requiring a stock alert. */
 export async function getStockAlerts(): Promise<StockRow[]> {
   const dashboard = await getStockDashboard();
+
   return dashboard.alerts.table;
 }

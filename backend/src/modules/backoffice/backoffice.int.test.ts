@@ -1,5 +1,6 @@
 import request from 'supertest';
 import { afterAll, beforeEach, describe, expect, it } from 'vitest';
+import { z } from 'zod';
 import { app } from '../../app.js';
 import { env } from '../../config/env.js';
 import type { AccountRole } from '../../generated/prisma/client.js';
@@ -11,6 +12,77 @@ const ORIGIN = new URL(env.SITE_ORIGIN).origin;
 const PASSWORD = 'a long enough password';
 const FROM = '2026-03-01T00:00:00.000Z';
 const TO = '2026-04-01T00:00:00.000Z';
+
+const errorResponseSchema = z.object({
+  success: z.literal(false),
+  code: z.number(),
+  message: z.string(),
+});
+
+const salesProductSchema = z.object({
+  productId: z.string(),
+  name: z.string(),
+  brand: z.string().nullable(),
+  unitsSold: z.number(),
+  revenueCents: z.number(),
+});
+
+const salesResponseSchema = z.object({
+  success: z.literal(true),
+  code: z.number(),
+  data: z.object({
+    period: z.object({
+      from: z.string(),
+      to: z.string(),
+    }),
+    totalUnitsSold: z.number(),
+    totalRevenueCents: z.number(),
+    bestSellers: z.object({
+      chart: z.array(salesProductSchema),
+      table: z.array(salesProductSchema),
+    }),
+    worstSellers: z.object({
+      chart: z.array(salesProductSchema),
+      table: z.array(salesProductSchema),
+    }),
+  }),
+});
+
+const stockRowSchema = z.object({
+  productId: z.string(),
+  name: z.string(),
+  brand: z.string().nullable(),
+  quantity: z.number(),
+  alertThreshold: z.number().nullable(),
+  status: z.object({
+    status: z.enum(['IN_STOCK', 'LOW', 'OUT_OF_STOCK']),
+    remaining: z.number().optional(),
+  }),
+  updatedAt: z.string().nullable().or(z.date().nullable()),
+  alert: z.boolean(),
+  alertType: z.enum(['MISSING_STOCK', 'OUT_OF_STOCK', 'LOW_STOCK']).nullable(),
+});
+
+const stockResponseSchema = z.object({
+  success: z.literal(true),
+  code: z.number(),
+  data: z.object({
+    stockLevels: z.object({
+      chart: z.array(stockRowSchema),
+      table: z.array(stockRowSchema),
+    }),
+    alerts: z.object({
+      chart: z.array(stockRowSchema),
+      table: z.array(stockRowSchema),
+    }),
+  }),
+});
+
+const stockAlertsResponseSchema = z.object({
+  success: z.literal(true),
+  code: z.number(),
+  data: z.array(stockRowSchema),
+});
 
 beforeEach(resetDatabase);
 afterAll(() => prisma.$disconnect());
@@ -41,6 +113,7 @@ function sessionCookie(res: request.Response): string {
   );
 
   if (!cookie) throw new Error('No fs_backoffice cookie in the response');
+
   return cookie.split(';')[0];
 }
 
@@ -54,6 +127,7 @@ async function logInAs(email: string, role: AccountRole = 'ADMIN'): Promise<stri
   });
 
   expect(res.status).toBe(200);
+
   return sessionCookie(res);
 }
 
@@ -114,7 +188,10 @@ describe('back-office authorization', () => {
     });
 
     expect(res.status).toBe(401);
-    expect(res.body).toMatchObject({
+
+    const body = errorResponseSchema.parse(res.body);
+
+    expect(body).toMatchObject({
       success: false,
       code: 401,
     });
@@ -183,42 +260,41 @@ describe('GET /backoffice/sales', () => {
       .set('Cookie', cookie);
 
     expect(res.status).toBe(200);
-    expect(res.body).toMatchObject({
-      success: true,
-      code: 200,
-      data: {
-        totalUnitsSold: 6,
-        totalRevenueCents: 2100,
-        bestSellers: {
-          chart: [
-            {
-              productId: 'P-B',
-              name: 'Banana bread',
-              unitsSold: 3,
-              revenueCents: 1500,
-            },
-            {
-              productId: 'P-A',
-              name: 'Apple juice',
-              unitsSold: 3,
-              revenueCents: 600,
-            },
-          ],
-        },
-        worstSellers: {
-          chart: [
-            {
-              productId: 'P-ZERO',
-              unitsSold: 0,
-              revenueCents: 0,
-            },
-          ],
-        },
+
+    const body = salesResponseSchema.parse(res.body);
+
+    expect(body.data).toMatchObject({
+      totalUnitsSold: 6,
+      totalRevenueCents: 2100,
+      bestSellers: {
+        chart: [
+          {
+            productId: 'P-A',
+            name: 'Apple juice',
+            unitsSold: 3,
+            revenueCents: 600,
+          },
+          {
+            productId: 'P-B',
+            name: 'Banana bread',
+            unitsSold: 3,
+            revenueCents: 1500,
+          },
+        ],
+      },
+      worstSellers: {
+        chart: [
+          {
+            productId: 'P-ZERO',
+            unitsSold: 0,
+            revenueCents: 0,
+          },
+        ],
       },
     });
 
-    expect(res.body.data.bestSellers.table).toEqual(res.body.data.bestSellers.chart);
-    expect(res.body.data.worstSellers.table).toEqual(res.body.data.worstSellers.chart);
+    expect(body.data.bestSellers.table).toEqual(body.data.bestSellers.chart);
+    expect(body.data.worstSellers.table).toEqual(body.data.worstSellers.chart);
   });
 
   it('returns 400 for an invalid reporting period', async () => {
@@ -258,10 +334,13 @@ describe('GET /backoffice/sales', () => {
       .set('Cookie', cookie);
 
     expect(res.status).toBe(200);
-    expect(res.body.data.totalUnitsSold).toBe(0);
-    expect(res.body.data.totalRevenueCents).toBe(0);
-    expect(res.body.data.bestSellers.chart).toEqual([]);
-    expect(res.body.data.worstSellers.chart.length).toBe(3);
+
+    const body = salesResponseSchema.parse(res.body);
+
+    expect(body.data.totalUnitsSold).toBe(0);
+    expect(body.data.totalRevenueCents).toBe(0);
+    expect(body.data.bestSellers.chart).toEqual([]);
+    expect(body.data.worstSellers.chart.length).toBe(3);
   });
 });
 
@@ -307,8 +386,9 @@ describe('GET /backoffice/stock', () => {
 
     expect(res.status).toBe(200);
 
-    const rows = res.body.data.stockLevels.table;
-    const stockOf = (id: string) => rows.find((row: { productId: string }) => row.productId === id);
+    const body = stockResponseSchema.parse(res.body);
+    const rows = body.data.stockLevels.table;
+    const stockOf = (id: string) => rows.find((row) => row.productId === id);
 
     expect(stockOf('P-IN-STOCK')).toMatchObject({
       quantity: 20,
@@ -340,8 +420,8 @@ describe('GET /backoffice/stock', () => {
       status: { status: 'OUT_OF_STOCK' },
     });
 
-    expect(res.body.data.stockLevels.chart).toEqual(res.body.data.stockLevels.table);
-    expect(res.body.data.alerts.chart).toEqual(res.body.data.alerts.table);
+    expect(body.data.stockLevels.chart).toEqual(body.data.stockLevels.table);
+    expect(body.data.alerts.chart).toEqual(body.data.alerts.table);
   });
 
   it('returns only products requiring stock alerts', async () => {
@@ -351,11 +431,9 @@ describe('GET /backoffice/stock', () => {
 
     expect(res.status).toBe(200);
 
-    expect(res.body.data.map((row: { productId: string }) => row.productId)).toEqual([
-      'P-EMPTY',
-      'P-LOW',
-      'P-MISSING',
-    ]);
+    const body = stockAlertsResponseSchema.parse(res.body);
+
+    expect(body.data.map((row) => row.productId)).toEqual(['P-EMPTY', 'P-LOW', 'P-MISSING']);
   });
 
   it('includes products exactly at their alert threshold', async () => {
@@ -369,8 +447,9 @@ describe('GET /backoffice/stock', () => {
     const res = await request(app).get('/backoffice/stock/alerts').set('Cookie', cookie);
 
     expect(res.status).toBe(200);
-    expect(res.body.data.map((row: { productId: string }) => row.productId)).toContain(
-      'P-IN-STOCK',
-    );
+
+    const body = stockAlertsResponseSchema.parse(res.body);
+
+    expect(body.data.map((row) => row.productId)).toContain('P-IN-STOCK');
   });
 });
