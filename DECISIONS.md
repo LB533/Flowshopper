@@ -321,6 +321,45 @@ They were drawn before the login routes existed (#106) and differ from them, and
 
 ---
 
+## 2026-12-08 — Target profiles of the store
+
+**Context.** Issue #21 asks for the target profiles. The store is for the villagers of the island,
+some of whom see poorly, press with difficulty or get lost with too much at once.
+
+**Positions.** No other position was recorded.
+
+**Decision.** Six profiles guide the design and the tests (docs/ACCESSIBILITY.md § 1): sees poorly,
+has trouble pressing, gets tired or lost with too much at once, uses only the keyboard, uses a
+screen reader, is sensitive to motion. The first three can declare their need (#32, #48); the store
+never guesses it from a behaviour.
+
+**Impact.** Web: the display needs, the accessibility audit (#51) and its tests.
+
+**Contract change.** None: the display needs stay in the site (CONTRACT.md § 2).
+
+---
+
+## 2026-12-07 — Real time: Socket.IO inside the site server
+
+**Context.** The back-office and the store must see an order confirmed and a stock change without
+reloading. Next.js does not hold WebSocket connections by itself.
+
+**Positions.**
+- A separate real-time service (Socket.IO), as first written in issue #21.
+- Socket.IO in the site server (Express), which already holds the sessions and confirms the
+  orders.
+
+**Decision.** Socket.IO in the site server (#44, #115): connections authenticated with the existing
+session cookies, one room per villager and one per back-office role, `order.confirmed` and
+`stock.updated` published after the payment's transaction commits.
+
+**Impact.** Web: `backend/src/lib/realtime.ts`, `socket-auth.ts`. No extra service in Docker. The
+store does not listen to the messages yet.
+
+**Contract change.** None.
+
+---
+
 ## 2026-12-06 — Cold start, for you, search reranking and events
 
 **Context.** Issue #90. Cold start (#37), Picked for you (#36), search reranking (#38) and the events
@@ -499,6 +538,23 @@ follows them. Nothing breaks meanwhile: unknown fields are ignored (§ 1).
 
 **Contract change.** Still `1.0.0-draft` (question 2 of § 9 stays open), new Changelog line:
 optional fields added (MINOR), examples and `503` cases clarified.
+
+---
+
+## 2026-12-01 — Stack of the recommendation system
+
+**Context.** The AI team needs a language and libraries to train the models and to serve the
+recommendation API of the contract.
+
+**Positions.** No other position was recorded.
+
+**Decision.** Python 3.13 managed with uv, FastAPI for the API (`AI/app/`), pandas, scikit-learn
+and LightGBM for the training and the evaluation (`AI/pyproject.toml`).
+
+**Impact.** AI: `AI/`. Web: the site calls it over HTTP only, as the contract says; Node is still
+needed at the root for the commit hook.
+
+**Contract change.** None.
 
 ---
 
@@ -743,5 +799,44 @@ without any review. CONTRIBUTING.md also asked to delete branches after merge.
 
 **Impact.** CONTRIBUTING.md §7 (Code review), §8 (Merge strategy) and §14 (Repository settings)
 are updated. The "Automatically delete head branches" setting stays disabled on GitHub.
+
+**Contract change.** None.
+
+---
+
+## 2026-11-23 — Git standards
+
+**Context.** Two teams work in the same repository and every change is reviewed (entry
+"Mandatory independent review").
+
+**Positions.** No other position was recorded.
+
+**Decision.** (CONTRIBUTING.md)
+1. Git Flow, light: `main` (stable), `dev` (integration, default branch), `feature/*` and `fix/*`
+   from `dev`; no direct push to `main` or `dev`.
+2. Conventional Commits, checked by husky and commitlint on every commit, and again by the CI.
+3. `feature/*` and `fix/*` → `dev`: rebase and merge; `dev` → `main`: merge commit.
+
+**Impact.** Both teams: `.husky/`, `commitlint.config.mjs`, the CI job "Commits, title, target
+branch and migrations".
+
+**Contract change.** None.
+
+---
+
+## 2026-11-23 — Stack of the site and split of the roles
+
+**Context.** The Web team builds the store, the back-office, the site server and its database;
+the AI team builds the recommendation system.
+
+**Positions.** No other position was recorded.
+
+**Decision.**
+1. Store: Next.js and Tailwind (`frontend/`).
+2. Site server: Express (`backend/`), PostgreSQL with Prisma.
+3. The split of the folders between the two teams is in CONTRIBUTING.md § 1. Each team owns its
+   folders; the contract and the decisions belong to both.
+
+**Impact.** Both teams: the repository layout, the review rules (a team reviews its own folders).
 
 **Contract change.** None.
