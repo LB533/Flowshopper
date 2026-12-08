@@ -152,6 +152,11 @@ test.describe('login and sign-up', () => {
 
     await signUp(page, newEmail(), 'a-long-enough-password');
 
+    // First the preferences onboarding (#32, e2e/preferences.spec.ts), skipped here.
+    await expect(page).toHaveURL('/welcome?next=%2F');
+    for (let step = 0; step < 3; step += 1) {
+      await page.getByRole('button', { name: 'Skip' }).click();
+    }
     await expect(page).toHaveURL('/');
     await expect(page.getByRole('button', { name: 'Account' })).toBeVisible();
   });
@@ -172,6 +177,11 @@ test.describe('login and sign-up', () => {
     const session = (await context.cookies()).find((cookie) => cookie.name === 'fs_store');
     expect(session?.expires).toBeGreaterThan(Date.now() / 1000 + 29 * 24 * 60 * 60);
 
+    // The onboarding (#32) has no account menu: skipped, then the island is read again.
+    for (let step = 0; step < 3; step += 1) {
+      await page.getByRole('button', { name: 'Skip' }).click();
+    }
+    await expect(page).toHaveURL('/');
     // Once the menu opens, the page is hydrated and its effects have run.
     await page.reload();
     await page.getByRole('button', { name: 'Account' }).click();
