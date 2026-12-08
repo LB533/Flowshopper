@@ -7,6 +7,41 @@ Each entry has: Date and title, Context, Positions, Decision, Impact, Contract c
 
 ---
 
+## 2026-12-08 — Login and sign-up pages: where they depart from the kit
+
+**Context.** The island kit gained its login and sign-up pages (`frontend/docs/island/SPEC.md`
+§ 8 bis, mockups `connexion.dc.html` and `inscription.dc.html`), with their own playful style.
+They were drawn before the login routes existed (#106) and differ from them, and from
+`frontend/CODING.md`, on several points. Choices made by the store owner on 2026-12-08.
+
+**Positions.**
+
+- Web team: proposes the points below with the #106 PR.
+- AI team: not concerned (store front only). TODO: confirm in the review of the PR.
+
+**Decision.**
+
+1. Only what works: no "Forgot password?", "Keep my passport open", magic link or SMS code,
+   and no villager name or lucky fruit at sign-up: the site server has no route for them and
+   stores only the email and the password. They come back when the server does. The sign-up
+   form keeps the strength meter, the confirmation and the terms checkbox (checked in the
+   browser only; the terms and privacy pages do not exist yet, #57).
+2. The password needs 12 characters, the site server's rule (2026-11-26), not the kit's 8.
+3. English texts and the routes `/login` and `/signup`, like the rest of the store (Island home
+   page, point 1).
+4. Contrast stays at 7:1: the greens under text are darkened (panel `#2A6322` → `#1F4F18`
+   instead of `#74C55F` → `#4C9F3C`, button `#2A6322` instead of `#5BB34A`, links and accents
+   `#2A6322`), the brown texts become `#4E3F2F`, and the fields' border becomes `#9A8358`
+   (3.5:1, so the field is seen). Decorations keep the kit's colours.
+5. The brand pill shows `[STORE NAME]` (not "Évasion Insulaire") and leads back to the island;
+   Lilou, the original welcome host of § 8 bis, is kept.
+
+**Impact.** Web only.
+
+**Contract change.** None.
+
+---
+
 ## 2026-12-06 — Cold start, for you, search reranking and events
 
 **Context.** Issue #90. Cold start (#37), Picked for you (#36), search reranking (#38) and the events

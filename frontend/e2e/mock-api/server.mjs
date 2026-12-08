@@ -1,10 +1,15 @@
 // A stand-in for the site server in the end-to-end tests: the CI runs them without the backend,
 // and the store reads the catalog on the server side (API_URL), where Playwright cannot catch the
 // requests. It answers the catalog routes in the site server's format, from the fictitious data
-// below. Started by playwright.config.ts; `node e2e/mock-api/server.mjs [port]` to try it alone.
+// below. It also stands in for the login routes (#106): the browser calls them directly, with
+// the session cookie, from the store's origin (CORS). Started by playwright.config.ts;
+// `node e2e/mock-api/server.mjs [port] [store origin]` to try it alone.
+import { randomUUID } from 'node:crypto';
 import { createServer } from 'node:http';
 
 const PORT = Number(process.argv[2] ?? 4100);
+// The only origin allowed to call with cookies, like SITE_ORIGIN on the site server.
+const STORE_ORIGIN = process.argv[3] ?? 'http://localhost:3100';
 
 // The category tree of the seeded catalog (same ids as the site server).
 const CATEGORIES = [
@@ -112,16 +117,145 @@ function categoryOf(item) {
   return { id: node.id, name: node.name };
 }
 
-function send(res, status, body) {
-  res.writeHead(status, { 'content-type': 'application/json' });
+function send(res, status, body, headers = {}) {
+  res.writeHead(status, { 'content-type': 'application/json', ...headers });
   res.end(JSON.stringify(body));
 }
 
 const ok = (res, data) => send(res, 200, { success: true, code: 200, data });
+const fail = (res, status, message, extra = {}) =>
+  send(res, status, { success: false, code: status, message, ...extra });
 
-createServer((req, res) => {
+// Accounts, by email: the password, as typed. The demo account exists from the start, like the
+// seed's demo accounts; the others are created by the sign-up tests (in memory, never saved).
+const DEMO_EMAIL = 'v-0001@nook.test';
+const DEMO_PASSWORD = 'demo-password-1234';
+const accounts = new Map([[DEMO_EMAIL, DEMO_PASSWORD]]);
+// Open sessions: the cookie's value gives the email.
+const sessions = new Map();
+const SESSION_COOKIE = 'fs_store';
+// An email that makes the server fail like a server in trouble, to test the message.
+const DOWN_EMAIL = 'down@nook.test';
+
+// The same rules and messages as the site server (backend modules/auth/auth.schemas.ts).
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+function fieldErrors(isSignUp, email, password) {
+  const errors = [];
+  if (!EMAIL_PATTERN.test(email)) {
+    errors.push({ field: 'email', message: 'Enter a valid email address' });
+  }
+  if (isSignUp && password.length < 12) {
+    errors.push({ field: 'password', message: 'The password must be at least 12 characters' });
+  }
+  if (!isSignUp && password.length === 0) {
+    errors.push({ field: 'password', message: 'Enter your password' });
+  }
+  return errors;
+}
+
+// The value of the session cookie sent with the request, if any.
+function sessionToken(req) {
+  const cookie = (req.headers.cookie ?? '')
+    .split(';')
+    .map((part) => part.trim().split('='))
+    .find(([name]) => name === SESSION_COOKIE);
+  return cookie?.[1];
+}
+
+function sessionEmail(req) {
+  return sessions.get(sessionToken(req));
+}
+
+function account(email) {
+  return { email, role: 'CUSTOMER', villagerId: 'V-TEST' };
+}
+
+function openSession(res, status, email) {
+  const token = randomUUID();
+  sessions.set(token, email);
+  send(
+    res,
+    status,
+    { success: true, code: status, data: account(email) },
+    {
+      'set-cookie': `${SESSION_COOKIE}=${token}; Path=/; HttpOnly; SameSite=Lax`,
+    },
+  );
+}
+
+async function readBody(req) {
+  const chunks = [];
+  for await (const chunk of req) chunks.push(chunk);
+  try {
+    return JSON.parse(Buffer.concat(chunks).toString() || '{}');
+  } catch {
+    return {};
+  }
+}
+
+// POST /auth/signup and /auth/login.
+async function logIn(req, res, isSignUp) {
+  const body = await readBody(req);
+  const email = String(body.email ?? '')
+    .trim()
+    .toLowerCase();
+  const password = String(body.password ?? '');
+  if (email === DOWN_EMAIL) {
+    res.writeHead(502, { 'content-type': 'text/html' });
+    return res.end('<html>Bad gateway</html>');
+  }
+  const errors = fieldErrors(isSignUp, email, password);
+  if (errors.length > 0) return fail(res, 400, 'Invalid request', { errors });
+  if (isSignUp) {
+    if (accounts.has(email)) return fail(res, 409, 'An account already exists with this email');
+    accounts.set(email, password);
+    return openSession(res, 201, email);
+  }
+  if (accounts.get(email) !== password) return fail(res, 401, 'Email or password incorrect');
+  return openSession(res, 200, email);
+}
+
+// The headers that let the store's pages call with cookies, on every answer (CORS).
+function allowStore(req, res) {
+  if (req.headers.origin !== STORE_ORIGIN) return;
+  res.setHeader('access-control-allow-origin', STORE_ORIGIN);
+  res.setHeader('access-control-allow-credentials', 'true');
+  res.setHeader('vary', 'Origin');
+}
+
+createServer(async (req, res) => {
   const url = new URL(req.url ?? '/', `http://localhost:${PORT}`);
   const path = url.pathname;
+  allowStore(req, res);
+
+  // The browser asks first whether it may send JSON with cookies (preflight).
+  if (req.method === 'OPTIONS') {
+    res.writeHead(204, {
+      'access-control-allow-methods': 'GET,POST,PUT,DELETE',
+      'access-control-allow-headers': 'Content-Type',
+    });
+    return res.end();
+  }
+  if (req.method === 'POST' && path === '/auth/signup') return logIn(req, res, true);
+  if (req.method === 'POST' && path === '/auth/login') return logIn(req, res, false);
+  if (path === '/auth/me') {
+    const email = sessionEmail(req);
+    return email ? ok(res, account(email)) : fail(res, 401, 'You need to log in');
+  }
+  if (req.method === 'POST' && path === '/auth/logout') {
+    // This session only: the tests run in parallel with the same demo account.
+    if (!sessionEmail(req)) return fail(res, 401, 'You need to log in');
+    sessions.delete(sessionToken(req));
+    return send(
+      res,
+      200,
+      { success: true, code: 200, data: null },
+      {
+        'set-cookie': `${SESSION_COOKIE}=; Path=/; Max-Age=0; HttpOnly; SameSite=Lax`,
+      },
+    );
+  }
 
   if (path === '/health') return ok(res, { database: 'up' });
   if (path === '/products/filters') {

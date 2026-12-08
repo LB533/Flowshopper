@@ -77,8 +77,11 @@ export async function ProductTitle({ id }: { id: string }) {
 Writes (add to cart, forms) are sent by a Client Component with `fetch` to
 `NEXT_PUBLIC_API_URL`, with `credentials: 'include'` for the session cookie, and read the same
 response format with `parseApiResponse` (`lib/api/response.ts`). The site server allows the
-store's origin (CORS). The shared client (`lib/api/browser.ts`) and the CORS setting are added
-with the first write (the cart).
+store's origin (CORS). Use the shared client, `apiSend` (`lib/api/browser.ts`): like `apiGet`,
+it never throws.
+
+A read that depends on who is logged in passes the session cookie on:
+`apiGet(path, schema, { withSession: true })` (`features/auth/session.ts`).
 
 After a write, call `router.refresh()` so that Server Components read the new data.
 

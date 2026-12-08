@@ -131,8 +131,9 @@ jobs:
       - run: npm run lint
       - name: Unit tests (Vitest)
         run: npm test
+      # Built for the end-to-end tests: the browser calls their mock site server (port 4100).
       - name: Build (also checks the types)
-        run: npm run build
+        run: npm run build:e2e
       - name: Install the browser of the end-to-end tests
         run: npx playwright install --with-deps chromium
       # Desktop and phone (portrait, landscape), with an axe accessibility check on every page.

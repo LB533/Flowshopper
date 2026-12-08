@@ -149,6 +149,40 @@ Les décors sont fournis en composants React (SVG). Ils utilisent la lumière et
 
 Un état global côté client (Context ou Zustand), persistant dans `localStorage` (avec `try/catch`). « Ajouter » incrémente le panier et le compteur se met à jour partout. La page panier et le paiement sont **hors périmètre de cette étape**.
 
+## 8 bis. Compte : connexion et inscription
+
+Pages `/connexion` et `/inscription` (maquettes : `docs/mockups/connexion.dc.html` et `inscription.dc.html`). Ces deux pages suivent leur **propre style**, plus ludique, validé à part.
+
+**Mise en page**
+- Fond ciel `#DDF1F7` avec un motif de feuilles menthe, des nuages blancs ronds et deux collines vertes en bas.
+- Une carte centrée (largeur max 920 px, rayon 30, bordure `3px #F0E2BF`, socle `0 12px 0 #CDB892`). Elle passe en une colonne sur téléphone (le panneau vert au-dessus du formulaire).
+
+**Panneau vert** (dégradé `#74C55F` → `#4C9F3C`, petits points blancs)
+- La pastille de marque « Évasion Insulaire » et le badge jaune `#F7C92F` « PASS ÎLE ».
+- Un médaillon crème avec un dessin : île au palmier (connexion) ou tente (inscription).
+- Le titre « Bon retour sur l'île ! » ou « En route vers l'aventure ! », puis le texte.
+- Une bulle de **Lilou — Accueil de l'île** (personnage original).
+
+**Formulaire** (fond `#FFFCF4`)
+- Des onglets Connexion / Inscription, qui sont deux liens vers les deux pages.
+- Les champs ont une icône, un fond `#FFF6E1`, une bordure `2px #EEDDB0` et un rayon de 14.
+- Le mot de passe a un bouton œil pour l'afficher.
+- **Connexion** : e-mail, mot de passe, « Mot de passe oublié ? », « Garder mon passeport ouvert », bouton vert « Embarquer vers mon île » (`#5BB34A`, bord bas `4px #3E8A30`).
+- **Inscription** :
+  - nom du villageois ;
+  - **fruit porte-bonheur** à choisir parmi pêche, pomme, poire, cerise et orange (un seul choix, bouton actif en jaune) ;
+  - e-mail ;
+  - mot de passe avec **jauge de solidité** à 4 niveaux (Fragile, Moyen, Solide, Très solide) ;
+  - confirmation du mot de passe ;
+  - case « J'accepte les conditions générales de vente et la politique de confidentialité » ;
+  - bouton « Créer mon passeport ».
+- **Services rapides** : « Lien magique par e-mail » et « Code par SMS ».
+
+**Règles**
+- **Ne jamais utiliser de noms ou d'éléments de jeux existants** (NookLink, Tom Nook, Dodo, Marie, clochettes…). Tout est original.
+- L'authentification réelle (fournisseur, sessions) est **à brancher plus tard**. Pour l'instant, les formulaires valident côté client (e-mail, 8 caractères minimum, mots de passe identiques, case acceptée) et affichent les erreurs sous les champs.
+- Ajouter un bouton « Mon compte » (icône) dans la barre de l'île, à côté du panier. Il mène à `/connexion`.
+
 ## 9. Hors périmètre / à ne pas faire
 
 - Ne pas redessiner l'île en code : on utilise les images fournies.

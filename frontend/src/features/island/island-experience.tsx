@@ -34,9 +34,11 @@ const ISLAND: Scene = { phase: 'idle', slug: null, isEntering: false };
 type IslandExperienceProps = {
   /** What the page of the URL renders: the products of the open place, nothing on the island. */
   children: ReactNode;
+  /** The account button of the island bar, read on the server ("Log in" or "Account"). */
+  account: ReactNode;
 };
 
-export function IslandExperience({ children }: IslandExperienceProps) {
+export function IslandExperience({ children, account }: IslandExperienceProps) {
   const router = useRouter();
   const urlSlug = slugFromPathname(usePathname());
   // Desktop, phone or foldable image: changes live when a phone is folded or unfolded.
@@ -134,7 +136,7 @@ export function IslandExperience({ children }: IslandExperienceProps) {
 
       {isIdle && (
         <>
-          <IslandBar onEnter={enter} />
+          <IslandBar onEnter={enter} account={account} />
           <IslandHint />
           <WhereToBar onEnter={enter} />
         </>
