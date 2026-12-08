@@ -409,12 +409,12 @@ Docker images, from the repository root: `docker compose build migrate server si
 | [`AI/eval/DATA.md`](AI/eval/DATA.md) | Provided data: columns, identifiers, allergens, import | Both |
 | [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) | Overview, components, data flows (with the fallback), data model, technical choices, performance, known limits | Web |
 | [`docs/ACCESSIBILITY.md`](docs/ACCESSIBILITY.md) | Accessibility: target profiles, the audit (#51), the declared needs (#48), the checks and the known limits | Web |
-| `docs/PRIVACY.md` | Personal data and consents. TODO: to be written | Web |
+| [`docs/PRIVACY.md`](docs/PRIVACY.md) | Data register, minimization, consents, pseudonyms and roles, rights, third parties, GDPR, known limits | Web |
 | [`docs/PAYMENT.md`](docs/PAYMENT.md) | Payment: provider, flow, webhooks, local testing | Web |
 | [`docs/BUY_AGAIN.md`](docs/BUY_AGAIN.md) | Buy it again: protocol, features, models, threshold, rules, results | AI |
-| `docs/INSTRUMENTATION.md` | Event collection. TODO: to be written | Web |
+| [`docs/INSTRUMENTATION.md`](docs/INSTRUMENTATION.md) | Purposes, event catalog, collection, failures, the 4 back-office views, decisions from the data | Web |
 | [`docs/SIMULATOR.md`](docs/SIMULATOR.md) | Traffic simulator: villagers, profiles, marking, summary, limits | Web |
-| `docs/TESTING.md` | Test strategy. TODO: to be written | Web |
+| [`docs/TESTING.md`](docs/TESTING.md) | Strategy, unit, end-to-end and accessibility tests, coverage, CI, manual checks, commands | Web |
 
 ## Team
 
