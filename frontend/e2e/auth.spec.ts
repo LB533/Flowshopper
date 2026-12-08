@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
+import { openMenu } from './menu';
 
 // WCAG 2.2 A and AA, plus the AAA contrast rule (CODING.md § Accessibility).
 const AXE_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'wcag2aaa'];
@@ -35,30 +36,31 @@ test.describe('login and sign-up', () => {
   test('a villager logs in from a place, comes back to it, then logs out', async ({ page }) => {
     await page.goto('/product/T-food-bakery-1');
 
+    await openMenu(page);
     await page.getByRole('link', { name: 'Log in' }).click();
     await expect(page).toHaveURL('/login?next=%2Fproduct%2FT-food-bakery-1');
     await logIn(page, DEMO_EMAIL, DEMO_PASSWORD);
 
     await expect(page).toHaveURL('/product/T-food-bakery-1');
-    const account = page.getByRole('button', { name: 'Account' });
-    await account.click();
+    await openMenu(page);
     await expect(page.getByText(DEMO_EMAIL)).toBeVisible();
 
     await page.getByRole('button', { name: 'Log out' }).click();
 
-    // The focus is not lost: it goes to "Log in", which replaces the menu.
+    // The focus is not lost: it goes to "Log in", which replaces the account in the menu.
     await expect(page.getByRole('link', { name: 'Log in' })).toBeFocused();
     await expect(
       page.getByRole('status').filter({ hasText: 'You are logged out.' }),
     ).toBeAttached();
   });
 
-  test('the island bar knows who is logged in', async ({ page }) => {
+  test('the menu of the island knows who is logged in', async ({ page }) => {
     await page.goto('/login');
     await logIn(page, DEMO_EMAIL, DEMO_PASSWORD);
 
     await expect(page).toHaveURL('/');
-    await expect(page.getByRole('button', { name: 'Account' })).toBeVisible();
+    await openMenu(page);
+    await expect(page.getByRole('button', { name: 'Log out' })).toBeVisible();
     await expect(page.getByRole('link', { name: 'Log in' })).toHaveCount(0);
   });
 
@@ -158,7 +160,8 @@ test.describe('login and sign-up', () => {
       await page.getByRole('button', { name: 'Skip' }).click();
     }
     await expect(page).toHaveURL('/');
-    await expect(page.getByRole('button', { name: 'Account' })).toBeVisible();
+    await openMenu(page);
+    await expect(page.getByRole('button', { name: 'Log out' })).toBeVisible();
   });
 
   test('the browser renews the session itself, at most once an hour', async ({ page, context }) => {
@@ -184,7 +187,7 @@ test.describe('login and sign-up', () => {
     await expect(page).toHaveURL('/');
     // Once the menu opens, the page is hydrated and its effects have run.
     await page.reload();
-    await page.getByRole('button', { name: 'Account' }).click();
+    await openMenu(page);
     await expect(page.getByRole('button', { name: 'Log out' })).toBeVisible();
     expect(renewals).toEqual(['POST']);
   });
@@ -230,12 +233,12 @@ test.describe('login and sign-up', () => {
     });
   }
 
-  test('has no accessibility violation with the account menu open', async ({ page }) => {
+  test('has no accessibility violation with the menu open', async ({ page }) => {
     await page.goto('/login');
     await logIn(page, DEMO_EMAIL, DEMO_PASSWORD);
     await expect(page).toHaveURL('/');
     await page.goto('/product/T-food-bakery-1');
-    await page.getByRole('button', { name: 'Account' }).click();
+    await openMenu(page);
 
     const results = await new AxeBuilder({ page }).withTags(AXE_TAGS).analyze();
 

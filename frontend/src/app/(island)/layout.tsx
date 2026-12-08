@@ -10,7 +10,7 @@ import { IslandExperience } from '@/features/island/island-experience';
 export default function IslandLayout({ children }: LayoutProps<'/'>) {
   return (
     <>
-      <IslandExperience account={<AccountStatus look="island" />}>{children}</IslandExperience>
+      <IslandExperience account={<AccountStatus look="menu" />}>{children}</IslandExperience>
       <CartStatus />
     </>
   );

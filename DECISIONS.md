@@ -7,6 +7,39 @@ Each entry has: Date and title, Context, Positions, Decision, Impact, Contract c
 
 ---
 
+## 2026-12-08 — Round menu, and the product page in the island's look
+
+**Context.** The bars across the top of the pages grew with the places, the search, the account
+and the cart, and hid the top of the island. The product page still had the plain look of the
+first pages. Choices made by the store owner on 2026-12-08.
+
+**Positions.**
+
+- Web team: proposes the points below with the #108 PR.
+- AI team: not concerned.
+
+**Decision.**
+
+1. No bar across the top of any page: the store name on a glass pill on the left (a link back to
+   the island outside of it), and on the right the cart, a round button with a bag and the count,
+   and a round menu button.
+2. The menu is a panel that opens below the button, on the right (`features/island/site-menu.tsx`,
+   WAI-ARIA disclosure, not an ARIA menu): the search, the places of the island, and the account
+   ("Log in", or the email and "Log out"). Escape or a click elsewhere closes it; Escape gives the
+   focus back to the button.
+3. The phone island keeps its "Where do you want to go?" bar at the bottom.
+4. The product page has the island's look, like the cart and the search: the island blurred
+   behind, a white card with the photo, the price and "Add", then cards for the allergens, the
+   labels and the nutrition; one column on a phone.
+
+**Impact.** The island bar, the frame of `/cart`, `/search` and `/product/<id>`
+(`IslandPageShell`) and the plain pages' header use the menu; `AccountMenu` gets a `menu` look;
+the e2e tests open the menu first (`e2e/menu.ts`).
+
+**Contract change.** None.
+
+---
+
 ## 2026-12-08 — Search: the results page, the search bars and the filters
 
 **Context.** Issue #108 asks for a search bar on every page, a results page `/search?q=…`, the
@@ -23,8 +56,8 @@ Choices made by the store owner on 2026-12-08.
 
 1. The results page has the island's look, like the cart: the island blurred behind, a glass bar,
    the text on opaque cards (`features/island/island-page-shell.tsx`, shared with `/cart`).
-2. The island bar has a search field on a wide screen and a magnifying glass on a phone, which
-   opens `/search` with its field ready to type. The other bars (cart, plain pages) have the field.
+2. Every page can search: the field is in the round menu (see "Round menu"). `/search` opened
+   with nothing asked has its field ready to type.
 3. Filters and sort apply with "Show results", never at each change (WCAG 3.2.2), and work
    without JavaScript (a GET form). On a phone they are folded under "Filters and sort".
 4. Without a chosen sort, "Best match": the site server's order, which may be the AI's.

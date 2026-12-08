@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
+import { enterPlace } from './menu';
 
 // WCAG 2.2 A and AA, plus the AAA contrast rule (CODING.md § Accessibility).
 const AXE_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'wcag2aaa'];
@@ -22,10 +23,7 @@ test.describe('catalog in the places of the island', () => {
     page,
   }) => {
     await page.goto('/');
-    await page
-      .getByRole('navigation', { name: /Places of the island|Where do you want to go/ })
-      .getByRole('button', { name: 'Category 1' })
-      .click();
+    await enterPlace(page, 'Category 1');
     const pantry = page.getByRole('navigation', { name: 'Pages of Pantry' });
     await expect(pantry).toContainText('Products 1 to 12 of 14', { timeout: 5000 });
 
@@ -109,7 +107,7 @@ test.describe('product page', () => {
     await page.goto('/product/NOPE');
 
     await expect(page.getByRole('heading', { level: 1, name: 'Product not found' })).toBeVisible();
-    await expect(page.getByRole('link', { name: 'Back to the island' })).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Back to the island', exact: true })).toBeVisible();
   });
 
   test('says when the site server does not answer, and offers to try again', async ({ page }) => {

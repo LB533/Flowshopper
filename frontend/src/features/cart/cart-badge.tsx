@@ -5,20 +5,19 @@ import { useCartCount } from './cart-store';
 
 type CartBadgeProps = {
   /**
-   * "action": dark button colour (island bars); "glass": frosted glass (phone interiors);
-   * "site": the header of the other pages.
+   * "action": a dark round button, beside the round menu of every bar; "glass": frosted glass
+   * (phone interiors).
    */
-  look: 'action' | 'glass' | 'site';
+  look: 'action' | 'glass';
   /** On the cart page itself (its layout says so: no pathname hook, which blocks prerendering). */
   isCurrentPage?: boolean;
 };
 
 const LOOKS = {
   action:
-    'h-island-target min-w-island-target rounded-island-button bg-island-action px-3.5 font-display text-island-ui font-medium text-island-on-action',
+    'h-12 min-w-12 rounded-full bg-island-action px-3.5 font-display text-island-ui font-medium text-island-on-action shadow-island-chip',
   glass:
     'h-island-target min-w-island-target rounded-island-button px-3.5 font-display text-island-ui font-medium text-island-ink island-glass',
-  site: 'min-h-target min-w-target rounded-lg px-3 font-medium underline-offset-2 hover:underline',
 } as const;
 
 /** "1 item" / "3 items". */
@@ -27,8 +26,8 @@ export function formatItemCount(count: number): string {
 }
 
 /**
- * Cart counter of every bar, a link to the cart page (#107): "Cart · N" on desktop, a bag icon
- * and N on the phone island bar.
+ * Cart counter of every bar, a link to the cart page (#107): a round button with a bag and N
+ * beside the menu; "Cart · N" in the glass of the phone interiors.
  */
 export function CartBadge({ look, isCurrentPage = false }: CartBadgeProps) {
   const count = useCartCount();
@@ -40,13 +39,11 @@ export function CartBadge({ look, isCurrentPage = false }: CartBadgeProps) {
       className={`flex shrink-0 items-center justify-center gap-1.5 whitespace-nowrap ${LOOKS[look]}`}
     >
       <span className="sr-only">Cart: {formatItemCount(count)}</span>
-      {/* Desktop, and the phone interiors: "Cart · N". */}
-      <span aria-hidden="true" className={look === 'action' ? 'phone:hidden' : undefined}>
-        Cart · {count}
-      </span>
-      {/* Phone island bar: bag icon and N. */}
-      {look === 'action' && (
-        <span aria-hidden="true" className="hidden items-center gap-1.5 phone:flex">
+      {look === 'glass' ? (
+        <span aria-hidden="true">Cart · {count}</span>
+      ) : (
+        // A bag and N: the words are for screen readers, above.
+        <span aria-hidden="true" className="flex items-center gap-1.5">
           <svg
             width="18"
             height="18"

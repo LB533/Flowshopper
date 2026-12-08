@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
+import { openMenu } from './menu';
 
 // WCAG 2.2 A and AA, plus the AAA contrast rule (CODING.md § Accessibility).
 const AXE_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'wcag2aaa'];
@@ -31,21 +32,13 @@ function results(page: Page) {
 }
 
 test.describe('search', () => {
-  test('finds a product from the bar of the island', async ({ page }) => {
+  test('finds a product from the menu of the island', async ({ page }) => {
     await page.goto('/');
 
+    await openMenu(page);
     const box = page.getByRole('searchbox', { name: 'Search the store' });
-    if (await box.isVisible()) {
-      await box.fill('juices');
-      await box.press('Enter');
-    } else {
-      // The phone has a magnifying glass; the field of the results page is then ready to type.
-      await page.getByRole('link', { name: 'Search the store' }).click();
-      const field = page.getByRole('searchbox', { name: 'What are you looking for?' });
-      await expect(field).toBeFocused();
-      await field.fill('juices');
-      await field.press('Enter');
-    }
+    await box.fill('juices');
+    await box.press('Enter');
 
     await expect(page).toHaveURL('/search?q=juices');
     await expect(page.getByRole('heading', { name: '2 products for “juices”' })).toBeVisible();
@@ -124,8 +117,9 @@ test.describe('search', () => {
     await expect(page.getByText('Type the name of a product, a brand or a category')).toBeVisible();
   });
 
-  test('searches from the header of a product page', async ({ page }) => {
+  test('searches from the menu of a product page', async ({ page }) => {
     await page.goto('/product/T-food-bakery-1');
+    await openMenu(page);
 
     const box = page.getByRole('searchbox', { name: 'Search the store' });
     await box.fill('low stock');

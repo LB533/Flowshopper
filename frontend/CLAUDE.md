@@ -58,16 +58,21 @@ page").
   style, `account-*` tokens, adapted in DECISIONS.md "Login and sign-up pages"), sent from the
   browser to the site server, which sets the session cookie `fs_store`. `readAccount()` reads
   `/auth/me` on the server with that cookie, without renewing the session (`X-Session-Renewal:
-  skip`); every bar shows "Log in" or "Account" (`AccountStatus`), and for a villager the browser
-  renews the session itself (`SessionRenewal`, `POST /auth/renew`, #117). The browser's address of the site server, `NEXT_PUBLIC_API_URL`, is written
-  into the build: the e2e tests need `npm run build:e2e`.
+  skip`); the round menu shows "Log in", or the email, "Your preferences" (#32) and "Log out"
+  (`AccountStatus`), and for a villager the browser renews the session itself (`SessionRenewal`,
+  `POST /auth/renew`, #117). The browser's address of the site server, `NEXT_PUBLIC_API_URL`, is
+  written into the build: the e2e tests need `npm run build:e2e`.
 - **Cart** (#107, DECISIONS.md "Cart"): a logged-in villager's cart is the site server's, read
   on the server by every layout (`CartStatus`) and changed from the browser; a visitor's cart
   stays in `localStorage` and is added to the villager's cart at login
   (`src/features/cart/cart-store.ts`). Every bar has the counter, a link to `/cart` (island
   look, island blurred behind). Payment is out of scope (#33).
-- **Search** (#108, DECISIONS.md "Search"): every bar searches (`features/search/`), the island
-  bar with a field on a wide screen and a magnifying glass on a phone. `/search` keeps the words,
+- **Round menu** (DECISIONS.md "Round menu"): no bar across the top; the store name on the
+  left, the round cart and the round menu (`features/island/site-menu.tsx`: search, places,
+  account) on the right, on every page. `/cart`, `/search` and `/product/<id>` share the island's
+  look (`IslandPageShell`).
+- **Search** (#108, DECISIONS.md "Search"): the field is in the round menu
+  (`features/search/`). `/search` keeps the words,
   filters, sort and page in the URL (`search-params.ts`), reads `GET /products` with the session
   (the AI may reorder), and applies the filters with "Show results" only.
 - **Never**: redraw the island in code, add characters, invent texts, prices or names. Keep the

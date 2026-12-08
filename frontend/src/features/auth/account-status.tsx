@@ -4,7 +4,7 @@ import { SessionRenewal } from './session-renewal';
 import { readAccount } from './session';
 
 type AccountStatusProps = {
-  look: 'island' | 'site';
+  look: 'island' | 'site' | 'menu';
 };
 
 /**
