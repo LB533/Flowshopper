@@ -10,5 +10,13 @@ export default defineConfig({
     environment: 'jsdom',
     include: ['src/**/*.test.{ts,tsx}'],
     setupFiles: ['./vitest.setup.ts'],
+    // The logic (*.ts) is what the unit tests cover; the components and the pages are covered by
+    // the end-to-end tests (#29). Under 60 %, `npm run coverage` fails, and so does the CI.
+    coverage: {
+      provider: 'v8',
+      include: ['src/**/*.ts'],
+      exclude: ['src/**/*.test.ts', 'src/**/*.d.ts'],
+      thresholds: { lines: 60, functions: 60, branches: 60, statements: 60 },
+    },
   },
 });

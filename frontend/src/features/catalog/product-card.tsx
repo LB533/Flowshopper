@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { AddToCartButton } from '@/features/cart/add-to-cart-button';
+import { CompareToggle } from '@/features/compare/compare-toggle';
 import { formatBells, formatUnitPrice } from '@/lib/format';
 import type { CatalogProduct } from './catalog.schemas';
 import { allergenText, stockText } from './product-text';
@@ -54,8 +55,10 @@ export function ProductCard({ product }: ProductCardProps) {
       {/* Nothing to add when the stock is empty: the line above says why. */}
       {/* mt-auto: the buttons of a row line up at the bottom of the cards. */}
       {!isOutOfStock && (
-        <div className="mt-auto flex flex-col pt-1">
+        <div className="mt-auto flex flex-col gap-1.5 pt-1">
           <AddToCartButton productId={product.id} productName={product.name} />
+          {/* Side by side with one or two others (#30). */}
+          <CompareToggle productId={product.id} productName={product.name} />
         </div>
       )}
     </article>

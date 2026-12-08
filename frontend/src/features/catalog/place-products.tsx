@@ -1,4 +1,5 @@
 import { connection } from 'next/server';
+import { CompareLink } from '@/features/compare/compare-link';
 import { apiGet } from '@/lib/api/server';
 import { RetryButton } from '@/ui/retry-button';
 import { StatusMessage } from '@/ui/status-message';
@@ -113,6 +114,8 @@ export async function PlaceProducts({ categoryIds, path, searchParams }: PlacePr
           )}
         </section>
       ))}
+      {/* Once, under every section, kept in sight at the bottom while the products scroll. */}
+      <CompareLink />
     </div>
   );
 }

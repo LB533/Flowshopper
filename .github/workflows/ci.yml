@@ -140,8 +140,8 @@ jobs:
       - name: Formatting (Prettier)
         run: npm run format:check
       - run: npm run lint
-      - name: Unit tests (Vitest)
-        run: npm test
+      - name: Unit tests, coverage of the logic >= 60 %
+        run: npm run coverage
       # Built for the end-to-end tests: the browser calls their mock site server (port 4100).
       - name: Build (also checks the types)
         run: npm run build:e2e
@@ -178,8 +178,8 @@ jobs:
           uv export --no-dev --no-emit-project --format requirements-txt -o requirements.txt
           git diff --exit-code requirements.txt
       # No CSV file or model needed; the latency test is skipped without the trained model.
-      - name: Tests (pytest)
-        run: uv run pytest
+      - name: Tests (pytest), coverage >= 60 %
+        run: uv run pytest --cov
 
   docker:
     name: Docker images
