@@ -10,6 +10,7 @@ import {
   showableWhere,
   type CatalogProduct,
 } from '../products/products.service.js';
+import { bestSellerRanking } from './best-sellers.js';
 import type { RecommendationQuery } from './recommendations.schemas.js';
 
 /** The types the AI may answer only with the PERSONALIZATION consent (CONTRACT.md § 3). */
@@ -134,23 +135,14 @@ async function checkAiItems(answer: RecoAnswer, wanted: Wanted): Promise<Recomme
 }
 
 // The fallback: the most sold products, filtered the same way, of the same subcategory for
-// SIMILAR and REPLACE. It shows no reason: none would be personal (CONTRACT.md § 3).
+// SIMILAR and REPLACE. It shows no reason: none would be personal (CONTRACT.md § 3). The ranking
+// is shared (best-sellers.ts); the filters of this viewer are applied here, at every call.
 async function bestSellers(wanted: Wanted): Promise<Recommendation[]> {
-  const product = {
+  const ranked = (await bestSellerRanking()).filter((id) => !wanted.exclude.includes(id));
+  const where = {
     ...showableWhere(wanted.allergens),
-    id: { notIn: wanted.exclude },
     ...(wanted.categoryId ? { categoryId: wanted.categoryId } : {}),
   };
-  const sold = await prisma.orderItem.groupBy({
-    by: ['productId'],
-    where: { order: { status: 'CONFIRMED' }, product },
-    _sum: { quantity: true },
-    orderBy: [{ _sum: { quantity: 'desc' } }, { productId: 'asc' }],
-    take: wanted.limit,
-  });
-  const products = await findCatalogProducts(
-    sold.map((row) => row.productId),
-    {},
-  );
+  const products = (await findCatalogProducts(ranked, where)).slice(0, wanted.limit);
   return products.map((p) => ({ product: p, reasonCode: null, reasonParams: null, reason: null }));
 }
