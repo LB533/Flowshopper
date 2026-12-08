@@ -116,18 +116,27 @@ Order and payment statuses:
 | `modules/payment/checkout.routes.ts`, `checkout.controller.ts` | `POST /checkout` |
 | `modules/payment/checkout.service.ts` | `checkoutCart`, `createCheckout`, `confirmOrder`, `closeUnpaidOrder` (knows no Stripe event) |
 | `modules/cart/cart.service.ts` | `getCart` (read by the checkout), `removeOrderedFromCart` (called on confirmation) |
+| `modules/orders/orders.routes.ts`, `orders.service.ts` | `GET /orders/{id}`: one order of the villager, for the order page |
 | `modules/payment/checkout.schemas.ts` | Order lines: 1 to 50 products, each once, quantity 1 to 99 |
 | `scripts/try-checkout.ts` | Development only: opens a checkout without going through the cart |
 
+### In the store
+
+- **"Pay"** on `/cart` (`frontend/src/features/checkout/pay-button.tsx`), for a villager whose
+  cart can be ordered: `POST /checkout`, then the browser goes to `checkoutUrl`. The button stays
+  busy after the first click; an error is said under it (session ended, cart changed, server
+  unreachable, payment unavailable).
+- **Order page** `/orders/{id}` (`order-page.tsx`), where Stripe sends the villager back: it shows
+  the status read from the server (`GET /orders/{id}`), never assumes the payment succeeded. While
+  the order is `PENDING` it reads it again every 2 s, 15 times, then says the order will appear
+  in the account. `CANCELLED` and `EXPIRED` say nothing was charged and lead back to the cart.
+  Another villager's order and an unknown one are "not found" alike.
+- **Real-time message and events for the AI**: on confirmation, `order_confirmed` and
+  `stock_changed` go to the outbox in the webhook's transaction, and the Socket.IO messages are
+  published after it commits. The store does not listen to them yet.
+
 ### Not built yet
 
-- **Order page** `/orders/{id}`: Stripe redirects there after payment; the store has no such page
-  yet. It must show the status read from the server (`PENDING` until the webhook arrives), never
-  assume the payment succeeded.
-- **Real-time message** when an order is confirmed: the server has no WebSocket yet.
-- **Events for the AI**: `order_confirmed` and `stock_changed` (CONTRACT.md § 4.3), to write to
-  `OutboxEvent` in the webhook's transaction. The contract already defines them; they wait for the
-  outbox sender (#40). `stock_changed` with `quantity: 0` tells the AI a product is sold out.
 - **Refunds**: none automatic (see § Failure cases, oversold product).
 
 ## Webhooks handled
@@ -265,5 +274,5 @@ More test cards: <https://docs.stripe.com/testing>.
   `stripe listen --api-key "$STRIPE_SECRET_KEY" --events checkout.session.completed,checkout.session.async_payment_succeeded,checkout.session.async_payment_failed,checkout.session.expired --forward-to localhost:4000/stripe/webhook`.
 - **The Stripe Workbench shows no events**: it lists deliveries to registered endpoints only; the
   CLI's deliveries are in the CLI's output.
-- **"Unable to connect" after paying**: Stripe redirects to the store's `/orders/{id}`, which does
-  not exist yet. The payment is done; check the order in the database.
+- **The order page stays on "being checked"**: the webhook did not reach the server. Check that
+  `stripe listen` is running and that `STRIPE_WEBHOOK_SECRET` is the secret it printed.

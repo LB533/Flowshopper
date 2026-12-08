@@ -7,6 +7,36 @@ Each entry has: Date and title, Context, Positions, Decision, Impact, Contract c
 
 ---
 
+## 2026-12-08 — Paying from the store: a "Pay" button and an order page that waits
+
+**Context.** Issue #33: the site server opened Stripe test checkouts and confirmed the orders by
+webhook (#64), but the store had no button to pay and Stripe sent the villager back to
+`/orders/{id}`, a page that did not exist.
+
+**Positions.**
+- Confirm the order on the page Stripe sends back to: simple, but the page would say "paid" before
+  the webhook, and DECISIONS "Payment provider" says only the webhook confirms an order.
+- Read the order from the site server and wait for the webhook on the page.
+
+**Decision.**
+1. "Pay <total>" on `/cart`, only when the cart can be ordered; it is the main button of the page
+   ("Redo my usual cart" becomes a secondary one once the cart has products).
+2. A new route `GET /orders/{id}` gives one order of the logged-in villager. Another villager's
+   order and an unknown one are both 404.
+3. `/orders/{id}` shows what the server says. While the order is `PENDING`, it reads it again every
+   2 s, 15 times, and says so; then it says the order will appear in the account. A failed or
+   abandoned payment says nothing was charged and leads back to the cart.
+4. Without the Stripe CLI, a webhook can be tried locally by signing the event with
+   `STRIPE_WEBHOOK_SECRET`, like the integration tests.
+
+**Impact.** Web: `frontend/src/features/checkout/`, `app/(cart)/orders/[id]/`, the e2e stand-in
+answers `POST /checkout` and `GET /orders/{id}`; `backend/src/modules/orders/`; docs/PAYMENT.md
+§ In the store.
+
+**Contract change.** None.
+
+---
+
 ## 2026-12-08 — Profile page: only what the site server holds
 
 **Context.** The island kit gained a profile page (SPEC § 8 ter, mockup `profil.dc.html`, kept
