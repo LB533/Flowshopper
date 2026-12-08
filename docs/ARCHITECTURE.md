@@ -1,7 +1,160 @@
 # Architecture
 
-<!-- TODO: the full structure of this document is set by the project brief. Only the
-"Data model" and "Technical choices" sections are written for now. -->
+How Flowshopper is built: its parts, how data moves between them, what the site stores, the
+choices made and their measured performance. The interface with the recommendation system is in
+[CONTRACT.md](../CONTRACT.md), the payment in [PAYMENT.md](PAYMENT.md), and the decisions of both
+teams in [DECISIONS.md](../DECISIONS.md).
+
+## Overview
+
+```mermaid
+flowchart LR
+    browser["Browser<br/>(villager)"]
+    site["Store<br/>Next.js · site · :3000"]
+    server["Site server<br/>Express + Socket.IO · server · :4000"]
+    db[("PostgreSQL 17<br/>db · :5432")]
+    reco["Recommendation API<br/>FastAPI · reco · :8000"]
+    mock["Recommendation API mock<br/>reco-mock · :8000"]
+    stripe["Stripe<br/>(test mode)"]
+    data[/"Data/*.csv"/]
+    models[/"AI/models/"/]
+
+    browser -- "pages" --> site
+    site -- "reads with the session cookie" --> server
+    browser -- "changes (cart, login, payment), WebSocket" --> server
+    server -- "Prisma" --> db
+    server -- "recommendations, events, erasures<br/>Bearer key, 800 ms" --> reco
+    server -. "instead of reco" .-> mock
+    server -- "checkout session" --> stripe
+    browser -- "pays on Stripe's page" --> stripe
+    stripe -- "signed webhook" --> server
+    data -- "seed (migrate)" --> db
+    data -- "training" --> models
+    models -- "read at startup" --> reco
+```
+
+- **One command starts it all**: `docker compose up --build` (README.md § Launch) starts `db`,
+  then `migrate` (migrations and seed), then `server`, `site` and `reco`. The mock, the Stripe CLI
+  and the test database are compose profiles, started on request.
+- **The site server is the only door to the data**: the store never reads the database or calls
+  the recommendation API itself, and the recommendation API never reads the site database.
+- **The site works without the AI**: every recommendation has a fallback computed by the site
+  server (§ Data flows).
+
+## Components
+
+| Component | Folder | Technology | Role |
+|---|---|---|---|
+| Store | `frontend/` | Next.js 16 (App Router), React, Tailwind CSS 4, zod | The pages of the villagers: the island, the places, products, search, comparison, cart, payment, account and preferences. Its server reads the site server with the villager's cookie; the browser sends the changes |
+| Site server | `backend/` | Node.js 24, Express 5, Prisma 7, Socket.IO, pino, zod | The store's API (`/auth`, `/products`, `/cart`, `/checkout`, `/orders`, `/me/*`, `/recommendations`, `/analytics`), the back-office API (`/backoffice*`), Stripe's webhook (`/stripe/webhook`), the real-time messages, the events and erasures sent to the AI |
+| Database | `backend/prisma/` | PostgreSQL 17 | Catalog, stock, villagers, accounts, carts, orders, payments, consents, events (§ Data model) |
+| Migrations and seed | `backend/prisma/`, `backend/src/seed/` | Prisma Migrate, `csv-parse` | The `migrate` service: applies the migrations, then fills the database from `Data/` (idempotent) |
+| Recommendation API | `AI/` | Python 3.13, FastAPI, models trained on `Data/` | `POST /v1/recommendations/<type>`, `POST /v1/events`, `DELETE /v1/villagers/{id}`, `GET /health` (CONTRACT.md) |
+| Recommendation API mock | `mocks/reco-mock/` | Node.js | The same routes from fixed rules on `Data/`, and four modes to test the fallback (README.md § Launch) |
+| Traffic simulator | `backend/scripts/simulator/` | Node.js | Villagers that browse, fill a cart and order through the site API, marked as simulated ([SIMULATOR.md](SIMULATOR.md)) |
+| Payment | `backend/src/modules/payment/` | Stripe Checkout, test mode | [PAYMENT.md](PAYMENT.md) |
+| Back-office | `backoffice/` (not built), API in `backend/src/modules/backoffice*` | — | Sales and stock, villager data, data flow and use of the suggestions: the routes exist, the screens do not (§ Known limits) |
+
+## Data flows
+
+### Recommendations (#41)
+
+The store never calls the recommendation API itself: it asks the site server, which is the only
+client of the API (`backend/src/lib/reco.ts`, CONTRACT.md § 3).
+
+```text
+store ──GET /recommendations/:type──▶ site server ──POST /v1/recommendations/<type>──▶ reco
+      ◀── products, reason, fallback ──            ◀── product ids, reason codes ──────
+```
+
+| Store action         | Site server                                                                                                   | Type asked      | Without the AI           |
+| -------------------- | ------------------------------------------------------------------------------------------------------------- | --------------- | ------------------------ |
+| A suggestion list    | `GET /recommendations/:type` (`popular`, `cold-start`, `buy-again`, `usual`, `for-you`, `similar`, `replace`) | the same        | The store's best sellers |
+| A search             | `GET /products?q=`                                                                                            | `SEARCH_RERANK` | The store's order        |
+| "Redo my usual cart" | `POST /cart/usual`                                                                                            | `USUAL`         | The last confirmed order |
+
+**What is sent.** With the `PERSONALIZATION` consent: the villager's id, their declared diets,
+allergens and favorite categories, and the products already in their cart (`excludeProductIds`).
+Without it, or for a visitor: `villagerId: null` and empty preferences, and the personal types
+(`BUY_AGAIN`, `USUAL`, `FOR_YOU`, `SEARCH_RERANK`) are not asked at all. Each call gets a new
+random `sessionId`: the lists are never tied to a visit or to the analytics session. Nothing else
+leaves the site: no name, no email, no order.
+
+**What comes back is checked again.** The server keeps only products that exist, are active, in
+stock, not in the cart, and safe for the villager's declared allergens; a product whose allergens
+are `UNKNOWN` is never safe for someone who declared any. The allergens are filtered by the site
+with or without consent. The AI's order and reasons are kept; a product twice is shown once.
+
+**When the AI does not answer.** It is optional (`RECO_API_URL` and `RECO_API_KEY`): without
+them, the server never calls it. Otherwise each call stops after 800 ms (the contract allows
+1 s). After 3 failures in a row, no call is made for 30 s, so the pages never wait for a service
+that is down. A `503` (model not loaded) gives the fallback but is not a failure. On any failure,
+or when no item is left after the checks, the store shows its fallback (table above). For
+suggestion lists it is the best sellers of the confirmed orders, filtered the same way, of the
+same subcategory for `similar` and `replace`. The answer says `"fallback": true`, and a fallback
+shows no reason, since none would be personal. The contract asks for this fallback rather than
+hiding the sections (CONTRACT.md § 3, rules for the site).
+
+**Logs.** A failure logs the type and its cause, never the request: it holds the villager's
+preferences.
+
+### Events for the AI (#101)
+
+The AI learns what happens on the site from events (CONTRACT.md § 4). The server writes each one
+in `OutboxEvent`, in the same transaction as the action it describes (no action without its
+event, no event without its action), then sends them later: an action never waits for the AI.
+
+| Event                                  | Written when                                                                                                                      | Condition                       |
+| -------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- | ------------------------------- |
+| `order_confirmed`                      | Stripe's webhook confirms the payment                                                                                             | `PERSONALIZATION` consent       |
+| `stock_changed`                        | A paid order takes products out of the stock (one per product, never below 0)                                                     | Always: it is about the catalog |
+| `cart_item_added`, `cart_item_removed` | The cart changes (`PUT`, `DELETE /cart/items/:id`, `DELETE /cart`, `POST /cart/usual`); the payload holds the difference in units | `PERSONALIZATION` consent       |
+| `reco_added_to_cart`                   | A product is added from a recommendation list (`addedFrom`, or the AI's usual cart)                                               | `PERSONALIZATION` consent       |
+| `preferences_updated`                  | The declared diets, allergens or favorite categories change; never the display needs                                              | `PERSONALIZATION` consent       |
+
+The consent is read at the time of the action. Each payload is checked with zod before it is
+stored (`backend/src/modules/outbox/`). Events are not tied to a visit (`sessionId: null`).
+
+**Sending.** Every 10 s, the server sends the 100 oldest events waiting (`PENDING` or `FAILED`)
+to `POST /v1/events`, one batch at a time, and a full batch is followed at once by the next. The
+AI's answer sets each one `SENT`, or `REJECTED` with its reason (never sent again). When the
+batch is not received (AI down, slow, `503`), the events become `FAILED` with `attempts` and
+`lastError`, and the wait doubles after each failure, up to 5 minutes. An event sent again
+keeps its `id`, so the AI counts it once. The sender (events and erasures) only runs when
+`RECO_API_URL` and `RECO_API_KEY` are set, and logs the cause of a failure, never the events.
+
+**Erasure.** When a villager erases their data (`DELETE /me/data`) or withdraws the
+`PERSONALIZATION` consent, the server writes an `ErasureRequest` in the same transaction, and
+the sender sends it before the events, at each pass (`DELETE /v1/villagers/{id}`, CONTRACT.md
+§ 5). Until the AI confirms, the request keeps the villager's id and is sent again at each pass
+(`attempts`); once confirmed it becomes `COMPLETED` and keeps only the pseudonym. A withdrawal
+also deletes the villager's events not sent yet; the ones already `SENT` stay on the site for
+the back-office, and the AI erases its copy. While an erasure waits, the villager's new events
+wait too: sent before it, the erasure would delete them.
+
+**Not done yet.** The events that need the store (`product_viewed`, `search_performed`,
+`reco_shown`, `reco_clicked`, `reco_dismissed`) come with the recommendation sections (#39).
+`product_upserted` is not sent: no screen changes the catalog, and the AI reads it from the CSV
+files.
+
+### Payment (#33)
+
+The store sends `POST /checkout`; the site server checks the cart (stock, products still sold,
+at least 50 bells), creates a `PENDING` order and a Stripe Checkout session, and returns its URL.
+The villager pays on Stripe's page. Only Stripe's signed webhook confirms the order: it is
+checked, stored once (`WebhookEvent`), then the order becomes `CONFIRMED`, the stock goes down
+and the cart is emptied, in one transaction. The order page of the store asks for the status
+until it changes. Details, sequence diagram and failure cases: [PAYMENT.md](PAYMENT.md).
+
+### Real time (#44)
+
+The site server holds a Socket.IO server on the same port. A connection is accepted with the
+same cookie as the API (a villager, or a member of the staff for the back-office). It then
+receives `order.confirmed` for its own orders (administrators and store managers: every order),
+`stock.updated` after a paid order (administrators and store managers only), and
+`state.sync.required` on every connection that could not recover the messages it missed, so it
+reads the data again. The store does not listen to it yet (§ Known
+limits).
 
 ## Data model
 
@@ -101,88 +254,6 @@ cart, sessions and events, and their account with its login sessions. Their orde
 `ON DELETE SET NULL`). `ErasureRequest` tracks the propagation to the recommendation service, with
 retries, and only keeps the pseudonym; the AI-side id is cleared once the AI confirmed. The seed
 skips villagers whose pseudonym has an erasure request, so re-running it never brings them back.
-
-## Data flows
-
-### Recommendations (#41)
-
-The store never calls the recommendation API itself: it asks the site server, which is the only
-client of the API (`backend/src/lib/reco.ts`, CONTRACT.md § 3).
-
-```text
-store ──GET /recommendations/:type──▶ site server ──POST /v1/recommendations/<type>──▶ reco
-      ◀── products, reason, fallback ──            ◀── product ids, reason codes ──────
-```
-
-| Store action         | Site server                                                                                                   | Type asked      | Without the AI           |
-| -------------------- | ------------------------------------------------------------------------------------------------------------- | --------------- | ------------------------ |
-| A suggestion list    | `GET /recommendations/:type` (`popular`, `cold-start`, `buy-again`, `usual`, `for-you`, `similar`, `replace`) | the same        | The store's best sellers |
-| A search             | `GET /products?q=`                                                                                            | `SEARCH_RERANK` | The store's order        |
-| "Redo my usual cart" | `POST /cart/usual`                                                                                            | `USUAL`         | The last confirmed order |
-
-**What is sent.** With the `PERSONALIZATION` consent: the villager's id, their declared diets,
-allergens and favorite categories, and the products already in their cart (`excludeProductIds`).
-Without it, or for a visitor: `villagerId: null` and empty preferences, and the personal types
-(`BUY_AGAIN`, `USUAL`, `FOR_YOU`, `SEARCH_RERANK`) are not asked at all. Each call gets a new
-random `sessionId`: the lists are never tied to a visit or to the analytics session. Nothing else
-leaves the site: no name, no email, no order.
-
-**What comes back is checked again.** The server keeps only products that exist, are active, in
-stock, not in the cart, and safe for the villager's declared allergens; a product whose allergens
-are `UNKNOWN` is never safe for someone who declared any. The allergens are filtered by the site
-with or without consent. The AI's order and reasons are kept; a product twice is shown once.
-
-**When the AI does not answer.** It is optional (`RECO_API_URL` and `RECO_API_KEY`): without
-them, the server never calls it. Otherwise each call stops after 800 ms (the contract allows
-1 s). After 3 failures in a row, no call is made for 30 s, so the pages never wait for a service
-that is down. A `503` (model not loaded) gives the fallback but is not a failure. On any failure,
-or when no item is left after the checks, the store shows its fallback (table above). For
-suggestion lists it is the best sellers of the confirmed orders, filtered the same way, of the
-same subcategory for `similar` and `replace`. The answer says `"fallback": true`, and a fallback
-shows no reason, since none would be personal. The contract asks for this fallback rather than
-hiding the sections (CONTRACT.md § 3, rules for the site).
-
-**Logs.** A failure logs the type and its cause, never the request: it holds the villager's
-preferences.
-
-### Events for the AI (#101)
-
-The AI learns what happens on the site from events (CONTRACT.md § 4). The server writes each one
-in `OutboxEvent`, in the same transaction as the action it describes (no action without its
-event, no event without its action), then sends them later: an action never waits for the AI.
-
-| Event                                  | Written when                                                                                                                      | Condition                       |
-| -------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- | ------------------------------- |
-| `order_confirmed`                      | Stripe's webhook confirms the payment                                                                                             | `PERSONALIZATION` consent       |
-| `stock_changed`                        | A paid order takes products out of the stock (one per product, never below 0)                                                     | Always: it is about the catalog |
-| `cart_item_added`, `cart_item_removed` | The cart changes (`PUT`, `DELETE /cart/items/:id`, `DELETE /cart`, `POST /cart/usual`); the payload holds the difference in units | `PERSONALIZATION` consent       |
-| `reco_added_to_cart`                   | A product is added from a recommendation list (`addedFrom`, or the AI's usual cart)                                               | `PERSONALIZATION` consent       |
-| `preferences_updated`                  | The declared diets, allergens or favorite categories change; never the display needs                                              | `PERSONALIZATION` consent       |
-
-The consent is read at the time of the action. Each payload is checked with zod before it is
-stored (`backend/src/modules/outbox/`). Events are not tied to a visit (`sessionId: null`).
-
-**Sending.** Every 10 s, the server sends the 100 oldest events waiting (`PENDING` or `FAILED`)
-to `POST /v1/events`, one batch at a time, and a full batch is followed at once by the next. The
-AI's answer sets each one `SENT`, or `REJECTED` with its reason (never sent again). When the
-batch is not received (AI down, slow, `503`), the events become `FAILED` with `attempts` and
-`lastError`, and the wait doubles after each failure, up to 5 minutes. An event sent again
-keeps its `id`, so the AI counts it once. The sender (events and erasures) only runs when
-`RECO_API_URL` and `RECO_API_KEY` are set, and logs the cause of a failure, never the events.
-
-**Erasure.** When a villager erases their data (`DELETE /me/data`) or withdraws the
-`PERSONALIZATION` consent, the server writes an `ErasureRequest` in the same transaction, and
-the sender sends it before the events, at each pass (`DELETE /v1/villagers/{id}`, CONTRACT.md
-§ 5). Until the AI confirms, the request keeps the villager's id and is sent again at each pass
-(`attempts`); once confirmed it becomes `COMPLETED` and keeps only the pseudonym. A withdrawal
-also deletes the villager's events not sent yet; the ones already `SENT` stay on the site for
-the back-office, and the AI erases its copy. While an erasure waits, the villager's new events
-wait too: sent before it, the erasure would delete them.
-
-**Not done yet.** The events that need the store (`product_viewed`, `search_performed`,
-`reco_shown`, `reco_clicked`, `reco_dismissed`) come with the recommendation sections (#39).
-`product_upserted` is not sent: no screen changes the catalog, and the AI reads it from the CSV
-files.
 
 ## Technical choices
 
@@ -406,3 +477,16 @@ in the store).
 | `/cart` | 96 / 100, 2.7 s | 100 / 100, 0.58 s |
 
 Machine 2: TODO, the same commands before and after (`git checkout e8ba6e4` for before).
+
+## Known limits
+
+| Limit | Consequence | Next step |
+|---|---|---|
+| The back-office has no screens | Its indicators are only reachable through its API | Build `backoffice/` |
+| The store does not listen to the real-time messages | The order page asks for the status every 2 s instead (at most 15 times) | Connect the store to Socket.IO |
+| The events of the store's browsing (`product_viewed`, `search_performed`, `reco_shown`, `reco_clicked`, `reco_dismissed`) are not sent | The AI learns only from carts, orders and preferences | § Data flows > Events for the AI |
+| One site server instance is assumed | The attempts limit and the best sellers cache are in memory; two instances could send the same batch of events | A shared store (PostgreSQL or Redis) before scaling |
+| Imported history orders use today's prices | The history's amounts are not the amounts paid | — |
+| No "forgotten password", no email check | A villager who forgets their password needs the team | — |
+| Expired login sessions are refused but not deleted | The `AuthSession` table grows | A periodic cleanup |
+| Performance measured on one machine only | The numbers may differ elsewhere | § Performance, Machine 2 |
