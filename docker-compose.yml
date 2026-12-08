@@ -150,6 +150,33 @@ services:
     ports:
       - "${RECO_PORT:-8000}:8000"
 
+  # The recommendation API mock (CONTRACT.md § 8, mocks/reco-mock/): same routes, same port and the
+  # same name `reco` on the network as the real API, so the server talks to it unchanged. Start one
+  # or the other, not both: docker compose stop reco && docker compose --profile reco-mock up -d
+  # RECO_MOCK_MODE: ok (default), slow (answers after RECO_MOCK_DELAY_MS, 1500 ms: past the
+  # site's 1 s timeout), down (closes every connection) or error (500).
+  reco-mock:
+    build:
+      context: ./mocks/reco-mock
+    profiles: ["reco-mock"]
+    restart: unless-stopped
+    # RECO_API_KEY, the same key as the real API (cp AI/.env.example AI/.env). Optional for
+    # compose, like for reco; the mock itself refuses to start without a key.
+    env_file:
+      - path: ./AI/.env
+        required: false
+    environment:
+      RECO_MOCK_MODE: ${RECO_MOCK_MODE:-ok}
+      RECO_MOCK_DELAY_MS: ${RECO_MOCK_DELAY_MS:-1500}
+    volumes:
+      # Real product ids: the provided CSV files, not in Git (README.md § Installation).
+      - ./Data:/data:ro
+    networks:
+      default:
+        aliases: [reco]
+    ports:
+      - "${RECO_PORT:-8000}:8000"
+
   # Development only: the Stripe CLI forwards the test-mode webhooks to the server.
   # `docker compose --profile stripe up stripe-cli`, see README.md § Launch > Payment webhooks.
   stripe-cli:

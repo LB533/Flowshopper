@@ -7,6 +7,46 @@ Each entry has: Date and title, Context, Positions, Decision, Impact, Contract c
 
 ---
 
+## 2026-12-08 — The recommendation API mock: rules on the provided data, four modes
+
+**Context.** Issue #24 asks for the mock of CONTRACT.md § 8 (`mocks/reco-mock/`, Web team): the
+contract's routes and answers with real product ids, the errors, and modes to test the site's
+fallback. The issue names the errors `NOT_ENOUGH_HISTORY` and `UNKNOWN_VILLAGER`; the contract has
+since settled them as `emptyReason: "insufficient_history"`, and an unknown villager is not an
+error (§ 3).
+
+**Positions.**
+
+- Web team: proposes the points below with the #24 PR.
+- AI team: concerned by the § 8 paragraph only; no change to the API.
+
+**Decision.**
+
+1. A small Node server in TypeScript (Node 24 runs it without a build), with zod for the shapes
+   of the contract. Every answer is checked against them before it is sent: a mock that drifts
+   from the contract fails with `500` instead of teaching the site something false.
+2. Its answers are computed at start from the provided CSV files (`Data/`, mounted in Docker),
+   not written by hand: real ids, best sellers of the last 30 days, each villager's own orders,
+   the shelf of a product. The CSV files stay out of Git; its tests have their own small catalog.
+3. It follows the rules of § 3 like the AI must (declared and unknown allergens, stock,
+   `excludeProductIds`, `limit`, uniqueness), and § 4.5 and § 5 for the events and the erasure:
+   `npm run reco:site-mock` passes against it.
+4. Modes, by `RECO_MOCK_MODE`: `ok`, `slow` (answers after 1.5 s, past the site's 1 s), `down`
+   (every connection closed without an answer, like a stopped service) and `error` (`500`).
+   `/health` answers in every mode but `down`.
+5. In Docker it takes the network name `reco` (profile `reco-mock`): the site server talks to it
+   unchanged. One or the other runs, not both.
+6. The site server's integration tests start it and check, end to end, that the site shows its
+   list with the reasons in `ok`, and its own best sellers in `slow`, `down` and `error`.
+
+**Impact.** `mocks/reco-mock/`, a `reco-mock` service in `docker-compose.yml`, the mock's checks in
+the backend CI job, and README.md § Launch and § Tests.
+
+**Contract change.** No change to the API. § 8 says what the mock answers from and its modes
+(changelog 2026-12-08).
+
+---
+
 ## 2026-12-08 — Round menu, and the product page in the island's look
 
 **Context.** The bars across the top of the pages grew with the places, the search, the account
