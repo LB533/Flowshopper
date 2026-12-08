@@ -58,8 +58,11 @@ Two separate consents (#31), each given or withdrawn on its own (`POST /me/conse
   latest row is the current choice.
 - **Withdrawing PERSONALIZATION** deletes the villager's events not sent yet and asks the AI to
   erase the villager (§ 5).
-- **The store has no screen for the consents yet** (§ 8): today they are given through the API
-  (the traffic simulator does), so a real villager gets the non-personal suggestions only.
+- **In the store**: "Your privacy choices", in the Settings tab of `/account`
+  (`frontend/src/features/profile/privacy-choices.tsx`). Two separate choices, "No, refuse" until
+  the villager says yes, each saved at once with the text version `store-1.0`. They are not asked
+  at sign-up yet (§ 8): until the villager opens Settings, they get the non-personal suggestions
+  only.
 
 ## 4. Pseudonymization and roles
 
@@ -88,8 +91,8 @@ Two separate consents (#31), each given or withdrawn on its own (`POST /me/conse
 |---|---|---|
 | Access | `GET /me/data`: the profile, the declared preferences, the current consents and the orders | The store's "Your account" page (`/account`) |
 | Rectification | Preferences and display needs: `PUT /me/preferences` | `/account/preferences` |
-| Erasure | `DELETE /me/data`, with the explicit confirmation `confirmation: "DELETE_MY_DATA"` | API only (§ 8) |
-| Withdrawing a consent | `POST /me/consents` with `granted: false` | API only (§ 8) |
+| Erasure | `DELETE /me/data`, with the explicit confirmation `confirmation: "DELETE_MY_DATA"` | "Erase my data" in the Settings tab of `/account`, once the villager ticked that they understand |
+| Withdrawing a consent | `POST /me/consents` with `granted: false` | "Your privacy choices" in the Settings tab of `/account` |
 | Portability | `GET /me/data` answers in JSON | API |
 
 **What erasure does.** It deletes the `Villager` and, in the same transaction, by
@@ -131,8 +134,7 @@ tied to the villager.
 
 | Limit | Consequence | Next step |
 |---|---|---|
-| The store has no screen for the consents | A real villager cannot give PERSONALIZATION or ANALYTICS: no personal suggestion, no usage event | A consent choice in the onboarding and the preferences |
-| The store has no "Erase my data" button | Erasure is only reachable through the API | A button with a confirmation on `/account` |
+| The consents are not asked at sign-up | A villager who never opens Settings gets no personal suggestion and sends no usage event | Ask them in the onboarding |
 | No retention period is enforced | Expired login sessions, orders and events stay until erasure | A cleanup job, and the legal period for orders |
 | The register of § 1 is not shown in the store | The villager does not read why each data is kept | A privacy page in the store |
 | The back-office has no screens | The roles of § 4 are checked by the API only | Build `backoffice/` |

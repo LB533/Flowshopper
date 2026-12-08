@@ -129,8 +129,8 @@ the best sellers kept a minute. Login p95 went from 5.4 s to 0.8 s under load
 
 **From real sessions (#53): not taken yet.** It needs, first:
 
-- the store sending its usage events, and a consent screen (PRIVACY.md § 8): today only the
-  simulator records usage;
+- the store sending its usage events (the `ANALYTICS` consent can be given on `/account` since
+  #43): today only the simulator records usage;
 - the browsing events for the AI (§ 2), with the suggestion sections (#39);
 - the "Data flow" route and the back-office screens (§ 5).
 
