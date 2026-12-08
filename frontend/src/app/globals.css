@@ -118,8 +118,9 @@
   --font-sans: var(--font-inter), system-ui, sans-serif;
   /* Titles, buttons and labels of the island (SPEC § 4). */
   --font-display: var(--font-outfit), system-ui, sans-serif;
-  /* Minimum size of anything clickable: 2.75rem = 49.5 px with the 18 px base. */
-  --spacing-target: 2.75rem;
+  /* Minimum size of anything clickable: 2.75rem = 49.5 px with the 18 px base (--target: larger
+     for a villager who asked for it, #48). */
+  --spacing-target: var(--target);
 
   --color-island-ink: var(--island-ink);
   --color-island-ink-soft: var(--island-ink-soft);
@@ -332,6 +333,38 @@
 /* 18 px base text, in % so that the browser's own text size and zoom still apply. */
 html {
   font-size: 112.5%;
+}
+
+/*
+ * Display needs the villager declared (#48, docs/ACCESSIBILITY.md), set on <html> by
+ * DisplayPreferences. Everything is in rem: a larger base makes the whole store larger, like the
+ * browser's own text size, which still applies on top.
+ */
+:root {
+  --target: 2.75rem;
+}
+
+html[data-text='large'] {
+  font-size: 140.625%; /* 22.5 px instead of 18 px */
+}
+
+:root[data-targets='large'] {
+  --target: 3.3333rem; /* 60 px at the 18 px base */
+  --spacing-island-target: 3.3333rem;
+}
+
+/* Stronger contrast: no grey text, no see-through surface, a dark edge around every control. */
+:root[data-contrast='high'] {
+  --text-muted: var(--text);
+  --muted-on-light: #000000;
+  --island-ink-soft: var(--island-ink);
+  --account-field-edge: var(--island-ink);
+}
+
+:root[data-contrast='high'] :is(.island-glass, .island-glass-flat, .island-glass-clear) {
+  background: var(--surface);
+  backdrop-filter: none;
+  border-color: var(--text);
 }
 
 body {
