@@ -453,6 +453,61 @@ function handleMyData(req, res) {
   });
 }
 
+// POST /checkout and GET /orders/:id (backend modules/payment and orders, #33). There is no
+// Stripe here: the "payment page" is the order page itself. The first read of a new order says
+// PENDING, the next ones CONFIRMED and the cart is emptied, like after Stripe's webhook. An
+// account whose email starts with "refused" has its payment refused (CANCELLED).
+const orders = new Map();
+
+function handleCheckout(req, res) {
+  const email = sessionEmail(req);
+  if (!email) return fail(res, 401, 'You need to log in');
+  const view = cartView(email);
+  if (view.items.length === 0) return fail(res, 409, 'Your cart is empty');
+  if (!view.canCheckout) return fail(res, 409, 'Some products in your cart cannot be ordered');
+  const id = `O-${orders.size + 1}-${Date.now()}`;
+  orders.set(id, {
+    email,
+    reads: 0,
+    order: {
+      id,
+      status: 'PENDING',
+      totalCents: view.totalCents,
+      createdAt: new Date().toISOString(),
+      confirmedAt: null,
+      items: view.items.map((line) => ({
+        productId: line.productId,
+        name: line.name,
+        quantity: line.quantity,
+        unitPriceCents: line.priceCents,
+      })),
+    },
+  });
+  return send(res, 201, {
+    success: true,
+    code: 201,
+    data: { orderId: id, checkoutUrl: `${STORE_ORIGIN}/orders/${id}` },
+  });
+}
+
+function handleOrder(req, res, path) {
+  const email = sessionEmail(req);
+  if (!email) return fail(res, 401, 'You need to log in');
+  const entry = orders.get(decodeURIComponent(path.slice('/orders/'.length)));
+  if (!entry || entry.email !== email) return fail(res, 404, 'Order not found');
+  entry.reads += 1;
+  if (entry.order.status === 'PENDING' && entry.reads > 1) {
+    if (email.startsWith('refused')) {
+      entry.order.status = 'CANCELLED';
+    } else {
+      entry.order.status = 'CONFIRMED';
+      entry.order.confirmedAt = new Date().toISOString();
+      cartOf(email).clear();
+    }
+  }
+  return ok(res, entry.order);
+}
+
 // The headers that let the store's pages call with cookies, on every answer (CORS).
 function allowStore(req, res) {
   if (req.headers.origin !== STORE_ORIGIN) return;
@@ -517,6 +572,8 @@ createServer(async (req, res) => {
   if (path === '/cart' || path.startsWith('/cart/')) return handleCart(req, res, path);
   if (path === '/me/preferences') return handlePreferences(req, res);
   if (path === '/me/data') return handleMyData(req, res);
+  if (req.method === 'POST' && path === '/checkout') return handleCheckout(req, res);
+  if (req.method === 'GET' && path.startsWith('/orders/')) return handleOrder(req, res, path);
 
   if (path === '/health') return ok(res, { database: 'up' });
   if (path === '/products/filters') {
