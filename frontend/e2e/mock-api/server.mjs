@@ -465,6 +465,7 @@ function handleCheckout(req, res) {
   const view = cartView(email);
   if (view.items.length === 0) return fail(res, 409, 'Your cart is empty');
   if (!view.canCheckout) return fail(res, 409, 'Some products in your cart cannot be ordered');
+  if (view.totalCents < 5000) return fail(res, 409, 'The minimum order is 50 bells');
   const id = `O-${orders.size + 1}-${Date.now()}`;
   orders.set(id, {
     email,

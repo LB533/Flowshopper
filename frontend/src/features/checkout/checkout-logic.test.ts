@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { checkoutFailureText, ORDER_TEXTS } from './checkout-logic';
+import { checkoutFailureText, MIN_ORDER_TEXT, ORDER_TEXTS } from './checkout-logic';
 
 describe('checkoutFailureText', () => {
   it('says what to do for each answer of the site server', () => {
@@ -7,6 +7,7 @@ describe('checkoutFailureText', () => {
     expect(checkoutFailureText(409)).toMatch(/Check the lines above/);
     expect(checkoutFailureText(0)).toMatch(/cannot reach its server/);
     expect(checkoutFailureText(502)).toMatch(/try again in a moment/);
+    expect(checkoutFailureText(409, 'The minimum order is 50 bells')).toBe(MIN_ORDER_TEXT);
   });
 });
 

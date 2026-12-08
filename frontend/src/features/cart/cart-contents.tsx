@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useState } from 'react';
 import { productPath } from '@/features/catalog/product-card';
+import { MIN_ORDER_CENTS, MIN_ORDER_TEXT } from '@/features/checkout/checkout-logic';
 import { PayButton } from '@/features/checkout/pay-button';
 import { formatBells } from '@/lib/format';
 import {
@@ -170,10 +171,14 @@ export function CartContents({ initialView }: CartContentsProps) {
               <span>Total</span>
               <span>{formatBells(view.totalCents)}</span>
             </p>
-            {view.canCheckout ? (
+            {view.canCheckout && view.totalCents < MIN_ORDER_CENTS && (
+              <p className="text-island-ui font-medium">{MIN_ORDER_TEXT}</p>
+            )}
+            {view.canCheckout && view.totalCents >= MIN_ORDER_CENTS && (
               // The payment, on Stripe's test page (#33).
               <PayButton totalCents={view.totalCents} className={PRIMARY} />
-            ) : (
+            )}
+            {!view.canCheckout && (
               <p className="text-island-ui font-medium text-danger-on-light">
                 Some products cannot be ordered as they are. Change or remove the lines marked
                 above.

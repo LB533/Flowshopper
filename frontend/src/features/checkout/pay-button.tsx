@@ -28,7 +28,7 @@ export function PayButton({ totalCents, className }: PayButtonProps) {
       window.location.assign(result.data.checkoutUrl);
       return; // the page is leaving: the button stays busy
     }
-    setError(checkoutFailureText(result.code));
+    setError(checkoutFailureText(result.code, result.message));
     setIsSending(false);
   }
 

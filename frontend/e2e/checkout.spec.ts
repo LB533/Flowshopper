@@ -28,19 +28,29 @@ async function villagerWithBread(page: Page, prefix = 'pay') {
   await page.goto('/cart');
 }
 
+/** Three more breads: 4 × 12.50 = 50 bells, the minimum order (Stripe charges at least 0.50 euro). */
+async function upToTheMinimum(page: Page) {
+  const more = page.getByRole('button', { name: 'One more Test food-bakery 1' });
+  for (let quantity = 2; quantity <= 4; quantity += 1) {
+    await more.click();
+    await expect(page.getByRole('link', { name: `Cart: ${quantity} items` })).toBeVisible();
+  }
+}
+
 test.describe('payment', () => {
   test('a villager pays the cart and sees the order confirmed, then the cart is empty', async ({
     page,
   }) => {
     await villagerWithBread(page);
+    await upToTheMinimum(page);
 
-    await page.getByRole('button', { name: 'Pay 12.50 bells' }).click();
+    await page.getByRole('button', { name: 'Pay 50.00 bells' }).click();
 
     await expect(page).toHaveURL(/\/orders\/O-/);
     await expect(
       page.getByRole('heading', { level: 1, name: 'Thank you, your order is confirmed' }),
     ).toBeVisible({ timeout: 10_000 });
-    await expect(page.getByText('1 × Test food-bakery 1')).toBeVisible();
+    await expect(page.getByText('4 × Test food-bakery 1')).toBeVisible();
     await page.goto('/cart');
     await expect(page.getByRole('link', { name: /Cart: 0 items/ })).toBeVisible();
   });
@@ -49,14 +59,24 @@ test.describe('payment', () => {
     page,
   }) => {
     await villagerWithBread(page, 'refused');
+    await upToTheMinimum(page);
 
-    await page.getByRole('button', { name: 'Pay 12.50 bells' }).click();
+    await page.getByRole('button', { name: 'Pay 50.00 bells' }).click();
 
     await expect(
       page.getByRole('heading', { level: 1, name: 'The payment did not go through' }),
     ).toBeVisible({ timeout: 10_000 });
     await page.getByRole('link', { name: 'Back to my cart' }).click();
-    await expect(page.getByRole('button', { name: 'Pay 12.50 bells' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Pay 50.00 bells' })).toBeVisible();
+  });
+
+  test('under 50 bells, the cart says the minimum order instead of "Pay"', async ({ page }) => {
+    await villagerWithBread(page);
+
+    await expect(
+      page.getByText('The minimum order is 50 bells. Add a product to pay.'),
+    ).toBeVisible();
+    await expect(page.getByRole('button', { name: /^Pay / })).toHaveCount(0);
   });
 
   test("another villager's order, or an unknown one, is not shown", async ({ page }) => {
@@ -79,10 +99,11 @@ test.describe('payment', () => {
     page,
   }) => {
     await villagerWithBread(page);
-    await expect(page.getByRole('button', { name: 'Pay 12.50 bells' })).toBeVisible();
+    await upToTheMinimum(page);
+    await expect(page.getByRole('button', { name: 'Pay 50.00 bells' })).toBeVisible();
     expect((await new AxeBuilder({ page }).withTags(AXE_TAGS).analyze()).violations).toEqual([]);
 
-    await page.getByRole('button', { name: 'Pay 12.50 bells' }).click();
+    await page.getByRole('button', { name: 'Pay 50.00 bells' }).click();
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(
       'Thank you, your order is confirmed',
       { timeout: 10_000 },

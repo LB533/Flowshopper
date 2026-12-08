@@ -24,9 +24,15 @@ export const ORDER_TEXTS: Record<OrderStatus, { title: string; text: string }> =
   },
 };
 
-/** What the villager reads when the payment cannot start, by the site server's answer code. */
-export function checkoutFailureText(code: number): string {
+/** The smallest order, in hundredths of a bell: Stripe charges at least 0.50 euro (100 bells = 1 euro). */
+export const MIN_ORDER_CENTS = 5_000;
+
+export const MIN_ORDER_TEXT = 'The minimum order is 50 bells. Add a product to pay.';
+
+/** What the villager reads when the payment cannot start, by the site server's answer. */
+export function checkoutFailureText(code: number, message = ''): string {
   if (code === 401) return 'Your session has ended. Log in again to pay.';
+  if (code === 409 && message.startsWith('The minimum order')) return MIN_ORDER_TEXT;
   if (code === 409)
     return 'Your cart changed: some products cannot be ordered. Check the lines above.';
   if (code === 0) return 'The store cannot reach its server. Check your connection and try again.';
