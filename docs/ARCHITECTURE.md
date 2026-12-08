@@ -267,3 +267,97 @@ Limits:
 be determined (with the reason in its report) instead of guessing. It is idempotent: a re-run
 creates no duplicate and only refreshes catalog fields; stock, preferences and orders already in
 the database are never overwritten. In Docker it runs on every start, after the migrations.
+
+## Performance
+
+Measured before and after optimization (#54), on the machines of both teams, with the same
+commands on the Docker stack (`docker compose up`, seeded database, trained AI).
+
+### How to measure
+
+| What | Command | Gives |
+|---|---|---|
+| Each route of the AI, called directly | `cd backend && npm run perf:reco` | p50, p95 and max of each `/v1/recommendations/*` route, 200 calls, 4 at once, after 5 warm-up calls |
+| The site API under load, with CPU and RAM | `cd backend && npm run perf:load -- --sessions 200 --concurrency 20 --speed fast --seed 54` | the simulator's summary (p50, p95 of each route, docs/SIMULATOR.md), then the mean and peak CPU and RAM of each container (`docker stats` every 2 s) |
+| The main pages | `cd frontend && npm run perf:lighthouse` | Lighthouse performance and accessibility scores, LCP, TBT and CLS of `/`, `/place/market`, a product page and `/cart`, mobile and desktop, median of 3 runs |
+
+`perf:load` needs `SIMULATOR_KEY` in `backend/.env` (docs/SIMULATOR.md); `perf:lighthouse` uses the
+Chromium of Playwright (`npx playwright install chromium`). Close other heavy programs first: the
+numbers move with the load of the machine.
+
+### Machines
+
+| | Machine 1 (Web) | Machine 2 |
+|---|---|---|
+| System | Linux, Docker Desktop | TODO |
+| CPU / RAM | 16 threads / 14 GiB | TODO |
+
+### Before optimization (2026-12-08, `dev` at `e8ba6e4`)
+
+**AI routes** (ms, `perf:reco`)
+
+| Route | p50 | p95 | Machine 2 p50 | Machine 2 p95 |
+|---|---|---|---|---|
+| popular | 4.6 | 7.1 | | |
+| cold-start | 4.8 | 7.0 | | |
+| buy-again | 3.5 | 5.3 | | |
+| usual | 3.4 | 4.9 | | |
+| for-you | 3.2 | 5.5 | | |
+| similar | 14.8 | 26.0 | | |
+| replace | 14.5 | 22.7 | | |
+| search-rerank | 4.0 | 5.8 | | |
+
+**Site API under load** (ms, `perf:load`, 200 sessions in 14 s, no error): the slowest routes.
+
+| Route | p50 | p95 | Machine 2 p50 | Machine 2 p95 |
+|---|---|---|---|---|
+| POST /auth/login | 2 863 | 5 453 | | |
+| POST /auth/signup | 2 489 | 4 118 | | |
+| GET /recommendations/buy-again | 107 | 286 | | |
+| GET /recommendations/usual | 106 | 163 | | |
+| GET /recommendations/for-you | 103 | 135 | | |
+| PUT /cart/items/:id | 81 | 122 | | |
+| GET /products | 53 | 95 | | |
+| GET /recommendations/popular | 46 | 96 | | |
+
+**Containers during that load** (`perf:load`)
+
+| Container | CPU mean | CPU peak | RAM peak | Machine 2 CPU peak | Machine 2 RAM peak |
+|---|---|---|---|---|---|
+| db | 141 % | 423 % | 107 MiB | | |
+| server | 114 % | 129 % | 174 MiB | | |
+| reco | 16 % | 42 % | 239 MiB | | |
+| site | 0 % | 0 % | 47 MiB | | |
+
+The simulator calls the site API, not the pages: the store's own server stays idle.
+
+**Pages** (`perf:lighthouse`, performance / accessibility, LCP)
+
+| Page | Mobile | Desktop | Machine 2 mobile | Machine 2 desktop |
+|---|---|---|---|---|
+| `/` | 92 / 100, 3.3 s | 100 / 100, 0.65 s | | |
+| `/place/market` | 91 / 100, 3.5 s | 100 / 100, 0.73 s | | |
+| `/product/<id>` | 95 / 100, 2.9 s | 100 / 100, 0.56 s | | |
+| `/cart` | 95 / 100, 2.9 s | 100 / 100, 0.62 s | | |
+
+CLS 0 to 0.017, TBT under 90 ms everywhere.
+
+### What the measures show
+
+- **The AI is not the bottleneck**: its models are loaded once at startup, and every route answers
+  in under 26 ms at p95. A cache on that side would save little.
+- **Login and sign-up block the site server under load.** `bcryptjs` hashes in JavaScript, on
+  Node's main thread (cost 12, about a quarter of a second each): 20 logins at once run one after
+  the other, and every other request waits behind them.
+- **The store's fallback for the recommendations is the costly part**, not the AI: a villager
+  without history gets an empty list from the AI, and the site server then ranks its best sellers
+  over all the order lines (421 226 rows, about 60 ms each time). That is the 100 ms of
+  `buy-again`, `usual` and `for-you`, and the peaks of the database.
+- **Pages on mobile**: the island picture is already served as WebP (106 KiB); the LCP of the
+  island pages comes mostly from the time before the picture is drawn (load and render delay,
+  about 1.1 s and 1.5 s). A lead for the island, not changed here.
+
+### After optimization
+
+TODO (#54, next PR): a native bcrypt off the main thread, and the best sellers kept in memory for
+a short time.
