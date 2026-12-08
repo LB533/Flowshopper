@@ -3,6 +3,7 @@ import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { app } from '../../app.js';
 import { resetDatabase, testPrisma as prisma } from '../../test/db.js';
 import { createProduct, createVillager, loginAs } from '../../test/fixtures.js';
+import { forgetBestSellerRanking } from './best-sellers.js';
 
 // The recommendation API is outside the project: fetch is mocked (CODING.md § 12). Its address and
 // key are set before the app is imported, since the configuration is read once.
@@ -68,6 +69,7 @@ async function grantPersonalization(): Promise<void> {
 beforeEach(async () => {
   vi.stubGlobal('fetch', fetchMock);
   fetchMock.mockReset();
+  forgetBestSellerRanking(); // each test sells its own products
   await resetDatabase();
   await createVillager('V-1');
   cookie = await loginAs({ email: 'v1@nook.test', villagerId: 'V-1' });

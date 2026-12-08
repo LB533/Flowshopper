@@ -58,10 +58,13 @@ page").
   style, `account-*` tokens, adapted in DECISIONS.md "Login and sign-up pages"), sent from the
   browser to the site server, which sets the session cookie `fs_store`. `readAccount()` reads
   `/auth/me` on the server with that cookie, without renewing the session (`X-Session-Renewal:
-  skip`); the round menu shows "Log in", or the email, "Your preferences" (#32) and "Log out"
-  (`AccountStatus`), and for a villager the browser renews the session itself (`SessionRenewal`,
-  `POST /auth/renew`, #117). The browser's address of the site server, `NEXT_PUBLIC_API_URL`, is
+  skip`); the round menu shows "Log in", or the email, "Your account", "Your preferences" (#32)
+  and "Log out" (`AccountStatus`), and for a villager the browser renews the session itself
+  (`SessionRenewal`, `POST /auth/renew`, #117). The browser's address of the site server, `NEXT_PUBLIC_API_URL`, is
   written into the build: the e2e tests need `npm run build:e2e`.
+- **Profile** (SPEC § 8 ter, DECISIONS.md "Profile page"): `/account` (`features/profile/`)
+  shows only what `GET /me/data` gives (email, arrival, orders, preferences), in the login's
+  style; its tabs are links (`?tab=`). The preferences are changed on `/account/preferences`.
 - **Cart** (#107, DECISIONS.md "Cart"): a logged-in villager's cart is the site server's, read
   on the server by every layout (`CartStatus`) and changed from the browser; a visitor's cart
   stays in `localStorage` and is added to the villager's cart at login

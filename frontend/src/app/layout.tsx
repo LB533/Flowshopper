@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { Inter, Outfit } from 'next/font/google';
+import { DisplayPreferences } from '@/features/preferences/display-preferences';
 import './globals.css';
 
 // Text font of the store (SPEC § 4, DECISIONS.md "Island home page").
@@ -23,7 +24,12 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: LayoutProps<'/'>) {
   return (
-    <html lang="en" className={`${inter.variable} ${outfit.variable} h-full antialiased`}>
+    // suppressHydrationWarning: the display attributes are set on <html> before React (#48).
+    <html
+      lang="en"
+      suppressHydrationWarning
+      className={`${inter.variable} ${outfit.variable} h-full antialiased`}
+    >
       <body className="flex min-h-full flex-col font-sans">
         {/* First stop of the keyboard: jumps over the header to the content. */}
         <a
@@ -33,6 +39,7 @@ export default function RootLayout({ children }: LayoutProps<'/'>) {
           Skip to content
         </a>
         {children}
+        <DisplayPreferences />
       </body>
     </html>
   );

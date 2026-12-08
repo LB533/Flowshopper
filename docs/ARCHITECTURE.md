@@ -357,7 +357,52 @@ CLS 0 to 0.017, TBT under 90 ms everywhere.
   island pages comes mostly from the time before the picture is drawn (load and render delay,
   about 1.1 s and 1.5 s). A lead for the island, not changed here.
 
-### After optimization
+### After optimization (2026-12-08)
 
-TODO (#54, next PR): a native bcrypt off the main thread, and the best sellers kept in memory for
-a short time.
+Two changes, chosen from the measures above:
+
+- **Native bcrypt** (`@node-rs/bcrypt` instead of `bcryptjs`, `src/lib/password.ts`): the hashes
+  run on Node's worker threads, so a login no longer blocks the other requests. Same cost (12),
+  and the hashes made before stay valid.
+- **The best sellers kept a minute** (`src/modules/recommendations/best-sellers.ts`): the ranking
+  of all the order lines is computed once a minute and shared; each request only filters it
+  (allergens, stock, cart, subcategory). A paid order shows in the fallback within a minute.
+
+**Site API under load** (ms, same command; the accounts of the simulator existed, so no sign-up)
+
+| Route | p50 before | p50 after | p95 before | p95 after |
+|---|---|---|---|---|
+| POST /auth/login | 2 863 | 504 | 5 453 | 838 |
+| GET /recommendations/buy-again | 107 | 54 | 286 | 117 |
+| GET /recommendations/usual | 106 | 54 | 163 | 83 |
+| GET /recommendations/for-you | 103 | 52 | 135 | 73 |
+| GET /recommendations/popular | 46 | 43 | 96 | 76 |
+| PUT /cart/items/:id | 81 | 80 | 122 | 103 |
+
+The 200 sessions took 7.7 s instead of 14.0 s.
+
+**Containers** (`perf:load`)
+
+| Container | CPU mean before → after | CPU peak before → after | RAM peak before → after |
+|---|---|---|---|
+| db | 141 % → 90 % | 423 % → 94 % | 107 → 108 MiB |
+| server | 114 % → 130 % | 129 % → 143 % | 174 → 309 MiB |
+| reco | 16 % → 23 % | 42 % → 24 % | 239 → 226 MiB |
+
+The database no longer ranks the order lines at every request; the site server does more work
+per second (the same sessions in half the time) and holds the native threads and the ranking.
+
+**AI routes**: unchanged (no change on that side); measured again, within 1 ms of the numbers
+above.
+
+**Pages** (`perf:lighthouse`, performance / accessibility, LCP): unchanged, as expected (no change
+in the store).
+
+| Page | Mobile | Desktop |
+|---|---|---|
+| `/` | 92 / 100, 3.3 s | 100 / 100, 0.69 s |
+| `/place/market` | 91 / 100, 3.5 s | 100 / 100, 0.69 s |
+| `/product/<id>` | 96 / 100, 2.8 s | 100 / 100, 0.60 s |
+| `/cart` | 96 / 100, 2.7 s | 100 / 100, 0.58 s |
+
+Machine 2: TODO, the same commands before and after (`git checkout e8ba6e4` for before).

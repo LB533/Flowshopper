@@ -100,12 +100,18 @@ export function AccountMenu({ email, look }: AccountMenuProps) {
   }
 
   // What a logged-in villager can do, the same in the "Account" panel and in the round menu:
-  // their preferences (#32), then "Log out".
+  // their profile (SPEC § 8 ter), their preferences (#32), then "Log out".
   const accountActions = (
     <>
       <Link
-        href="/account/preferences"
+        href="/account"
         className="mt-3 flex min-h-target items-center font-medium underline underline-offset-2"
+      >
+        Your account
+      </Link>
+      <Link
+        href="/account/preferences"
+        className="flex min-h-target items-center font-medium underline underline-offset-2"
       >
         Your preferences
       </Link>

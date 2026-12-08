@@ -63,6 +63,11 @@
   --account-sun-soft: #f2c94c;
   --account-medal: #fff8e6;
   --account-medal-edge: #f7d982;
+  /* Profile page (SPEC § 8 ter, darkened for white text at 7:1 like the login panel). */
+  --account-sea-deep: #1d5670; /* white text 8:1 */
+  --account-sun-edge: #c9962f; /* relief of the yellow buttons (decoration) */
+  --account-mint: #eef7e8; /* deep green text on it 8.7:1 */
+  --account-mint-edge: #c9e7bc;
   /* Password strength bars (decoration: the word next to them says the level). */
   --account-weak: #e5735a;
   --account-fair: #f2a93b;
@@ -118,8 +123,9 @@
   --font-sans: var(--font-inter), system-ui, sans-serif;
   /* Titles, buttons and labels of the island (SPEC § 4). */
   --font-display: var(--font-outfit), system-ui, sans-serif;
-  /* Minimum size of anything clickable: 2.75rem = 49.5 px with the 18 px base. */
-  --spacing-target: 2.75rem;
+  /* Minimum size of anything clickable: 2.75rem = 49.5 px with the 18 px base (--target: larger
+     for a villager who asked for it, #48). */
+  --spacing-target: var(--target);
 
   --color-island-ink: var(--island-ink);
   --color-island-ink-soft: var(--island-ink-soft);
@@ -150,6 +156,10 @@
   --color-account-sun-soft: var(--account-sun-soft);
   --color-account-medal: var(--account-medal);
   --color-account-medal-edge: var(--account-medal-edge);
+  --color-account-sea-deep: var(--account-sea-deep);
+  --color-account-sun-edge: var(--account-sun-edge);
+  --color-account-mint: var(--account-mint);
+  --color-account-mint-edge: var(--account-mint-edge);
   --color-account-weak: var(--account-weak);
   --color-account-fair: var(--account-fair);
   --color-account-strong: var(--account-strong);
@@ -276,6 +286,25 @@
     100% 100%;
 }
 
+/*
+ * Banner of the profile's passport: the kit's green-to-sea gradient with its white dots,
+ * darkened so that white text keeps 7:1 at every point (SPEC § 8 ter).
+ */
+@utility account-passport {
+  background-color: var(--account-green);
+  background-image:
+    radial-gradient(rgb(255 255 255 / 0.16) 1.4px, transparent 2px),
+    linear-gradient(
+      100deg,
+      var(--account-green) 0%,
+      var(--account-green-deep) 55%,
+      var(--account-sea-deep) 100%
+    );
+  background-size:
+    22px 22px,
+    100% 100%;
+}
+
 /* Secondary button of the interiors ("← Leave"). */
 @utility island-soft-button {
   background: rgb(255 255 255 / 0.7);
@@ -332,6 +361,38 @@
 /* 18 px base text, in % so that the browser's own text size and zoom still apply. */
 html {
   font-size: 112.5%;
+}
+
+/*
+ * Display needs the villager declared (#48, docs/ACCESSIBILITY.md), set on <html> by
+ * DisplayPreferences. Everything is in rem: a larger base makes the whole store larger, like the
+ * browser's own text size, which still applies on top.
+ */
+:root {
+  --target: 2.75rem;
+}
+
+html[data-text='large'] {
+  font-size: 140.625%; /* 22.5 px instead of 18 px */
+}
+
+:root[data-targets='large'] {
+  --target: 3.3333rem; /* 60 px at the 18 px base */
+  --spacing-island-target: 3.3333rem;
+}
+
+/* Stronger contrast: no grey text, no see-through surface, a dark edge around every control. */
+:root[data-contrast='high'] {
+  --text-muted: var(--text);
+  --muted-on-light: #000000;
+  --island-ink-soft: var(--island-ink);
+  --account-field-edge: var(--island-ink);
+}
+
+:root[data-contrast='high'] :is(.island-glass, .island-glass-flat, .island-glass-clear) {
+  background: var(--surface);
+  backdrop-filter: none;
+  border-color: var(--text);
 }
 
 body {

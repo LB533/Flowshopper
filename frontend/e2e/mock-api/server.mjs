@@ -524,6 +524,49 @@ async function handleReactions(req, res) {
   return send(res, 202, { success: true, code: 202, data: null });
 }
 
+// GET /me/data (backend modules/me-data): what the site server holds about the villager. The
+// demo account arrived in July and has three orders, newest first; a new account has none.
+const DEMO_ORDERS = [
+  {
+    id: 'O-3',
+    status: 'PENDING',
+    totalCents: 450,
+    createdAt: '2026-12-05T10:00:00.000Z',
+    items: [{ productId: 'T-food-bakery-1', quantity: 1, unitPriceCents: 450 }],
+  },
+  {
+    id: 'O-2',
+    status: 'CONFIRMED',
+    totalCents: 1150,
+    createdAt: '2026-11-20T10:00:00.000Z',
+    items: [
+      { productId: 'T-food-bakery-1', quantity: 2, unitPriceCents: 250 },
+      { productId: 'T-food-bakery-2', quantity: 1, unitPriceCents: 650 },
+    ],
+  },
+  {
+    id: 'O-1',
+    status: 'CONFIRMED',
+    totalCents: 300,
+    createdAt: '2026-08-02T10:00:00.000Z',
+    items: [{ productId: 'T-food-bakery-1', quantity: 1, unitPriceCents: 300 }],
+  },
+];
+const createdAt = new Map([[DEMO_EMAIL, '2026-07-18T09:00:00.000Z']]);
+
+function handleMyData(req, res) {
+  const email = sessionEmail(req);
+  if (!email) return fail(res, 401, 'You need to log in');
+  if (req.method !== 'GET') return fail(res, 404, 'Route not found');
+  if (!createdAt.has(email)) createdAt.set(email, new Date().toISOString());
+  return ok(res, {
+    profile: { id: 'V-TEST', email, createdAt: createdAt.get(email) },
+    preferences: preferences.get(email) ?? NOTHING_DECLARED,
+    consents: {},
+    orders: email === DEMO_EMAIL ? DEMO_ORDERS : [],
+  });
+}
+
 // The headers that let the store's pages call with cookies, on every answer (CORS).
 function allowStore(req, res) {
   if (req.headers.origin !== STORE_ORIGIN) return;
@@ -593,6 +636,7 @@ createServer(async (req, res) => {
   if (req.method === 'GET' && path.startsWith('/recommendations/')) {
     return handleRecommendations(req, res, url, path);
   }
+  if (path === '/me/data') return handleMyData(req, res);
 
   if (path === '/health') return ok(res, { database: 'up' });
   if (path === '/products/filters') {
