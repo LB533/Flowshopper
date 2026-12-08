@@ -16,8 +16,20 @@ import {
 } from '../outbox/outbox.service.js';
 import type { CheckoutLine } from './checkout.schemas.js';
 
-/** Prices are in hundredths of a bell; 1 bell is charged as 1 euro (DECISIONS.md). */
+/**
+ * Prices are in hundredths of a bell; 100 bells are charged as 1 euro (DECISIONS.md), so a price
+ * in bells is the amount in euro cents: a baguette of 173 bells is charged 1.73 euro.
+ */
 const CURRENCY = 'eur';
+const HUNDREDTHS_OF_BELL_PER_EURO_CENT = 100;
+
+/** Stripe's smallest charge in euro is 0.50 euro: 50 bells. */
+export const MIN_ORDER_CENTS = 50 * HUNDREDTHS_OF_BELL_PER_EURO_CENT;
+
+/** The amount Stripe charges for a price in hundredths of a bell, in euro cents. */
+export function toEuroCents(priceCents: number): number {
+  return Math.round(priceCents / HUNDREDTHS_OF_BELL_PER_EURO_CENT);
+}
 
 /** An unpaid checkout expires after this delay (Stripe's minimum is 30 minutes). */
 const CHECKOUT_EXPIRY_MINUTES = 30;
@@ -54,6 +66,9 @@ export async function createCheckout(
     return { product, quantity: line.quantity };
   });
   const totalCents = items.reduce((sum, i) => sum + i.product.priceCents * i.quantity, 0);
+  if (totalCents < MIN_ORDER_CENTS) {
+    throw new HttpError(409, 'The minimum order is 50 bells');
+  }
 
   const orderId = randomUUID();
   const session = await openCheckoutSession(orderId, items);
@@ -103,7 +118,7 @@ async function openCheckoutSession(
           quantity: i.quantity,
           price_data: {
             currency: CURRENCY,
-            unit_amount: i.product.priceCents,
+            unit_amount: toEuroCents(i.product.priceCents),
             product_data: { name: i.product.name },
           },
         })),
