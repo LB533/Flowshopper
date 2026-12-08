@@ -156,6 +156,29 @@ test.describe('login and sign-up', () => {
     await expect(page.getByRole('button', { name: 'Account' })).toBeVisible();
   });
 
+  test('the browser renews the session itself, at most once an hour', async ({ page, context }) => {
+    // The store's server reads the account without renewing it (issue #117): the new cookie must
+    // come to the browser from its own request.
+    const renewals: string[] = [];
+    page.on('request', (request) => {
+      if (request.url().endsWith('/auth/renew')) renewals.push(request.method());
+    });
+    const renewed = page.waitForResponse((response) => response.url().endsWith('/auth/renew'));
+    await page.goto('/signup');
+    await signUp(page, newEmail(), 'a-long-test-password');
+
+    expect((await renewed).status()).toBe(200);
+    // The stand-in site server gives the renewed cookie a 30-day expiry; the login's has none.
+    const session = (await context.cookies()).find((cookie) => cookie.name === 'fs_store');
+    expect(session?.expires).toBeGreaterThan(Date.now() / 1000 + 29 * 24 * 60 * 60);
+
+    // Once the menu opens, the page is hydrated and its effects have run.
+    await page.reload();
+    await page.getByRole('button', { name: 'Account' }).click();
+    await expect(page.getByRole('button', { name: 'Log out' })).toBeVisible();
+    expect(renewals).toEqual(['POST']);
+  });
+
   test('says when the store cannot reach its server', async ({ page }) => {
     await page.goto('/login');
 

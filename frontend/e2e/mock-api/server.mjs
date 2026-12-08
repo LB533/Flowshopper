@@ -329,11 +329,31 @@ createServer(async (req, res) => {
     });
     return res.end();
   }
+  // The store's server reads with the session and must ask the site server not to renew it
+  // there (issue #117): a read with the cookie but without that header is refused, so a test
+  // fails if the store forgets it.
+  if (req.method === 'GET' && sessionToken(req) && req.headers['x-session-renewal'] !== 'skip') {
+    return fail(res, 400, 'A read with the session must come from the store server');
+  }
   if (req.method === 'POST' && path === '/auth/signup') return logIn(req, res, true);
   if (req.method === 'POST' && path === '/auth/login') return logIn(req, res, false);
   if (path === '/auth/me') {
     const email = sessionEmail(req);
     return email ? ok(res, account(email)) : fail(res, 401, 'You need to log in');
+  }
+  if (req.method === 'POST' && path === '/auth/renew') {
+    // Like a session last extended more than a day ago: the cookie comes back with a 30-day
+    // expiry (the cookie of the login has none), which the tests can see in the browser.
+    const token = sessionToken(req);
+    if (!sessionEmail(req)) return fail(res, 401, 'You need to log in');
+    return send(
+      res,
+      200,
+      { success: true, code: 200, data: null },
+      {
+        'set-cookie': `${SESSION_COOKIE}=${token}; Path=/; Max-Age=${30 * 24 * 60 * 60}; HttpOnly; SameSite=Lax`,
+      },
+    );
   }
   if (req.method === 'POST' && path === '/auth/logout') {
     // This session only: the tests run in parallel with the same demo account.

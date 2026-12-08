@@ -1,5 +1,6 @@
 import { Suspense } from 'react';
 import { AccountMenu } from './account-menu';
+import { SessionRenewal } from './session-renewal';
 import { readAccount } from './session';
 
 type AccountStatusProps = {
@@ -21,5 +22,11 @@ export function AccountStatus({ look }: AccountStatusProps) {
 
 async function AccountButton({ look }: AccountStatusProps) {
   const account = await readAccount();
-  return <AccountMenu email={account?.email ?? null} look={look} />;
+  return (
+    <>
+      <AccountMenu email={account?.email ?? null} look={look} />
+      {/* Only a logged-in villager has a session to keep alive. */}
+      {account && <SessionRenewal />}
+    </>
+  );
 }

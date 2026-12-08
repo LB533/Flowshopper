@@ -234,7 +234,10 @@ Limits of the chosen option:
   **JWT** (HS256, library `jose`, audience `store`) with the account id and the id of an
   `AuthSession` row. The server checks the signature, then that the row still exists: logout and
   erasure revoke the session at once. A session lasts 30 days after the last visit (extended at
-  most once a day, with a new JWT). The back-office will have its own cookie and audience.
+  most once a day, with a new JWT). The store's own server reads with the browser's cookie and
+  sends `X-Session-Renewal: skip`, since a new cookie would never reach the browser from there;
+  the browser renews the session itself with `POST /auth/renew`, at most once an hour (#117).
+  The back-office will have its own cookie and audience.
 - Rights come from the account's **role** (`requireRole`); the store only accepts `CUSTOMER`.
 - Writes are refused unless they come from the store's origin (`SITE_ORIGIN`): with
   `SameSite=Lax`, this protects against CSRF. CORS only allows that origin. Sign-up and login are

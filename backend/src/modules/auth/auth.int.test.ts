@@ -7,7 +7,7 @@ import { app } from '../../app.js';
 import { env } from '../../config/env.js';
 import type { AccountRole } from '../../generated/prisma/client.js';
 import { hashPassword } from '../../lib/password.js';
-import { requireAuth, requireRole } from '../../middlewares/auth.js';
+import { requireAuth, requireRole, SKIP_RENEWAL_HEADER } from '../../middlewares/auth.js';
 import { errorHandler } from '../../middlewares/error-handler.js';
 import { resetDatabase, testPrisma as prisma } from '../../test/db.js';
 import { createStoreSession } from './auth.service.js';
@@ -178,6 +178,39 @@ describe('sessions', () => {
     expect(sessionCookie(me)).toMatch(/^fs_store=/);
     const session = await prisma.authSession.findFirstOrThrow();
     expect(session.expiresAt.getTime()).toBeGreaterThan(Date.now() + 29 * DAY_MS);
+  });
+
+  it('does not renew on a read by the store server, so the browser can renew later', async () => {
+    await createAccount('server-read@nook.test');
+    const cookie = await logInAs('server-read@nook.test');
+    const twoDaysAgo = new Date(Date.now() - 2 * DAY_MS);
+    const soon = new Date(Date.now() + DAY_MS);
+    await prisma.authSession.updateMany({ data: { lastUsedAt: twoDaysAgo, expiresAt: soon } });
+
+    // The store's server reads the account: no cookie, the session row is left as it was.
+    const me = await request(app)
+      .get('/auth/me')
+      .set('Cookie', cookie)
+      .set(SKIP_RENEWAL_HEADER, 'skip');
+
+    expect(me.status).toBe(200);
+    expect(me.headers['set-cookie']).toBeUndefined();
+    const untouched = await prisma.authSession.findFirstOrThrow();
+    expect(untouched.lastUsedAt).toEqual(twoDaysAgo);
+
+    // Then the browser asks for the renewal and gets the new cookie itself.
+    const renew = await post('/auth/renew').set('Cookie', cookie);
+
+    expect(renew.status).toBe(200);
+    expect(sessionCookie(renew)).toMatch(/^fs_store=/);
+    const renewed = await prisma.authSession.findFirstOrThrow();
+    expect(renewed.expiresAt.getTime()).toBeGreaterThan(Date.now() + 29 * DAY_MS);
+  });
+
+  it('answers 401 to a renewal without a session', async () => {
+    const renew = await post('/auth/renew');
+
+    expect(renew.status).toBe(401);
   });
 
   it('refuses a JWT signed with another key, or made for another application', async () => {

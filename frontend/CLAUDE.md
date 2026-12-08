@@ -57,8 +57,9 @@ page").
 - **Account** (#106): `/login` and `/signup` (`features/auth/`, SPEC § 8 bis: their own playful
   style, `account-*` tokens, adapted in DECISIONS.md "Login and sign-up pages"), sent from the
   browser to the site server, which sets the session cookie `fs_store`. `readAccount()` reads
-  `/auth/me` on the server with that cookie; every bar shows "Log in" or "Account"
-  (`AccountStatus`). The browser's address of the site server, `NEXT_PUBLIC_API_URL`, is written
+  `/auth/me` on the server with that cookie, without renewing the session (`X-Session-Renewal:
+  skip`); every bar shows "Log in" or "Account" (`AccountStatus`), and for a villager the browser
+  renews the session itself (`SessionRenewal`, `POST /auth/renew`, #117). The browser's address of the site server, `NEXT_PUBLIC_API_URL`, is written
   into the build: the e2e tests need `npm run build:e2e`.
 - **Cart** (#107, DECISIONS.md "Cart"): a logged-in villager's cart is the site server's, read
   on the server by every layout (`CartStatus`) and changed from the browser; a visitor's cart
