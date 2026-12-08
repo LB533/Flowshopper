@@ -83,7 +83,16 @@ cp backend/.env.example backend/.env
 # then set POSTGRES_PASSWORD (any value, local only) before the first start,
 # and PSEUDONYM_SECRET, PASSWORD_PEPPER and JWT_SECRET, each with its own value from:
 node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
+# and RECO_API_KEY (uncomment it), with the same kind of value, also written in AI/.env
 ```
+
+The other variables already have a value that works locally:
+
+- `STRIPE_SECRET_KEY` and `STRIPE_WEBHOOK_SECRET` are required, but the placeholders of the
+  template (`sk_test_placeholder`, `whsec_placeholder`) start everything: only paying fails. Put
+  your test keys there to pay (§ Launch > Payment webhooks).
+- `SEED_DEMO_PASSWORD` stays commented unless you want the demo accounts; an empty value is
+  refused.
 
 Use test keys only. Never commit `backend/.env`. `docker-compose.yml` gives it only to the `db`,
 `migrate`, `server` and `stripe-cli` services: the store and the recommendation API never receive it.
@@ -166,8 +175,8 @@ the recommendation API (`reco`) and the store (`site`). The store works without 
 key or its model files, it shows its fallback.
 
 If port 5432 is already used on your machine, choose another one in a `.env` file at the repository
-root, which compose reads and Git ignores (for example `POSTGRES_PORT=5434`), and set the same value
-as `DATABASE_PORT` in `backend/.env`.
+root, which compose reads and Git ignores (for example `POSTGRES_PORT=5433`; not 5434, the port
+of `db-test`), and set the same value as `DATABASE_PORT` in `backend/.env`.
 
 For front-end work, `docker compose --profile dev up site-dev` runs the store with `next dev` on the
 mounted `frontend/`: a saved file shows at once. It uses the same port as `site`: start one or the
@@ -274,6 +283,8 @@ docker compose logs migrate --tail 20
 | "port is already allocated" or "address already in use" on 5432 | Another PostgreSQL runs on your machine | Put a free port in a `.env` file at the repository root (`POSTGRES_PORT=5433`; not 5434, the port of `db-test`), and the same `DATABASE_PORT` in `backend/.env` |
 | `migrate` exits with an error | A CSV file or one of its columns is missing in `Data/` (the error names it), or the database is unreachable | Check `Data/` (§ Installation), then the `db` logs |
 | `reco` restarts with "exec format error" | Its image was built while Docker's disk was full: a file was written empty | `docker builder prune`, then `docker compose build --no-cache reco` |
+| `mounts denied: The path … is not shared from the host` | Docker Desktop only shares some folders (your home folder, not `/tmp`) | Clone the repository under your home folder, or add its folder in Docker Desktop > Settings > Resources > File sharing |
+| `Invalid environment variables` in the `migrate` or `server` logs | A required variable of `backend/.env` is missing, or set to an empty value | Fill in the variables named in the message (§ Configuration); comment out an optional one rather than leaving it empty |
 | `npm run dev` or `npm run db:*` cannot reach the database | `DATABASE_PORT` differs from the published port | Use the same value as `POSTGRES_PORT` (5432 by default) |
 | A database client (DBeaver, psql) finds nothing | It points to another port, or to the other PostgreSQL of the machine | Use `localhost` and the port of `POSTGRES_PORT` (5432 by default), with the user and password of `backend/.env` |
 
