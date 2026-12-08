@@ -211,7 +211,7 @@ enum SessionApp {
 model Account {
   id           String      @id @default(uuid())
   email        String      @unique // personal data: stored lowercase, never logged
-  passwordHash String // scrypt, with its own salt (src/lib/password.ts)
+  passwordHash String // bcrypt, with its own salt (src/lib/password.ts)
   role         AccountRole
   /// Only for CUSTOMER. Erasing the villager erases the account and its sessions.
   villagerId   String?     @unique
