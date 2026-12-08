@@ -1,8 +1,10 @@
 import Link from 'next/link';
 import { AccountStatus } from '@/features/auth/account-status';
+import { CartBadge } from '@/features/cart/cart-badge';
+import { CartStatus } from '@/features/cart/cart-status';
 
 // Layout of the plain pages of the store (everything but the island): a header with the way back
-// to the island and the account (#106), then a centred column.
+// to the island, the account (#106) and the cart (#107), then a centred column.
 export default function SiteLayout({ children }: LayoutProps<'/'>) {
   return (
     <>
@@ -14,7 +16,10 @@ export default function SiteLayout({ children }: LayoutProps<'/'>) {
           >
             [STORE NAME]
           </Link>
-          <AccountStatus look="site" />
+          <div className="flex items-center gap-2">
+            <AccountStatus look="site" />
+            <CartBadge look="site" />
+          </div>
         </div>
       </header>
       <main
@@ -24,6 +29,7 @@ export default function SiteLayout({ children }: LayoutProps<'/'>) {
       >
         {children}
       </main>
+      <CartStatus />
     </>
   );
 }

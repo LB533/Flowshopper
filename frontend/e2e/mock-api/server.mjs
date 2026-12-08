@@ -1,8 +1,8 @@
 // A stand-in for the site server in the end-to-end tests: the CI runs them without the backend,
 // and the store reads the catalog on the server side (API_URL), where Playwright cannot catch the
 // requests. It answers the catalog routes in the site server's format, from the fictitious data
-// below. It also stands in for the login routes (#106): the browser calls them directly, with
-// the session cookie, from the store's origin (CORS). Started by playwright.config.ts;
+// below. It also stands in for the login routes (#106) and the cart routes (#107): the browser
+// calls them directly, with the session cookie, from the store's origin (CORS). Started by playwright.config.ts;
 // `node e2e/mock-api/server.mjs [port] [store origin]` to try it alone.
 import { randomUUID } from 'node:crypto';
 import { createServer } from 'node:http';
@@ -216,6 +216,98 @@ async function logIn(req, res, isSignUp) {
   return openSession(res, 200, email);
 }
 
+// Carts, by email: productId -> quantity, in the order the products were added.
+const carts = new Map();
+const MAX_CART_LINES = 50;
+const MAX_LINE_QUANTITY = 99;
+// The units each product has: the stock status of the catalog, as numbers.
+function unitsOf(item) {
+  if (item.stock.status === 'LOW') return item.stock.remaining;
+  return item.stock.status === 'OUT_OF_STOCK' ? 0 : 100;
+}
+// "Redo my usual cart" of every account: the last order, with a product now out of stock.
+const USUAL_ORDER = [
+  { productId: 'T-food-pantry-1', quantity: 2 },
+  { productId: 'T-OUT', quantity: 1 },
+];
+
+function cartOf(email) {
+  if (!carts.has(email)) carts.set(email, new Map());
+  return carts.get(email);
+}
+
+// The cart as the site server gives it (backend modules/cart/cart.service.ts `getCart`).
+function cartView(email) {
+  const items = [...cartOf(email)].map(([productId, quantity]) => {
+    const item = PRODUCTS.find((candidate) => candidate.id === productId);
+    return {
+      productId,
+      name: item.name,
+      imageUrl: null,
+      priceCents: item.priceCents,
+      quantity,
+      lineTotalCents: item.priceCents * quantity,
+      stock: item.stock,
+      problem: unitsOf(item) < quantity ? 'NOT_ENOUGH_STOCK' : null,
+    };
+  });
+  return {
+    items,
+    totalCents: items.reduce((total, line) => total + line.lineTotalCents, 0),
+    canCheckout: items.length > 0 && items.every((line) => line.problem === null),
+  };
+}
+
+// /cart, /cart/items/:productId and /cart/usual, for a logged-in villager only.
+async function handleCart(req, res, path) {
+  const email = sessionEmail(req);
+  if (!email) return fail(res, 401, 'You need to log in');
+  const lines = cartOf(email);
+  const productId = decodeURIComponent(/^\/cart\/items\/([^/]+)$/.exec(path)?.[1] ?? '');
+
+  if (req.method === 'GET' && path === '/cart') return ok(res, cartView(email));
+  if (req.method === 'DELETE' && path === '/cart') {
+    lines.clear();
+    return ok(res, cartView(email));
+  }
+  if (req.method === 'DELETE' && productId) {
+    lines.delete(productId);
+    return ok(res, cartView(email));
+  }
+  if (req.method === 'PUT' && productId) {
+    const { quantity } = await readBody(req);
+    if (!Number.isInteger(quantity) || quantity < 1 || quantity > MAX_LINE_QUANTITY) {
+      return fail(res, 400, 'Invalid request', {
+        errors: [{ field: 'quantity', message: 'Invalid quantity' }],
+      });
+    }
+    const item = PRODUCTS.find((candidate) => candidate.id === productId);
+    if (!item) return fail(res, 404, 'Product not available');
+    if (unitsOf(item) < quantity) return fail(res, 409, `Not enough stock for ${item.name}`);
+    if (!lines.has(productId) && lines.size >= MAX_CART_LINES) {
+      return fail(res, 409, 'Your cart is full');
+    }
+    lines.set(productId, quantity);
+    return ok(res, cartView(email));
+  }
+  if (req.method === 'POST' && path === '/cart/usual') {
+    let added = 0;
+    const skipped = [];
+    for (const { productId: id, quantity } of USUAL_ORDER) {
+      if (lines.has(id)) continue;
+      const item = PRODUCTS.find((candidate) => candidate.id === id);
+      if (unitsOf(item) <= 0) {
+        skipped.push({ productId: id, name: item.name, reason: 'OUT_OF_STOCK' });
+        continue;
+      }
+      lines.set(id, quantity);
+      added += 1;
+    }
+    return ok(res, { cart: cartView(email), added, skipped });
+  }
+  return fail(res, 404, 'Route not found');
+}
+
 // The headers that let the store's pages call with cookies, on every answer (CORS).
 function allowStore(req, res) {
   if (req.headers.origin !== STORE_ORIGIN) return;
@@ -256,6 +348,8 @@ createServer(async (req, res) => {
       },
     );
   }
+
+  if (path === '/cart' || path.startsWith('/cart/')) return handleCart(req, res, path);
 
   if (path === '/health') return ok(res, { database: 'up' });
   if (path === '/products/filters') {

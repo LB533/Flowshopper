@@ -1,11 +1,25 @@
 'use client';
 
+import Link from 'next/link';
 import { useCartCount } from './cart-store';
 
 type CartBadgeProps = {
-  /** "action": dark button colour (island bars); "glass": frosted glass (phone interiors). */
-  look: 'action' | 'glass';
+  /**
+   * "action": dark button colour (island bars); "glass": frosted glass (phone interiors);
+   * "site": the header of the other pages.
+   */
+  look: 'action' | 'glass' | 'site';
+  /** On the cart page itself (its layout says so: no pathname hook, which blocks prerendering). */
+  isCurrentPage?: boolean;
 };
+
+const LOOKS = {
+  action:
+    'h-island-target min-w-island-target rounded-island-button bg-island-action px-3.5 font-display text-island-ui font-medium text-island-on-action',
+  glass:
+    'h-island-target min-w-island-target rounded-island-button px-3.5 font-display text-island-ui font-medium text-island-ink island-glass',
+  site: 'min-h-target min-w-target rounded-lg px-3 font-medium underline-offset-2 hover:underline',
+} as const;
 
 /** "1 item" / "3 items". */
 export function formatItemCount(count: number): string {
@@ -13,17 +27,17 @@ export function formatItemCount(count: number): string {
 }
 
 /**
- * Cart counter of every bar: "Cart · N" on desktop, a bag icon and N on the phone island bar.
- * The cart page is not built yet (SPEC § 8), so this shows the count and is not clickable.
+ * Cart counter of every bar, a link to the cart page (#107): "Cart · N" on desktop, a bag icon
+ * and N on the phone island bar.
  */
-export function CartBadge({ look }: CartBadgeProps) {
+export function CartBadge({ look, isCurrentPage = false }: CartBadgeProps) {
   const count = useCartCount();
-  const colours =
-    look === 'action' ? 'bg-island-action text-island-on-action' : 'island-glass text-island-ink';
 
   return (
-    <p
-      className={`flex h-island-target min-w-island-target shrink-0 items-center justify-center gap-1.5 rounded-island-button px-3.5 font-display text-island-ui font-medium whitespace-nowrap ${colours}`}
+    <Link
+      href="/cart"
+      aria-current={isCurrentPage ? 'page' : undefined}
+      className={`flex shrink-0 items-center justify-center gap-1.5 whitespace-nowrap ${LOOKS[look]}`}
     >
       <span className="sr-only">Cart: {formatItemCount(count)}</span>
       {/* Desktop, and the phone interiors: "Cart · N". */}
@@ -48,6 +62,6 @@ export function CartBadge({ look }: CartBadgeProps) {
           {count}
         </span>
       )}
-    </p>
+    </Link>
   );
 }

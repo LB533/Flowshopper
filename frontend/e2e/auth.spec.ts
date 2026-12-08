@@ -127,7 +127,10 @@ test.describe('login and sign-up', () => {
       'page',
     );
 
-    await tabs.getByRole('link', { name: 'Sign up' }).click();
+    // The tabs read the URL on the server and stream in after the page's shell: wait for them.
+    const signUpTab = tabs.getByRole('link', { name: 'Sign up' });
+    await expect(signUpTab).toHaveAttribute('href', '/signup?next=%2Fproduct%2FT-OUT');
+    await signUpTab.click();
 
     await expect(page).toHaveURL('/signup?next=%2Fproduct%2FT-OUT');
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('New plane ticket');
