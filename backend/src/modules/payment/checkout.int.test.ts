@@ -16,8 +16,8 @@ const SESSION = { id: 'cs_test_1', url: 'https://checkout.stripe.com/c/pay/cs_te
 beforeEach(async () => {
   await resetDatabase();
   await createVillager(VILLAGER);
-  await createProduct({ id: 'P-BREAD', name: 'Bread', priceCents: 250, stock: 10 });
-  await createProduct({ id: 'P-MILK', name: 'Milk', priceCents: 120, stock: 3 });
+  await createProduct({ id: 'P-BREAD', name: 'Bread', priceCents: 25_000, stock: 10 });
+  await createProduct({ id: 'P-MILK', name: 'Milk', priceCents: 12_000, stock: 3 });
 });
 afterEach(() => {
   vi.restoreAllMocks();
@@ -45,15 +45,15 @@ describe('createCheckout', () => {
       where: { id: checkout.orderId },
       include: { items: { orderBy: { productId: 'asc' } }, payment: true },
     });
-    expect(order).toMatchObject({ villagerId: VILLAGER, status: 'PENDING', totalCents: 620 });
+    expect(order).toMatchObject({ villagerId: VILLAGER, status: 'PENDING', totalCents: 62_000 });
     expect(order.items).toMatchObject([
-      { productId: 'P-BREAD', quantity: 2, unitPriceCents: 250 },
-      { productId: 'P-MILK', quantity: 1, unitPriceCents: 120 },
+      { productId: 'P-BREAD', quantity: 2, unitPriceCents: 25_000 },
+      { productId: 'P-MILK', quantity: 1, unitPriceCents: 12_000 },
     ]);
     expect(order.payment).toMatchObject({
       checkoutSessionId: SESSION.id,
       status: 'PENDING',
-      amountCents: 620,
+      amountCents: 62_000,
     });
   });
 
@@ -105,6 +105,29 @@ describe('createCheckout', () => {
     expect(await prisma.order.count()).toBe(0);
   });
 
+  it('refuses an order under 50 bells, the smallest charge of Stripe, without calling it', async () => {
+    const create = mockStripeSession();
+    await createProduct({ id: 'P-GUM', name: 'Gum', priceCents: 3_400, stock: 10 });
+
+    await expect(createCheckout(VILLAGER, [{ productId: 'P-GUM', quantity: 1 }])).rejects.toEqual(
+      new HttpError(409, 'The minimum order is 50 bells'),
+    );
+
+    expect(create).not.toHaveBeenCalled();
+    expect(await prisma.order.count()).toBe(0);
+  });
+
+  it('charges 100 bells as 1 euro: a baguette of 173 bells costs 1.73 euro', async () => {
+    const create = mockStripeSession();
+    await createProduct({ id: 'P-BAGUETTE', name: 'Baguette', priceCents: 17_300, stock: 10 });
+
+    await createCheckout(VILLAGER, [{ productId: 'P-BAGUETTE', quantity: 1 }]);
+
+    expect(create.mock.calls[0]?.[0]).toMatchObject({
+      line_items: [{ quantity: 1, price_data: { currency: 'eur', unit_amount: 173 } }],
+    });
+  });
+
   it('stores nothing when Stripe fails', async () => {
     vi.spyOn(stripe.checkout.sessions, 'create').mockRejectedValue(new Error('network down'));
     vi.spyOn(logger, 'error').mockImplementation(() => undefined);
@@ -148,7 +171,7 @@ describe('POST /checkout', () => {
       where: { id: orderId },
       include: { items: { orderBy: { productId: 'asc' } } },
     });
-    expect(order).toMatchObject({ villagerId: VILLAGER, status: 'PENDING', totalCents: 620 });
+    expect(order).toMatchObject({ villagerId: VILLAGER, status: 'PENDING', totalCents: 62_000 });
     expect(order.items).toMatchObject([
       { productId: 'P-BREAD', quantity: 2 },
       { productId: 'P-MILK', quantity: 1 },

@@ -22,7 +22,10 @@ export type Session = {
 
 type RecoList = { fallback: boolean; items: { product: ShownProduct }[] };
 type ProductPage = { items: ShownProduct[] };
-type Cart = { items: { productId: string }[]; canCheckout: boolean };
+/** The smallest order the site server takes: 50 bells, in hundredths (checkout.service.ts). */
+const MIN_ORDER_CENTS = 5_000;
+
+type Cart = { items: { productId: string }[]; canCheckout: boolean; totalCents: number };
 type Source = 'POPULAR' | 'FOR_YOU' | 'BUY_AGAIN' | 'USUAL';
 type Shown = { product: ShownProduct; from: Source | null };
 
@@ -92,7 +95,8 @@ async function inspectCart(session: Session, list: string, cart: Cart): Promise<
 /** Starts the payment (Stripe test mode) only with --checkout: it calls Stripe on the Internet. */
 async function maybePay(session: Session): Promise<void> {
   const cart = await session.browser.call<Cart>('GET', '/cart');
-  if (!session.checkout || !cart.canCheckout) return;
+  // Under 50 bells the site server refuses the payment (Stripe's smallest charge, checkout.service).
+  if (!session.checkout || !cart.canCheckout || cart.totalCents < MIN_ORDER_CENTS) return;
   await session.browser.call('POST', '/checkout');
   await used(session, 'checkout');
 }
