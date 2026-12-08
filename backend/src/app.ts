@@ -4,6 +4,7 @@ import express from 'express';
 import { env } from './config/env.js';
 import { checkOrigin } from './middlewares/check-origin.js';
 import { errorHandler, notFound } from './middlewares/error-handler.js';
+import { markSimulatedTraffic } from './middlewares/simulated-traffic.js';
 import { authRouter } from './modules/auth/auth.routes.js';
 import { cartRouter } from './modules/cart/cart.routes.js';
 import { healthRouter } from './modules/health/health.routes.js';
@@ -31,6 +32,7 @@ app.use(cors({ origin: siteOrigin, credentials: true }));
 app.use('/stripe', stripeRouter);
 app.use(express.json());
 app.use(cookieParser());
+app.use(markSimulatedTraffic);
 app.use(checkOrigin([siteOrigin]));
 
 // One router per module (see backend/README.md).

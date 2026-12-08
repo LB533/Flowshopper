@@ -17,6 +17,7 @@ const baseEnv = {
   JWT_SECRET: 'test-secret-for-jwt-signatures-only-0123456789',
   STRIPE_SECRET_KEY: 'sk_test_fake_key_for_tests_only',
   STRIPE_WEBHOOK_SECRET: 'whsec_fake_secret_for_tests_only',
+  SIMULATOR_KEY: 'test-key-for-the-traffic-simulator-0123456789',
 };
 
 export default defineConfig({
