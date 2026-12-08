@@ -37,6 +37,22 @@ test.describe('catalog in the places of the island', () => {
     await expect(page).toHaveURL('/');
   });
 
+  test('keeps the keyboard focus when the link used disappears', async ({ page }) => {
+    await page.goto('/place/category-1');
+    const pantry = page.getByRole('navigation', { name: 'Pages of Pantry' });
+
+    // Page 2 is the last one: "Next products" is gone, the focus moves to "Previous products".
+    await pantry.getByRole('link', { name: 'Next products' }).focus();
+    await page.keyboard.press('Enter');
+    await expect(pantry).toContainText('Products 13 to 14 of 14');
+    await expect(pantry.getByRole('link', { name: 'Previous products' })).toBeFocused();
+
+    // And back on page 1, onto "Next products".
+    await page.keyboard.press('Enter');
+    await expect(pantry).toContainText('Products 1 to 12 of 14');
+    await expect(pantry.getByRole('link', { name: 'Next products' })).toBeFocused();
+  });
+
   test('says when the allergens are not known, and never offers what is out of stock', async ({
     page,
   }) => {
