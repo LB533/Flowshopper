@@ -1,5 +1,7 @@
 import type { ReactNode } from 'react';
 import { CartBadge } from '@/features/cart/cart-badge';
+import { SearchBox } from '@/features/search/search-box';
+import { SearchLink } from '@/features/search/search-link';
 import { PLACES } from './places';
 
 type IslandBarProps = {
@@ -14,7 +16,8 @@ type WhereToBarProps = {
 
 /**
  * Glass bar at the top of the island (SPEC § 5): the store name, one button per place (desktop
- * only; the phone has the "Where do you want to go?" bar), the account and the cart counter.
+ * only; the phone has the "Where do you want to go?" bar), the search, the account and the cart
+ * counter.
  */
 export function IslandBar({ onEnter, account }: IslandBarProps) {
   return (
@@ -34,6 +37,9 @@ export function IslandBar({ onEnter, account }: IslandBarProps) {
           </button>
         ))}
       </nav>
+      {/* The search (#108): a field on a wide screen, a magnifying glass on a phone. */}
+      <SearchBox look="island" className="w-40 phone:hidden" />
+      <SearchLink className="hidden phone:flex" />
       {account}
       <CartBadge look="action" />
     </header>

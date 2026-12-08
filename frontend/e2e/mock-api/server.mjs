@@ -91,6 +91,31 @@ const PRODUCTS = Object.entries(COUNTS).flatMap(([categoryId, count]) =>
     product(`T-${categoryId}-${index + 1}`, `Test ${categoryId} ${index + 1}`, categoryId),
   ),
 );
+// Two drinks that differ from the rest, for the filters and the sorts of the search (#108).
+Object.assign(
+  PRODUCTS.find((item) => item.id === 'T-beverages-juices-smoothies-1'),
+  {
+    labels: ['vegan', 'organic'],
+    allergens: [],
+    nutriScore: 'A',
+    priceCents: 300,
+    quantity: 1,
+    unit: 'L',
+    unitPriceCents: 300,
+  },
+);
+Object.assign(
+  PRODUCTS.find((item) => item.id === 'T-beverages-juices-smoothies-2'),
+  {
+    labels: ['vegan'],
+    allergens: ['sulphites'],
+    nutriScore: 'C',
+    priceCents: 450,
+    quantity: 0.5,
+    unit: 'L',
+    unitPriceCents: 900,
+  },
+);
 // Products with the cases the store must show carefully.
 PRODUCTS.push(
   product('T-UNKNOWN', 'Test unknown allergens', 'food-bakery', {
@@ -182,6 +207,54 @@ function openSession(res, status, email) {
       'set-cookie': `${SESSION_COOKIE}=${token}; Path=/; HttpOnly; SameSite=Lax`,
     },
   );
+}
+
+// GET /products: the same rules as the site server (backend products.service.ts), on the
+// fictitious catalog. Every word must be in the name, the brand or the category's name.
+function searchProducts(res, params) {
+  const list = (name) => (params.get(name) ?? '').split(',').filter(Boolean);
+  const words = (params.get('q') ?? '').toLowerCase().split(/\s+/).filter(Boolean);
+  const categoryId = params.get('categoryId');
+  const labels = list('labels');
+  const withoutAllergens = list('withoutAllergens');
+  const nutriScores = list('nutriScore');
+  const inStock = params.get('inStock') === 'true';
+  const limit = Number(params.get('limit') ?? 20);
+  const offset = Number(params.get('offset') ?? 0);
+
+  const matching = PRODUCTS.filter((item) => {
+    const text = `${item.name} ${item.brand ?? ''} ${categoryOf(item).name}`.toLowerCase();
+    return (
+      words.every((word) => text.includes(word)) &&
+      (!categoryId ||
+        item.categoryId === categoryId ||
+        item.categoryId.startsWith(`${categoryId}-`)) &&
+      labels.every((label) => item.labels.includes(label)) &&
+      // A product whose allergens are not known is left out of "without these allergens".
+      (withoutAllergens.length === 0 ||
+        (item.allergenStatus === 'KNOWN' &&
+          !withoutAllergens.some((allergen) => item.allergens.includes(allergen)))) &&
+      (nutriScores.length === 0 || nutriScores.includes(item.nutriScore)) &&
+      (!inStock || item.stock.status !== 'OUT_OF_STOCK')
+    );
+  });
+  // Without a sort, the catalog's order (the places' tests count on it); the site server's
+  // own order is by name, or the AI's.
+  const sort = params.get('sort');
+  const field = { name: 'name', price: 'priceCents', unitPrice: 'unitPriceCents' }[
+    sort?.replace('-', '') ?? ''
+  ];
+  const direction = sort?.startsWith('-') ? -1 : 1;
+  // Ties by id, like the site server, so a page never shows a product twice.
+  if (field)
+    matching.sort((a, b) => {
+      const order = field === 'name' ? a.name.localeCompare(b.name) : a[field] - b[field];
+      return direction * order || a.id.localeCompare(b.id);
+    });
+  return ok(res, {
+    items: matching.slice(offset, offset + limit).map(listItem),
+    total: matching.length,
+  });
 }
 
 async function readBody(req) {
@@ -403,28 +476,16 @@ createServer(async (req, res) => {
 
   if (path === '/health') return ok(res, { database: 'up' });
   if (path === '/products/filters') {
+    // The distinct values of the catalog, sorted, like the site server.
+    const distinct = (field) => [...new Set(PRODUCTS.flatMap((item) => item[field]))].sort();
     return ok(res, {
-      labels: ['organic'],
-      allergens: ['gluten'],
-      nutriScores: [],
+      labels: distinct('labels'),
+      allergens: distinct('allergens'),
+      nutriScores: ['A', 'B', 'C', 'D', 'E'],
       categories: CATEGORIES,
     });
   }
-  if (path === '/products') {
-    const categoryId = url.searchParams.get('categoryId');
-    const limit = Number(url.searchParams.get('limit') ?? 20);
-    const offset = Number(url.searchParams.get('offset') ?? 0);
-    const matching = PRODUCTS.filter(
-      (item) =>
-        !categoryId ||
-        item.categoryId === categoryId ||
-        item.categoryId.startsWith(`${categoryId}-`),
-    );
-    return ok(res, {
-      items: matching.slice(offset, offset + limit).map(listItem),
-      total: matching.length,
-    });
-  }
+  if (path === '/products') return searchProducts(res, url.searchParams);
   const productId = /^\/products\/([^/]+)$/.exec(path)?.[1];
   if (productId === 'T-DOWN') {
     // A site server in trouble: an error page that is not in the response format.

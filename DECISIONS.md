@@ -7,6 +7,35 @@ Each entry has: Date and title, Context, Positions, Decision, Impact, Contract c
 
 ---
 
+## 2026-12-08 — Search: the results page, the search bars and the filters
+
+**Context.** Issue #108 asks for a search bar on every page, a results page `/search?q=…`, the
+filters and the sorts of `GET /products`, all kept in the URL. The island kit does not draw them.
+Choices made by the store owner on 2026-12-08.
+
+**Positions.**
+
+- Web team: proposes the points below with the #108 PR.
+- AI team: not concerned (the store reads the results with the villager's session, so the site
+  server can still put them in the AI's order, #41).
+
+**Decision.**
+
+1. The results page has the island's look, like the cart: the island blurred behind, a glass bar,
+   the text on opaque cards (`features/island/island-page-shell.tsx`, shared with `/cart`).
+2. The island bar has a search field on a wide screen and a magnifying glass on a phone, which
+   opens `/search` with its field ready to type. The other bars (cart, plain pages) have the field.
+3. Filters and sort apply with "Show results", never at each change (WCAG 3.2.2), and work
+   without JavaScript (a GET form). On a phone they are folded under "Filters and sort".
+4. Without a chosen sort, "Best match": the site server's order, which may be the AI's.
+
+**Impact.** New `features/search/`; the island bar, the plain pages' header and the cart's bar
+get the search. The e2e stand-in searches, filters and sorts like the site server.
+
+**Contract change.** None.
+
+---
+
 ## 2026-12-08 — Session renewal: from the browser, not from the store's server
 
 **Context.** A store session lasts 30 days after the last visit: at most once a day, the site

@@ -56,5 +56,14 @@ const categoryNodeSchema: z.ZodType<CategoryNode> = z.lazy(() =>
   z.object({ id: z.string(), name: z.string(), children: z.array(categoryNodeSchema) }),
 );
 
-/** The category tree of `GET /products/filters` (the other filters are not read yet). */
+/** The category tree of `GET /products/filters`, for the places of the island. */
 export const categoryTreeSchema = z.object({ categories: z.array(categoryNodeSchema) });
+
+/** Every value the search filters can take (`GET /products/filters`), for the search page. */
+export const catalogFiltersSchema = categoryTreeSchema.extend({
+  labels: z.array(z.string()),
+  allergens: z.array(z.string()),
+  nutriScores: z.array(z.string()),
+});
+
+export type CatalogFilters = z.infer<typeof catalogFiltersSchema>;

@@ -66,6 +66,10 @@ page").
   stays in `localStorage` and is added to the villager's cart at login
   (`src/features/cart/cart-store.ts`). Every bar has the counter, a link to `/cart` (island
   look, island blurred behind). Payment is out of scope (#33).
+- **Search** (#108, DECISIONS.md "Search"): every bar searches (`features/search/`), the island
+  bar with a field on a wide screen and a magnifying glass on a phone. `/search` keeps the words,
+  filters, sort and page in the URL (`search-params.ts`), reads `GET /products` with the session
+  (the AI may reorder), and applies the filters with "Show results" only.
 - **Never**: redraw the island in code, add characters, invent texts, prices or names. Keep the
   placeholders `[STORE NAME]`, the place names (`Category 1`…) and `[...]`; prices come from the
   catalog.
