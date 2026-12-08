@@ -4,8 +4,18 @@ import type { Prisma } from '../../generated/prisma/client.js';
 import { isUniqueViolation, prisma } from '../../lib/db.js';
 import { HttpError } from '../../lib/http-error.js';
 import { logger } from '../../lib/logger.js';
+import { publishOrderConfirmed, publishStockUpdated } from '../../lib/realtime.js';
 import { stripe } from '../../lib/stripe.js';
-import { closeUnpaidOrder, confirmOrder } from './checkout.service.js';
+import {
+  closeUnpaidOrder,
+  confirmOrderWithChanges,
+  type OrderConfirmationResult,
+} from './checkout.service.js';
+
+type StripeProcessingResult = {
+  orderId: string | null;
+  confirmedOrder: OrderConfirmationResult | null;
+};
 
 /**
  * The Stripe event of a webhook, once its signature is checked. A missing or invalid signature
@@ -27,51 +37,97 @@ export function constructStripeEvent(
 
 /**
  * Handles a verified event exactly once. Its id is stored in the same transaction as its
- * processing: a second delivery (Stripe may send an event twice, even at the same time) fails on
- * the primary key and is ignored. If the processing fails, nothing is stored and Stripe sends the
- * event again later.
+ * processing. Realtime notifications are published only after the transaction commits.
  */
 export async function handleStripeEvent(event: Stripe.Event): Promise<void> {
   try {
-    const orderId = await prisma.$transaction(async (tx) => {
+    const result = await prisma.$transaction(async (tx) => {
       await tx.webhookEvent.create({ data: { id: event.id, type: event.type } });
-      const orderId = await processStripeEvent(tx, event);
+      const processed = await processStripeEvent(tx, event);
       await tx.webhookEvent.update({
         where: { id: event.id },
-        data: { processedAt: new Date(), orderId },
+        data: { processedAt: new Date(), orderId: processed.orderId },
       });
-      return orderId;
+      return processed;
     });
-    // Logged once committed: a rolled-back processing is never reported as done.
-    logger.info({ eventId: event.id, type: event.type, orderId }, 'Stripe event processed');
+
+    publishNotifications(result.confirmedOrder);
+    logger.info(
+      { eventId: event.id, type: event.type, orderId: result.orderId },
+      'Stripe event processed',
+    );
   } catch (error) {
     if (!isUniqueViolation(error)) throw error;
     logger.info({ eventId: event.id, type: event.type }, 'Stripe event already processed');
   }
 }
 
-/** Applies an event to the orders; returns the id of the order it concerns, if any. */
-function processStripeEvent(
+/** Applies a Stripe event to the orders and returns any newly confirmed order. */
+async function processStripeEvent(
   tx: Prisma.TransactionClient,
   event: Stripe.Event,
-): Promise<string | null> {
+): Promise<StripeProcessingResult> {
   switch (event.type) {
     case 'checkout.session.completed':
     case 'checkout.session.async_payment_succeeded': {
       const session = event.data.object;
       // A delayed payment method completes unpaid: async_payment_succeeded comes later.
-      if (session.payment_status !== 'paid') return Promise.resolve(null);
-      return confirmOrder(tx, session.id, paymentIntentIdOf(session));
+      if (session.payment_status !== 'paid') {
+        return { orderId: null, confirmedOrder: null };
+      }
+      const confirmation = await confirmOrderWithChanges(
+        tx,
+        session.id,
+        paymentIntentIdOf(session),
+      );
+      return {
+        orderId: confirmation?.orderId ?? null,
+        confirmedOrder: confirmation?.confirmed ? confirmation : null,
+      };
     }
     // A card refused on the checkout page does not end the session: the customer may try
     // another card. If they give up, the session expires.
-    case 'checkout.session.expired':
-      return closeUnpaidOrder(tx, event.data.object.id, 'EXPIRED');
-    case 'checkout.session.async_payment_failed':
-      return closeUnpaidOrder(tx, event.data.object.id, 'FAILED');
+    case 'checkout.session.expired': {
+      const orderId = await closeUnpaidOrder(tx, event.data.object.id, 'EXPIRED');
+      return { orderId, confirmedOrder: null };
+    }
+    case 'checkout.session.async_payment_failed': {
+      const orderId = await closeUnpaidOrder(tx, event.data.object.id, 'FAILED');
+      return { orderId, confirmedOrder: null };
+    }
     default:
       logger.info({ eventId: event.id, type: event.type }, 'Stripe event not handled');
-      return Promise.resolve(null);
+      return { orderId: null, confirmedOrder: null };
+  }
+}
+
+/** Publishes order and stock notifications without affecting the committed payment. */
+function publishNotifications(confirmation: OrderConfirmationResult | null): void {
+  if (!confirmation) return;
+
+  try {
+    publishOrderConfirmed(
+      {
+        orderId: confirmation.orderId,
+        status: 'CONFIRMED',
+        confirmedAt: confirmation.confirmedAt,
+      },
+      confirmation.villagerId,
+    );
+  } catch (error) {
+    logger.error({ err: error, orderId: confirmation.orderId }, 'Order notification failed');
+  }
+
+  if (confirmation.stockChanges.length === 0) return;
+
+  try {
+    publishStockUpdated({
+      orderId: confirmation.orderId,
+      changes: confirmation.stockChanges,
+      occurredAt: confirmation.confirmedAt,
+    });
+  } catch (error) {
+    logger.error({ err: error, orderId: confirmation.orderId }, 'Stock notification failed');
   }
 }
 

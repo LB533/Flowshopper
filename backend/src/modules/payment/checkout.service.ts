@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import type Stripe from 'stripe';
 import { env } from '../../config/env.js';
 import type { OrderItem, Prisma } from '../../generated/prisma/client.js';
+import type { StockUpdate } from '../../lib/realtime.types.js';
 import { prisma } from '../../lib/db.js';
 import { HttpError } from '../../lib/http-error.js';
 import { logger } from '../../lib/logger.js';
@@ -17,10 +18,19 @@ import type { CheckoutLine } from './checkout.schemas.js';
 
 /** Prices are in hundredths of a bell; 1 bell is charged as 1 euro (DECISIONS.md). */
 const CURRENCY = 'eur';
+
 /** An unpaid checkout expires after this delay (Stripe's minimum is 30 minutes). */
 const CHECKOUT_EXPIRY_MINUTES = 30;
 
 export type NewCheckout = { orderId: string; checkoutUrl: string };
+
+export type OrderConfirmationResult = {
+  orderId: string;
+  confirmed: boolean;
+  villagerId: string | null;
+  confirmedAt: Date;
+  stockChanges: StockUpdate[];
+};
 
 /**
  * Starts the payment of an order: checks the products and their stock, opens a Stripe Checkout
@@ -103,7 +113,6 @@ async function openCheckoutSession(
         success_url: `${env.SITE_ORIGIN}/orders/${orderId}`,
         cancel_url: `${env.SITE_ORIGIN}/cart`,
       },
-      // Retrying the same order never opens a second session.
       { idempotencyKey: `checkout-${orderId}` },
     );
   } catch (error) {
@@ -115,39 +124,87 @@ async function openCheckoutSession(
 }
 
 /**
- * Confirms the order paid through this checkout session and takes its products out of the
- * stock, inside the webhook's transaction. Returns the order id, or null for an unknown session.
+ * Preserves the original confirmation API: returns the order id, or null for an unknown session.
  */
 export async function confirmOrder(
   tx: Prisma.TransactionClient,
   checkoutSessionId: string,
   paymentIntentId: string | null,
 ): Promise<string | null> {
-  const payment = await tx.payment.findUnique({
-    where: { checkoutSessionId },
-    include: { order: { include: { items: { orderBy: { productId: 'asc' } } } } },
-  });
+  const result = await confirmOrderWithChanges(tx, checkoutSessionId, paymentIntentId);
+  return result?.orderId ?? null;
+}
+
+/**
+ * Confirms a paid order and returns the changes needed for realtime notifications.
+ * The caller must publish notifications only after its transaction commits.
+ */
+export async function confirmOrderWithChanges(
+  tx: Prisma.TransactionClient,
+  checkoutSessionId: string,
+  paymentIntentId: string | null,
+): Promise<OrderConfirmationResult | null> {
+  const payment = await findCheckoutPayment(tx, checkoutSessionId);
   if (!payment) {
     logger.warn({ checkoutSessionId }, 'Paid checkout session has no order');
     return null;
   }
+
   const { order } = payment;
-  const confirmed = await tx.order.updateMany({
-    where: { id: order.id, status: 'PENDING' },
-    data: { status: 'CONFIRMED', confirmedAt: new Date() },
-  });
-  if (confirmed.count === 0) {
-    logger.warn({ orderId: order.id, status: order.status }, 'Paid order was not pending');
-    return order.id;
-  }
+  const confirmedAt = new Date();
+  const confirmed = await markOrderConfirmed(tx, order.id, confirmedAt);
+
+  if (!confirmed) return buildUnconfirmedResult(order, confirmedAt);
+
   await tx.payment.update({
     where: { id: payment.id },
     data: { status: 'SUCCEEDED', paymentIntentId },
   });
-  await takeOutOfStock(tx, order.id, order.items);
-  // An order of an erased villager has no villager any more: no cart, no event about them.
+
+  const stockChanges = await takeOutOfStock(tx, order.id, order.items);
   if (order.villagerId) await closeVillagerOrder(tx, order.villagerId, order);
-  return order.id;
+
+  return {
+    orderId: order.id,
+    confirmed: true,
+    villagerId: order.villagerId,
+    confirmedAt,
+    stockChanges,
+  };
+}
+
+async function findCheckoutPayment(tx: Prisma.TransactionClient, checkoutSessionId: string) {
+  return tx.payment.findUnique({
+    where: { checkoutSessionId },
+    include: { order: { include: { items: { orderBy: { productId: 'asc' } } } } },
+  });
+}
+
+async function markOrderConfirmed(
+  tx: Prisma.TransactionClient,
+  orderId: string,
+  confirmedAt: Date,
+): Promise<boolean> {
+  const result = await tx.order.updateMany({
+    where: { id: orderId, status: 'PENDING' },
+    data: { status: 'CONFIRMED', confirmedAt },
+  });
+  return result.count > 0;
+}
+
+function buildUnconfirmedResult(
+  order: NonNullable<Awaited<ReturnType<typeof findCheckoutPayment>>>['order'],
+  confirmedAt: Date,
+): OrderConfirmationResult {
+  logger.warn({ orderId: order.id, status: order.status }, 'Paid order was not pending');
+
+  return {
+    orderId: order.id,
+    confirmed: false,
+    villagerId: order.villagerId,
+    confirmedAt: order.confirmedAt ?? confirmedAt,
+    stockChanges: [],
+  };
 }
 
 // The paid products leave the villager's cart, and the order goes to the AI (with the consent).
@@ -178,15 +235,16 @@ async function closeVillagerOrder(
 }
 
 /**
- * Takes the ordered quantities out of the stock. The customer has already paid: a product sold
- * out in the meantime goes below zero and is logged, to be refunded by hand.
+ * Takes the ordered quantities out of the stock and records catalog events in the transaction.
  */
 async function takeOutOfStock(
   tx: Prisma.TransactionClient,
   orderId: string,
   items: OrderItem[],
-): Promise<void> {
+): Promise<StockUpdate[]> {
   const stocks: CatalogEvent[] = [];
+  const changes: StockUpdate[] = [];
+
   for (const item of items) {
     const stock = await tx.stock.update({
       where: { productId: item.productId },
@@ -199,7 +257,13 @@ async function takeOutOfStock(
       );
     }
     stocks.push(stockChanged(item.productId, stock.quantity));
+    changes.push({
+      productId: item.productId,
+      quantity: stock.quantity,
+      updatedAt: stock.updatedAt,
+    });
   }
+
   await tx.stockMovement.createMany({
     data: items.map((item) => ({
       productId: item.productId,
@@ -208,8 +272,10 @@ async function takeOutOfStock(
       orderId,
     })),
   });
+
   // Always sent: the stock is about the catalog, not about the villager (CONTRACT.md § 4.2).
   await recordCatalogEvents(tx, stocks);
+  return changes;
 }
 
 /** Status of an unpaid order once its payment ends: abandoned checkout, or failed payment. */
