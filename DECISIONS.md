@@ -7,6 +7,45 @@ Each entry has: Date and title, Context, Positions, Decision, Impact, Contract c
 
 ---
 
+## 2026-12-08 — Cart: the site server's cart in the store, and the cart of a visitor
+
+**Context.** The cart routes of the site server are in `dev` (`/cart`, `/cart/items/:productId`,
+`/cart/usual`). Until now the store kept the cart in the browser (Island home page, point 2).
+Issue #107 asks to use the API, to decide with the team what becomes of a visitor's cart at
+login, and to build the cart page, which the island kit does not draw. Choices made by the store
+owner on 2026-12-08.
+
+**Positions.**
+
+- Web team: proposes the points below with the #107 PR.
+- AI team: not concerned (store front only; `addedFrom` is sent as the contract says). TODO:
+  confirm in the review of the PR.
+
+**Decision.**
+
+1. A logged-in villager's cart is the site server's (CODING.md § 3): the layouts read it on the
+   server (`GET /cart`), every change is sent from the browser, and its answer, the whole cart,
+   updates every counter at once (`features/cart/cart-store.ts`).
+2. A visitor's cart stays in the browser (`localStorage`). At login or sign-up it is **added**
+   to the villager's cart (quantities added up, at most 99 a product), then emptied. A product
+   the server refuses (no longer sold, not enough stock, full cart) is dropped, and the cart
+   page says how many; one that could not be sent (server out of reach) stays on the device and
+   is added the next time.
+3. The cart page `/cart`: a visitor sees how many items they put aside and is asked to log in
+   or create an account (ordering needs an account anyway); a villager sees the lines, the
+   quantities with − and +, the totals, what prevents ordering, "Redo my usual cart" (only on
+   a click) and "Empty the cart" (after a second question).
+4. Its look is the island's (`island-*` tokens, glass, Outfit and Inter), over the island
+   blurred, not the playful style of the login pages.
+5. No "Order" button yet: payment comes with #33. The page says which lines prevent ordering.
+
+**Impact.** Web only. Point 2 of "Island home page" ends: the cart is on the site server, as
+CODING.md § 3 asks, except for visitors.
+
+**Contract change.** None.
+
+---
+
 ## 2026-12-08 — Login and sign-up pages: where they depart from the kit
 
 **Context.** The island kit gained its login and sign-up pages (`frontend/docs/island/SPEC.md`

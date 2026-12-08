@@ -3,7 +3,7 @@ import { z } from 'zod';
 // Answers of the catalog routes of the site server (backend/src/modules/products). Every answer
 // is checked against these schemas (`apiGet`), and the types of the store come from them.
 
-const stockSchema = z.discriminatedUnion('status', [
+export const stockSchema = z.discriminatedUnion('status', [
   z.object({ status: z.literal('IN_STOCK') }),
   // The exact quantity is given only when few are left.
   z.object({ status: z.literal('LOW'), remaining: z.number().int() }),

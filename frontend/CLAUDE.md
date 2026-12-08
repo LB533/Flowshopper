@@ -60,8 +60,11 @@ page").
   `/auth/me` on the server with that cookie; every bar shows "Log in" or "Account"
   (`AccountStatus`). The browser's address of the site server, `NEXT_PUBLIC_API_URL`, is written
   into the build: the e2e tests need `npm run build:e2e`.
-- **Cart**: browser store persisted in `localStorage` (`src/features/cart/cart-store.ts`), counter
-  in every bar. The cart page and payment are out of scope.
+- **Cart** (#107, DECISIONS.md "Cart"): a logged-in villager's cart is the site server's, read
+  on the server by every layout (`CartStatus`) and changed from the browser; a visitor's cart
+  stays in `localStorage` and is added to the villager's cart at login
+  (`src/features/cart/cart-store.ts`). Every bar has the counter, a link to `/cart` (island
+  look, island blurred behind). Payment is out of scope (#33).
 - **Never**: redraw the island in code, add characters, invent texts, prices or names. Keep the
   placeholders `[STORE NAME]`, the place names (`Category 1`…) and `[...]`; prices come from the
   catalog.
