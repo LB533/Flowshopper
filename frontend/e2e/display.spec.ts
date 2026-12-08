@@ -28,7 +28,9 @@ async function signUpWithNeeds(page: Page, needs: RegExp[], next = PRODUCT) {
 /** The base text size of the page and the height of its "Add" button, in px. */
 async function measure(page: Page) {
   const fontSize = await page.evaluate(() => getComputedStyle(document.documentElement).fontSize);
-  const add = await page.getByRole('button', { name: /^Add .* to the cart$/ }).boundingBox();
+  const add = await page
+    .getByRole('button', { name: 'Add Test food-bakery 1 to the cart', exact: true })
+    .boundingBox();
   return { fontSize, addHeight: add?.height ?? 0 };
 }
 
