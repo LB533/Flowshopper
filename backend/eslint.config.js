@@ -14,8 +14,16 @@ export default tseslint.config(
       globals: globals.node,
       parserOptions: {
         projectService: {
-          // Config files are outside tsconfig.json's `include`.
-          allowDefaultProject: ['*.config.ts', '*.config.js', 'prisma/seed.ts', 'scripts/*.ts'],
+          // Config files and scripts are outside tsconfig.json's `include`.
+          allowDefaultProject: [
+            '*.config.ts',
+            '*.config.js',
+            'prisma/seed.ts',
+            'scripts/*.ts',
+            'scripts/simulator/*.ts',
+          ],
+          // The default is 8 files; the simulator's own files go past it.
+          maximumDefaultProjectFileMatchCount_THIS_WILL_SLOW_DOWN_LINTING: 30,
         },
         tsconfigRootDir: import.meta.dirname,
       },
@@ -59,7 +67,7 @@ export default tseslint.config(
   },
   {
     // Command-line scripts: they print their result.
-    files: ['prisma/seed.ts', 'scripts/*.ts'],
+    files: ['prisma/seed.ts', 'scripts/*.ts', 'scripts/simulator/*.ts'],
     rules: { 'no-console': 'off' },
   },
   {
