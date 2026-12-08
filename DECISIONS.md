@@ -49,6 +49,73 @@ AI is down and one whose site server fails.
 
 ---
 
+## 2026-12-08 — Comparing products: chosen on the cards, kept in the browser
+
+**Context.** Issue #30 asks for a side-by-side comparison of 2 or 3 products (price, unit price,
+Nutri-Score, allergens), usable without the recommendations, on a phone too.
+
+**Positions.**
+- A "Compare" button on the product page only: one product at a time, many back and forth.
+- A toggle on every product card, and a page that reads the chosen products.
+
+**Decision.**
+1. "Compare" on the cards of the places and of the search (`aria-pressed`), not on the product
+   page. Out-of-stock products have no button, like "Add".
+2. 3 products at most; a fourth is refused with a sentence saying why.
+3. The choice stays in this browser (`localStorage`), never on the site server: it works for a
+   visitor, and nothing personal is stored.
+4. `/compare?ids=a,b,c` reads each product from the catalog and shows a data table (caption,
+   column and row headers) with price, quantity, price per unit, Nutri-Score, allergens, stock and
+   "Add". On a narrow screen the table scrolls sideways inside its box, never the page.
+5. Under the list, kept in sight, one line says how many are chosen and links to the comparison
+   from 2.
+
+**Impact.** Web only: `frontend/src/features/compare/`, `app/(compare)/compare/`, the product
+card, the places and the search results.
+
+**Contract change.** None.
+
+---
+
+## 2026-12-08 — Paying from the store: a "Pay" button and an order page that waits
+
+**Context.** Issue #33: the site server opened Stripe test checkouts and confirmed the orders by
+webhook (#64), but the store had no button to pay and Stripe sent the villager back to
+`/orders/{id}`, a page that did not exist.
+
+**Positions.**
+- Bells or euros: convert the whole store to euros, show euros only, or keep the bells of the
+  catalog and fix only the amount charged.
+- Confirm the order on the page Stripe sends back to: simple, but the page would say "paid" before
+  the webhook, and DECISIONS "Payment provider" says only the webhook confirms an order.
+- Read the order from the site server and wait for the webhook on the page.
+
+**Decision.**
+1. "Pay <total>" on `/cart`, only when the cart can be ordered; it is the main button of the page
+   ("Redo my usual cart" becomes a secondary one once the cart has products).
+2. A new route `GET /orders/{id}` gives one order of the logged-in villager. Another villager's
+   order and an unknown one are both 404.
+3. `/orders/{id}` shows what the server says. While the order is `PENDING`, it reads it again every
+   2 s, 15 times, and says so; then it says the order will appear in the account. A failed or
+   abandoned payment says nothing was charged and leads back to the cart.
+4. Without the Stripe CLI, a webhook can be tried locally by signing the event with
+   `STRIPE_WEBHOOK_SECRET`, like the integration tests.
+5. The store keeps showing bells, the unit of the provided catalog (`price_bells`). **100 bells
+   are charged as 1 euro** instead of 1 bell as 1 euro (entry "Payment provider", point 4): the
+   catalog's prices read as euro cents (a baguette of 173 bells is 1.73 euro, not 173 euro).
+   Choice of the store owner on 2026-12-08.
+6. Stripe's smallest charge is 0.50 euro: the minimum order is 50 bells. Under it, the cart says so
+   instead of showing "Pay", and `POST /checkout` answers 409.
+
+**Impact.** Web: `frontend/src/features/checkout/`, `app/(cart)/orders/[id]/`, the e2e stand-in
+answers `POST /checkout` and `GET /orders/{id}`; `backend/src/modules/orders/`, the amount sent
+to Stripe (`checkout.service.ts`) and the simulator's `--checkout`; docs/PAYMENT.md § Currency and
+§ In the store.
+
+**Contract change.** None.
+
+---
+
 ## 2026-12-08 — Profile page: only what the site server holds
 
 **Context.** The island kit gained a profile page (SPEC § 8 ter, mockup `profil.dc.html`, kept
@@ -296,6 +363,45 @@ They were drawn before the login routes existed (#106) and differ from them, and
 
 ---
 
+## 2026-12-08 — Target profiles of the store
+
+**Context.** Issue #21 asks for the target profiles. The store is for the villagers of the island,
+some of whom see poorly, press with difficulty or get lost with too much at once.
+
+**Positions.** No other position was recorded.
+
+**Decision.** Six profiles guide the design and the tests (docs/ACCESSIBILITY.md § 1): sees poorly,
+has trouble pressing, gets tired or lost with too much at once, uses only the keyboard, uses a
+screen reader, is sensitive to motion. The first three can declare their need (#32, #48); the store
+never guesses it from a behaviour.
+
+**Impact.** Web: the display needs, the accessibility audit (#51) and its tests.
+
+**Contract change.** None: the display needs stay in the site (CONTRACT.md § 2).
+
+---
+
+## 2026-12-07 — Real time: Socket.IO inside the site server
+
+**Context.** The back-office and the store must see an order confirmed and a stock change without
+reloading. Next.js does not hold WebSocket connections by itself.
+
+**Positions.**
+- A separate real-time service (Socket.IO), as first written in issue #21.
+- Socket.IO in the site server (Express), which already holds the sessions and confirms the
+  orders.
+
+**Decision.** Socket.IO in the site server (#44, #115): connections authenticated with the existing
+session cookies, one room per villager and one per back-office role, `order.confirmed` and
+`stock.updated` published after the payment's transaction commits.
+
+**Impact.** Web: `backend/src/lib/realtime.ts`, `socket-auth.ts`. No extra service in Docker. The
+store does not listen to the messages yet.
+
+**Contract change.** None.
+
+---
+
 ## 2026-12-06 — Cold start, for you, search reranking and events
 
 **Context.** Issue #90. Cold start (#37), Picked for you (#36), search reranking (#38) and the events
@@ -474,6 +580,23 @@ follows them. Nothing breaks meanwhile: unknown fields are ignored (§ 1).
 
 **Contract change.** Still `1.0.0-draft` (question 2 of § 9 stays open), new Changelog line:
 optional fields added (MINOR), examples and `503` cases clarified.
+
+---
+
+## 2026-12-01 — Stack of the recommendation system
+
+**Context.** The AI team needs a language and libraries to train the models and to serve the
+recommendation API of the contract.
+
+**Positions.** No other position was recorded.
+
+**Decision.** Python 3.13 managed with uv, FastAPI for the API (`AI/app/`), pandas, scikit-learn
+and LightGBM for the training and the evaluation (`AI/pyproject.toml`).
+
+**Impact.** AI: `AI/`. Web: the site calls it over HTTP only, as the contract says; Node is still
+needed at the root for the commit hook.
+
+**Contract change.** None.
 
 ---
 
@@ -718,5 +841,44 @@ without any review. CONTRIBUTING.md also asked to delete branches after merge.
 
 **Impact.** CONTRIBUTING.md §7 (Code review), §8 (Merge strategy) and §14 (Repository settings)
 are updated. The "Automatically delete head branches" setting stays disabled on GitHub.
+
+**Contract change.** None.
+
+---
+
+## 2026-11-23 — Git standards
+
+**Context.** Two teams work in the same repository and every change is reviewed (entry
+"Mandatory independent review").
+
+**Positions.** No other position was recorded.
+
+**Decision.** (CONTRIBUTING.md)
+1. Git Flow, light: `main` (stable), `dev` (integration, default branch), `feature/*` and `fix/*`
+   from `dev`; no direct push to `main` or `dev`.
+2. Conventional Commits, checked by husky and commitlint on every commit, and again by the CI.
+3. `feature/*` and `fix/*` → `dev`: rebase and merge; `dev` → `main`: merge commit.
+
+**Impact.** Both teams: `.husky/`, `commitlint.config.mjs`, the CI job "Commits, title, target
+branch and migrations".
+
+**Contract change.** None.
+
+---
+
+## 2026-11-23 — Stack of the site and split of the roles
+
+**Context.** The Web team builds the store, the back-office, the site server and its database;
+the AI team builds the recommendation system.
+
+**Positions.** No other position was recorded.
+
+**Decision.**
+1. Store: Next.js and Tailwind (`frontend/`).
+2. Site server: Express (`backend/`), PostgreSQL with Prisma.
+3. The split of the folders between the two teams is in CONTRIBUTING.md § 1. Each team owns its
+   folders; the contract and the decisions belong to both.
+
+**Impact.** Both teams: the repository layout, the review rules (a team reviews its own folders).
 
 **Contract change.** None.

@@ -38,3 +38,6 @@ __pycache__/
 .ipynb_checkpoints/
 .vscode
 .CLAUDE 
+
+# Coverage data of pytest (AI)
+.coverage

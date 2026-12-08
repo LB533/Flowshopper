@@ -41,8 +41,12 @@ Everything runs locally, except payment, which uses a provider in test mode.
 | Node.js | ≥ 20 | Commit hook (husky + commitlint), needed by both teams |
 | Docker with Docker Compose | Compose v2 | Runs the store, site server, recommendation API and PostgreSQL |
 | Stripe account (test mode) | — | Payment test keys; free, no real payment |
+| uv | any recent version | Recommendation system: trains the models and runs its tests; it downloads Python 3.13 itself |
+| Node.js | 24 | Only to work without Docker or to run the tests of the store, the site server and the mock (the CI uses 24) |
 
-TODO: list the other tools needed by each part, and the minimum machine (CPU, RAM, disk).
+The measures of docs/ARCHITECTURE.md § Performance were made on a machine with 16 threads and
+14 GiB of RAM; no smaller machine has been measured yet. On disk, the images of the stack take
+about 3.3 GB and the seeded database about 220 MB.
 
 ## Installation
 
@@ -63,11 +67,12 @@ Data/flowshopper_users.csv      # preferences declared by the villagers
 
 The seed stops with an explicit error if one of them, or one of their columns, is missing.
 
-TODO: installation steps for the other parts (back-office, recommendation system,
-mocks).
+The other parts need nothing more to install: the store, the site server, the recommendation
+API and its mock are built by `docker compose` (§ Launch). The back-office has no screens yet
+(only its routes on the site server).
 
-Recommendation models: they are not in Git, the training writes them from the CSV files
-(AI/README.md § Training, one command, about 30 s).
+Recommendation models: they are not in Git. The training writes them from the CSV files, in one
+command, before the first launch (§ Launch; AI/README.md § Training).
 
 ## Configuration
 
@@ -78,7 +83,16 @@ cp backend/.env.example backend/.env
 # then set POSTGRES_PASSWORD (any value, local only) before the first start,
 # and PSEUDONYM_SECRET, PASSWORD_PEPPER and JWT_SECRET, each with its own value from:
 node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
+# and RECO_API_KEY (uncomment it), with the same kind of value, also written in AI/.env
 ```
+
+The other variables already have a value that works locally:
+
+- `STRIPE_SECRET_KEY` and `STRIPE_WEBHOOK_SECRET` are required, but the placeholders of the
+  template (`sk_test_placeholder`, `whsec_placeholder`) start everything: only paying fails. Put
+  your test keys there to pay (§ Launch > Payment webhooks).
+- `SEED_DEMO_PASSWORD` stays commented unless you want the demo accounts; an empty value is
+  refused.
 
 Use test keys only. Never commit `backend/.env`. `docker-compose.yml` gives it only to the `db`,
 `migrate`, `server` and `stripe-cli` services: the store and the recommendation API never receive it.
@@ -127,7 +141,18 @@ The recommendation API reads **`AI/.env`** only (`cp AI/.env.example AI/.env`), 
 | `MODELS_DIR` | Outside Docker only: folder of the files written by the training | `models` (in `AI/`) |
 | `STATE_DIR` | Outside Docker only: what the API writes itself, such as the erased villagers. In Docker, the `reco-state` volume | `state` (in `AI/`) |
 
-TODO: the variables of the other parts once they exist.
+### Other parts
+
+The store and the recommendation API mock have no `.env` file: `docker-compose.yml` sets their
+variables.
+
+| Variable | Part | Role | Value in Docker |
+|---|---|---|---|
+| `NEXT_PUBLIC_API_URL` | Store | Address of the site server for the browser, written into the build | `http://localhost:4000` (`SERVER_PORT`) |
+| `API_URL` | Store | Address of the site server for the store's own server | `http://server:4000` |
+| `RECO_MOCK_MODE` | Mock | `ok`, `slow`, `down` or `error` (§ Launch) | `ok` |
+| `RECO_MOCK_DELAY_MS` | Mock | Delay of the `slow` mode | `1500` |
+| `DATA_DIR` | Mock | Folder of the CSV files, outside Docker | `/data` (default `../../Data`) |
 
 ## Launch
 
@@ -150,8 +175,8 @@ the recommendation API (`reco`) and the store (`site`). The store works without 
 key or its model files, it shows its fallback.
 
 If port 5432 is already used on your machine, choose another one in a `.env` file at the repository
-root, which compose reads and Git ignores (for example `POSTGRES_PORT=5434`), and set the same value
-as `DATABASE_PORT` in `backend/.env`.
+root, which compose reads and Git ignores (for example `POSTGRES_PORT=5433`; not 5434, the port
+of `db-test`), and set the same value as `DATABASE_PORT` in `backend/.env`.
 
 For front-end work, `docker compose --profile dev up site-dev` runs the store with `next dev` on the
 mounted `frontend/`: a saved file shows at once. It uses the same port as `site`: start one or the
@@ -231,7 +256,7 @@ Database commands, from `backend/`:
 | Store with hot reload | `docker compose --profile dev up site-dev` | http://localhost:3000 |
 | Site server | `docker compose up server` | http://localhost:4000/health |
 | PostgreSQL | `docker compose up db` | `localhost:5432` (or `POSTGRES_PORT`) |
-| Back-office | TODO | TODO |
+| Back-office | No screens yet; its API is on the site server (`/backoffice*`) | → http://localhost:4000 |
 | Traffic simulator | `cd backend && npm run simulate` (docs/SIMULATOR.md) | → http://localhost:4000 |
 | Performance measures | `cd backend && npm run perf:reco` / `perf:load`, `cd frontend && npm run perf:lighthouse` (docs/ARCHITECTURE.md § Performance) | — |
 | Payment webhook forwarding | `docker compose --profile stripe up stripe-cli` | → http://server:4000/stripe/webhook |
@@ -258,6 +283,8 @@ docker compose logs migrate --tail 20
 | "port is already allocated" or "address already in use" on 5432 | Another PostgreSQL runs on your machine | Put a free port in a `.env` file at the repository root (`POSTGRES_PORT=5433`; not 5434, the port of `db-test`), and the same `DATABASE_PORT` in `backend/.env` |
 | `migrate` exits with an error | A CSV file or one of its columns is missing in `Data/` (the error names it), or the database is unreachable | Check `Data/` (§ Installation), then the `db` logs |
 | `reco` restarts with "exec format error" | Its image was built while Docker's disk was full: a file was written empty | `docker builder prune`, then `docker compose build --no-cache reco` |
+| `mounts denied: The path … is not shared from the host` | Docker Desktop only shares some folders (your home folder, not `/tmp`) | Clone the repository under your home folder, or add its folder in Docker Desktop > Settings > Resources > File sharing |
+| `Invalid environment variables` in the `migrate` or `server` logs | A required variable of `backend/.env` is missing, or set to an empty value | Fill in the variables named in the message (§ Configuration); comment out an optional one rather than leaving it empty |
 | `npm run dev` or `npm run db:*` cannot reach the database | `DATABASE_PORT` differs from the published port | Use the same value as `POSTGRES_PORT` (5432 by default) |
 | A database client (DBeaver, psql) finds nothing | It points to another port, or to the other PostgreSQL of the machine | Use `localhost` and the port of `POSTGRES_PORT` (5432 by default), with the user and password of `backend/.env` |
 
@@ -354,6 +381,11 @@ uv sync
 uv run pytest                # API format, key, errors, allergen and diet filters, erasure, Buy it again
 ```
 
+The AI cases have their own tests: the allergens (`test_filters.py`, and
+`test_rules_all_routes.py` on every route: never a declared allergen nor an `UNKNOWN` status),
+the cold start (`test_cold_start.py`, `test_cold_start_api.py`: a villager without history
+gets the best sellers, those of their favorite categories first), and erasure (`test_erasure.py`).
+
 Store, from `frontend/`:
 
 ```bash
@@ -367,24 +399,22 @@ npm run e2e                  # end-to-end tests on desktop and phone, with axe (
 
 Docker images, from the repository root: `docker compose build migrate server site`.
 
-TODO: the AI cases (allergens, cold start).
-
 ## Documentation
 
 | Document | Content | Team |
 |---|---|---|
 | [`CONTRIBUTING.md`](CONTRIBUTING.md) | Branches, commits, Pull Requests, review, merge rules | Both |
-| `CONTRACT.md` | Interface contract between the site and the recommendation system | Both |
+| [`CONTRACT.md`](CONTRACT.md) | Interface contract between the site and the recommendation system | Both |
 | [`DECISIONS.md`](DECISIONS.md) | Decisions taken by both teams | Both |
 | [`AI/eval/DATA.md`](AI/eval/DATA.md) | Provided data: columns, identifiers, allergens, import | Both |
-| [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) | Data model and technical choices. TODO: rest of the document | Web |
-| `docs/ACCESSIBILITY.md` | Accessibility: the declared needs (#48); the audit comes with #56 | Web |
-| `docs/PRIVACY.md` | Personal data and consents. TODO: to be written | Web |
+| [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) | Overview, components, data flows (with the fallback), data model, technical choices, performance, known limits | Web |
+| [`docs/ACCESSIBILITY.md`](docs/ACCESSIBILITY.md) | Accessibility: target profiles, the audit (#51), the declared needs (#48), the checks and the known limits | Web |
+| [`docs/PRIVACY.md`](docs/PRIVACY.md) | Data register, minimization, consents, pseudonyms and roles, rights, third parties, GDPR, known limits | Web |
 | [`docs/PAYMENT.md`](docs/PAYMENT.md) | Payment: provider, flow, webhooks, local testing | Web |
 | [`docs/BUY_AGAIN.md`](docs/BUY_AGAIN.md) | Buy it again: protocol, features, models, threshold, rules, results | AI |
-| `docs/INSTRUMENTATION.md` | Event collection. TODO: to be written | Web |
-| `docs/SIMULATOR.md` | Traffic simulator: villagers, profiles, marking, summary, limits | Web |
-| `docs/TESTING.md` | Test strategy. TODO: to be written | Web |
+| [`docs/INSTRUMENTATION.md`](docs/INSTRUMENTATION.md) | Purposes, event catalog, collection, failures, the 4 back-office views, decisions from the data | Web |
+| [`docs/SIMULATOR.md`](docs/SIMULATOR.md) | Traffic simulator: villagers, profiles, marking, summary, limits | Web |
+| [`docs/TESTING.md`](docs/TESTING.md) | Strategy, unit, end-to-end and accessibility tests, coverage, CI, manual checks, commands | Web |
 
 ## Team
 
