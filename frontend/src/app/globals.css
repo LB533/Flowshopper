@@ -63,6 +63,11 @@
   --account-sun-soft: #f2c94c;
   --account-medal: #fff8e6;
   --account-medal-edge: #f7d982;
+  /* Profile page (SPEC § 8 ter, darkened for white text at 7:1 like the login panel). */
+  --account-sea-deep: #1d5670; /* white text 8:1 */
+  --account-sun-edge: #c9962f; /* relief of the yellow buttons (decoration) */
+  --account-mint: #eef7e8; /* deep green text on it 8.7:1 */
+  --account-mint-edge: #c9e7bc;
   /* Password strength bars (decoration: the word next to them says the level). */
   --account-weak: #e5735a;
   --account-fair: #f2a93b;
@@ -150,6 +155,10 @@
   --color-account-sun-soft: var(--account-sun-soft);
   --color-account-medal: var(--account-medal);
   --color-account-medal-edge: var(--account-medal-edge);
+  --color-account-sea-deep: var(--account-sea-deep);
+  --color-account-sun-edge: var(--account-sun-edge);
+  --color-account-mint: var(--account-mint);
+  --color-account-mint-edge: var(--account-mint-edge);
   --color-account-weak: var(--account-weak);
   --color-account-fair: var(--account-fair);
   --color-account-strong: var(--account-strong);
@@ -271,6 +280,25 @@
   background-image:
     radial-gradient(rgb(255 255 255 / 0.16) 1.4px, transparent 2px),
     linear-gradient(180deg, var(--account-green), var(--account-green-deep));
+  background-size:
+    22px 22px,
+    100% 100%;
+}
+
+/*
+ * Banner of the profile's passport: the kit's green-to-sea gradient with its white dots,
+ * darkened so that white text keeps 7:1 at every point (SPEC § 8 ter).
+ */
+@utility account-passport {
+  background-color: var(--account-green);
+  background-image:
+    radial-gradient(rgb(255 255 255 / 0.16) 1.4px, transparent 2px),
+    linear-gradient(
+      100deg,
+      var(--account-green) 0%,
+      var(--account-green-deep) 55%,
+      var(--account-sea-deep) 100%
+    );
   background-size:
     22px 22px,
     100% 100%;

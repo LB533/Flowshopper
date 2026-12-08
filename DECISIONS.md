@@ -7,6 +7,44 @@ Each entry has: Date and title, Context, Positions, Decision, Impact, Contract c
 
 ---
 
+## 2026-12-08 — Profile page: only what the site server holds
+
+**Context.** The island kit gained a profile page (SPEC § 8 ter, mockup `profil.dc.html`, kept
+outside of Git): a passport, tabs, figures, a logbook, a residence stamp and a referral card. Most
+of it has no data on the site server: loyalty points and tier, vouchers, referral code, loyalty
+card number, photo, first name, island name, lucky fruit, town, birthday, a written presentation,
+favourites. Choices made by the store owner on 2026-12-08.
+
+**Positions.**
+
+- Web team: proposes the points below with the profile PR.
+- AI team: not concerned (store front only).
+
+**Decision.**
+
+1. Like the login pages, only what works: the page `/account` shows what `GET /me/data` gives,
+   the email, the day of arrival, the orders and the declared preferences. Everything else of
+   the kit waits for the server, without placeholders.
+2. The passport keeps the kit's banner, darkened for white text at 7:1 (green to a deep sea
+   blue), and its original fox, without the photo button; its title is "Your passport".
+3. Three tabs, as links in the address (`?tab=orders`, `?tab=settings`) so that they work without
+   JavaScript and Back keeps them: "Overview & passport", "Your orders", "Settings". No
+   "Favourites" until the server has them.
+4. The overview: three figures (days on the island, paid orders, items bought: only the paid
+   orders count), the logbook (the latest orders with their status, and the arrival), and the
+   residence stamp (arrival, declared diet and allergies, the stamp with `[STORE NAME]` and
+   Lilou's word). No referral card.
+5. "Settings" sums up the preferences and leads to `/account/preferences` (#32), which stays the
+   only page that changes them.
+6. English texts and the route `/account`, like `/login`; the round menu gets "Your account".
+
+**Impact.** Web only: `features/profile/`, `app/(account)/account/page.tsx`, the e2e stand-in
+answers `GET /me/data`.
+
+**Contract change.** None.
+
+---
+
 ## 2026-12-08 — Round menu, and the product page in the island's look
 
 **Context.** The bars across the top of the pages grew with the places, the search, the account
