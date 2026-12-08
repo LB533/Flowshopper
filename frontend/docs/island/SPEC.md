@@ -9,6 +9,7 @@ Une boutique en ligne dont la page d'accueil est **une île illustrée** (style 
 - Chaque **maison** de l'île est une rubrique de la boutique.
 - Au clic sur une maison, la caméra **zoome sur sa porte**, la porte **s'illumine** (lumière chaude), la caméra **entre**, puis on arrive dans le **salon** de la maison. Les produits sont affichés au premier plan, avec le salon en décor.
 - Le **marché** n'est pas une maison : au clic, on zoome sur l'étal et on arrive sur un **stand en plein air**. Il n'y a ni porte, ni lumière chaude, ni intérieur.
+- Le **feu de camp** sur la plage est aussi un lieu en plein air (« Catégorie 3 ») : on zoome sur le feu et on arrive sur une **scène de feu de camp au coucher du soleil**.
 - Les personnages animaux font partie de l'illustration de l'île. Il n'y a pas de vendeurs dessinés à part.
 
 ## 2. Lieux (voir `src/data/places.ts`)
@@ -19,6 +20,7 @@ Une boutique en ligne dont la page d'accueil est **une île illustrée** (style 
 | `categorie-1` | Catégorie 1 | maison (toit bleu, en haut) | `#4E6E9E` | `#E2E9F2` | produits |
 | `le-marche` | Le marché | **stand** | `#5F9C94` | `#E5F0EC` | produits / promos |
 | `categorie-2` | Catégorie 2 | maison jaune (centre) | `#C9962F` | `#F7EBCF` | produits |
+| `categorie-3` | Catégorie 3 | **feu de camp** (plage) | `#C8643B` | `#F6E1CF` | produits |
 | `notre-histoire` | Notre histoire | maison jaune (droite) | `#B98236` | `#F5E8D2` | texte de présentation, pas de produits |
 
 Les noms « Catégorie 1/2 », les textes entre crochets `[...]`, les prix `[PRIX]` et `[NOM DE LA BOUTIQUE]` sont des **emplacements à remplir** : il ne faut pas inventer de contenu.
@@ -94,7 +96,9 @@ Le séquencement total est d'environ 2,6 s (zoom → porte à 1150 ms → entré
 
 **Marché (ordinateur)** : scale 3 en 1100 ms, puis scale 5 avec un voile `#F4F8F2` (clair, pas chaud). Le stand s'affiche à environ 1700 ms. Il n'y a pas de lueur de porte.
 
-**Téléphone et pliant** : mêmes étapes avec les échelles 4,5 → 15 (maisons) et 2,4 → 3,6 (marché).
+**Feu de camp** : même déroulé que le marché, mais avec un voile **orangé `#FFC98A`**. Il n'y a pas de lueur de porte.
+
+**Téléphone et pliant** : mêmes étapes avec les échelles 4,5 → 15 (maisons) et 2,4 → 3,6 (marché et feu de camp).
 
 **Sortie** : le bouton retour annule les minuteurs, ramène la caméra à scale 1 avec la même courbe, et réaffiche l'interface de l'île.
 
@@ -112,6 +116,13 @@ Les décors sont fournis en composants React (SVG). Ils utilisent la lumière et
   - un vignettage.
 
   Le canapé, les rideaux, le tapis et le tableau prennent la couleur `accent`.
+- **`CampfireScene`** : une plage au coucher du soleil, avec :
+  - un ciel violet-orangé étoilé et un soleil bas qui se reflète sur la mer ;
+  - deux bûches servant de bancs et un cercle de pierres ;
+  - un feu animé (flammes qui ondulent, étincelles qui montent) et une grande lueur chaude ;
+  - un vignettage.
+
+  Sur ordinateur, le panneau produits est centré en haut (`top` 40 px, environ 500 px de large) pour laisser voir le feu. Les viewBox recadrés sont `535 0 371 804` sur téléphone et `398 0 643 804` sur pliant.
 - **`StandScene`** : un auvent rayé vert d'eau, crème et rose, des poteaux en bois avec lanternes, un comptoir avec six caisses de fruits et légumes, une ardoise « Prix du jour », et l'île floue en arrière-plan.
 
 **Ordinateur**

@@ -18,6 +18,9 @@ const envSchema = z.object({
   RECO_API_URL: z.url().optional(),
   // Key sent to the recommendation API (CONTRACT.md § 1): the same value as RECO_API_KEY in AI/.env.
   RECO_API_KEY: z.string().min(32, 'RECO_API_KEY must be at least 32 characters').optional(),
+  // Optional: the requests that send it in X-Simulator-Key are marked simulated (docs/SIMULATOR.md).
+  // Unset (production), the header is ignored: nobody can mark their traffic as simulated.
+  SIMULATOR_KEY: z.string().min(32, 'SIMULATOR_KEY must be at least 32 characters').optional(),
   // The store's address: the only origin allowed by CORS and by the write check (auth module).
   SITE_ORIGIN: z.url().default('http://localhost:3000'),
   // Secret key of the villager pseudonyms (HMAC-SHA256). Changing it changes every pseudonym.

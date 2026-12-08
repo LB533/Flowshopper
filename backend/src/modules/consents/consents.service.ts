@@ -1,4 +1,4 @@
-import type { ConsentPurpose } from '../../generated/prisma/client.ts';
+import type { ConsentPurpose, Prisma } from '../../generated/prisma/client.ts';
 import { prisma } from '../../lib/db.js';
 import { getCurrentConsents, recordConsent } from '../privacy/consent.service.js';
 import type { CurrentConsents } from '../privacy/consent.service.ts';
@@ -22,31 +22,39 @@ export async function saveConsent(
 ): Promise<CurrentConsents> {
   const previous = await getCurrentConsents(villagerId);
 
-  await recordConsent({
-    villagerId,
-    purpose: input.purpose,
-    granted: input.granted,
-    textVersion: input.textVersion,
-  });
-
   const isWithdrawal =
     input.purpose === 'PERSONALIZATION' && input.granted === false && previous.PERSONALIZATION;
 
-  if (isWithdrawal) {
-    await createErasureRequest(villagerId);
-  }
+  await prisma.$transaction(async (tx) => {
+    await recordConsent(
+      {
+        villagerId,
+        purpose: input.purpose,
+        granted: input.granted,
+        textVersion: input.textVersion,
+      },
+      tx,
+    );
+    if (isWithdrawal) await createErasureRequest(tx, villagerId);
+  });
 
   return getCurrentConsents(villagerId);
 }
 
-/** Creates the site-side erasure request for a personalization withdrawal. */
-async function createErasureRequest(villagerId: string): Promise<void> {
-  const villager = await prisma.villager.findUniqueOrThrow({
+/**
+ * Asks the AI to erase the villager after a personalization withdrawal, and deletes their events
+ * not sent yet: the AI must never receive them.
+ */
+async function createErasureRequest(
+  tx: Prisma.TransactionClient,
+  villagerId: string,
+): Promise<void> {
+  const villager = await tx.villager.findUniqueOrThrow({
     where: { id: villagerId },
     select: { pseudonym: true },
   });
 
-  await prisma.erasureRequest.create({
+  await tx.erasureRequest.create({
     data: {
       status: 'SITE_DONE',
       pendingVillagerId: villagerId,
@@ -54,4 +62,6 @@ async function createErasureRequest(villagerId: string): Promise<void> {
     },
     select: { id: true },
   });
+  // SENT events stay: the AI erases them, and the back-office counts them.
+  await tx.outboxEvent.deleteMany({ where: { villagerId, status: { not: 'SENT' } } });
 }

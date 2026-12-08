@@ -4,7 +4,7 @@ Tu vas construire le site d'une boutique en ligne dans ce projet Next.js. Tout c
 - `public/images/ile-desktop.png` (1376×768), `ile-mobile.png` (768×1376) et `ile-pliant.png` (928×1152) : les illustrations de l'île pour ordinateur, téléphone et téléphone pliant, à utiliser telles quelles.
 - `src/data/places.ts` : les 5 lieux (slug, nom, type maison/stand, couleurs, texte), avec les positions des zones cliquables, des portes et des étiquettes en % de chacune des 3 images, plus `pickVariant()` qui choisit l'image selon le ratio de l'écran.
 - `src/data/products.ts` : des produits factices.
-- `src/components/scenes/SalonScene.tsx` et `StandScene.tsx` : les décors des intérieurs (SVG prêts à l'emploi).
+- `src/components/scenes/SalonScene.tsx`, `StandScene.tsx` et `CampfireScene.tsx` : les décors du salon, du stand du marché et du feu de camp (SVG prêts à l'emploi).
 - `docs/mockups/*.dc.html` : les maquettes validées. Ce sont des fichiers d'éditeur de design qui ne s'ouvrent pas dans un navigateur, mais leur code sert de référence pour les valeurs exactes.
 
 ## Ce que je veux
@@ -12,7 +12,7 @@ Tu vas construire le site d'une boutique en ligne dans ce projet Next.js. Tout c
 Une page d'accueil où l'île illustrée remplit l'écran. Chaque maison est une rubrique.
 
 - **Clic sur une maison** : la caméra zoome sur la porte, la porte s'illumine, la caméra entre, puis on arrive dans le salon de la maison. Les produits sont au premier plan.
-- **Clic sur le marché** : c'est un stand en plein air, sans porte ni intérieur.
+- **Clic sur le marché** ou **sur le feu de camp** : ce sont des lieux en plein air (stand du marché, feu de camp sur la plage au coucher du soleil), sans porte ni intérieur.
 - Le site fonctionne **sur ordinateur, téléphone et téléphone pliant**, avec une image, une interface et des cadrages adaptés à chacun. L'image change en direct quand on plie ou déplie le téléphone. Tout est décrit dans la SPEC (sections 3 à 7).
 
 ## Stack et contraintes
@@ -44,7 +44,7 @@ Une page d'accueil où l'île illustrée remplit l'écran. Chaque maison est une
    - le menu des lieux (en haut sur ordinateur, barre « Où veux-tu aller ? » en bas sur téléphone).
 4. Construis les transitions caméra exactement comme en SPEC §6 : échelles, durées, courbes, lueur de porte, voile chaud, cas du marché et sortie.
 5. Construis les intérieurs (SPEC §7) :
-   - `SalonScene` avec les couleurs du lieu, ou `StandScene` pour le marché ;
+   - `SalonScene` avec les couleurs du lieu, `StandScene` pour le marché, ou `CampfireScene` pour le feu de camp ;
    - le panneau produits à droite sur ordinateur, ou le panneau en verre au premier plan sur téléphone avec le décor en plein écran derrière ;
    - « Notre histoire » sans produits.
 6. Ajoute le panier global persistant (SPEC §8) et le compteur dans toutes les barres.

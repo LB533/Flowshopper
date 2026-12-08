@@ -1,6 +1,7 @@
 import type { Prisma } from '../../generated/prisma/client.js';
 import { prisma } from '../../lib/db.js';
 import { HttpError } from '../../lib/http-error.js';
+import { recordVillagerEvents } from '../outbox/outbox.service.js';
 import type { UpdatePreferencesInput } from './preferences.schemas.js';
 
 const PREFERENCE_FIELDS = {
@@ -14,6 +15,9 @@ const PREFERENCE_FIELDS = {
   suggestionLimit: true,
   onboardingDoneAt: true,
 } satisfies Prisma.VillagerPreferenceSelect;
+
+/** The preferences the AI receives (CONTRACT.md § 2): never the display needs. */
+const DECLARED_FIELDS = { diets: true, allergens: true, favoriteCategoryIds: true } as const;
 
 export type Preferences = Prisma.VillagerPreferenceGetPayload<{
   select: typeof PREFERENCE_FIELDS;
@@ -66,17 +70,25 @@ export async function savePreferences(
     await assertCategoriesExist(changes.favoriteCategoryIds);
   }
 
-  await prisma.villagerPreference.upsert({
-    where: { villagerId },
-    create: {
-      villagerId,
-      diets: [],
-      allergens: [],
-      favoriteCategoryIds: [],
-      ...changes,
-    },
-    update: changes,
-    select: { villagerId: true },
+  await prisma.$transaction(async (tx) => {
+    const declared = await tx.villagerPreference.upsert({
+      where: { villagerId },
+      create: {
+        villagerId,
+        diets: [],
+        allergens: [],
+        favoriteCategoryIds: [],
+        ...changes,
+      },
+      update: changes,
+      select: DECLARED_FIELDS,
+    });
+    // Only when a declared preference was sent: a display need is never sent to the AI.
+    if (Object.keys(DECLARED_FIELDS).some((field) => field in changes)) {
+      await recordVillagerEvents(tx, villagerId, [
+        { type: 'preferences_updated', payload: { preferences: declared } },
+      ]);
+    }
   });
 
   if (onboardingDone) {

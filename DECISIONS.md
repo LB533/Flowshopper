@@ -133,9 +133,16 @@ it on the language, the cart, the style and motion.
    still follow the browser's text size.
 4. Contrast stays at 7:1: the kit's secondary texts (`#6B5A45`, `#7A6A55`, `#4F4030`) become
    `#4E3F2F`, and the phone's product sheet is 72 % opaque instead of 50 %.
-5. Motion: the floating labels (4 px, 2.6 s) and the camera are kept, and are switched off with
-   `prefers-reduced-motion` (no zoom, a 200 ms fade).
+5. Motion: the floating labels (4 px, 2.6 s), the camera and the campfire's flames are kept, and
+   are switched off with `prefers-reduced-motion` (no zoom, a 200 ms fade, a still fire).
 6. The site server status check moves from `/` to `/status`.
+7. Products in the places (asked by the store owner on 2026-12-07, after #105): instead of the
+   SPEC's panels (540 px on the right in a house, about 500 px centred at the market and the
+   campfire), the products take the whole screen, centred, in a clear glass (32 % white) that lets
+   the scenery show through (the fire too, blurred), laid out like the product listing of an
+   online store: a header, category tabs that stay at the top, and a grid of 2 to 4 columns
+   depending on the room. Text keeps 7:1: it always sits on an opaque surface (header, tabs,
+   cards), never on the clear glass.
 
 **Impact.** Web only. Rule 3 of CODING.md § 4 (Atkinson) and § 3 (cart on the server) have these
 exceptions until the cart API lands.

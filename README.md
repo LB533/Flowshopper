@@ -102,6 +102,7 @@ Use test keys only. Never commit `backend/.env`. `docker-compose.yml` gives it o
 | `SEED_DEMO_PASSWORD` | Optional: password of every demo account created by the seed (`v-0001@nook.test`…, `nook.admin@nook.test`…), at least 12 characters. Without it, the seed creates no account | — |
 | `RECO_API_URL` | Optional: recommendation API. The site works without it | `http://localhost:8000` |
 | `RECO_API_KEY` | Key sent to the recommendation API, the same value as in `AI/.env`. Without it, or without `RECO_API_URL`, the site shows its own best sellers | a 64-character random hex string |
+| `SIMULATOR_KEY` | Optional. The requests that send it in `X-Simulator-Key` are marked simulated (traffic simulator, filtered in the back-office). Leave it unset in production | a 64-character random hex string |
 | `LOG_LEVEL` | Log level of the server: `fatal`, `error`, `warn`, `info`, `debug`, `trace` or `silent` | `info` |
 
 Published ports have defaults in `docker-compose.yml` and can be changed from the shell, for
@@ -180,6 +181,9 @@ docker compose stop reco
 npm run reco:smoke -- fallback   # the store's best sellers, in under 1.5 s
 docker compose start reco        # the AI is used again within 30 s
 ```
+
+To check the AI alone, like the site would talk to it (events, erasure), run
+`npm run reco:site-mock` in `backend/` while `reco` is running (CONTRACT.md § 8).
 
 Without Docker, for development with hot reload (PostgreSQL still runs in Docker):
 

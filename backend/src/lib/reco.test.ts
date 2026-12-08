@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { RecoRequest } from './reco.js';
+import type { RecoEvent, RecoRequest } from './reco.js';
 
 // The recommendation API is outside the project: fetch is mocked (CODING.md § 12). The module is
 // imported again in each test, so that it reads the stubbed environment and starts with no failure.
@@ -121,5 +121,114 @@ describe('askReco', () => {
     for (let i = 0; i < 4; i += 1) expect(await askReco('FOR_YOU', REQUEST)).toBeNull();
 
     expect(fetchMock).toHaveBeenCalledTimes(4); // never paused
+  });
+});
+
+describe('sendEvents', () => {
+  const EVENTS = [
+    {
+      id: 'e-1',
+      type: 'stock_changed',
+      contractVersion: '1.0.0',
+      occurredAt: '2026-12-07T10:00:00.000Z',
+      sessionId: null,
+      villagerId: null,
+      simulated: false,
+      payload: { productId: 'FS-0001', quantity: 3 },
+    },
+  ];
+
+  it('sends the batch with the key and returns what was accepted and rejected', async () => {
+    const data = { accepted: ['e-1'], rejected: [] };
+    fetchMock.mockResolvedValue(answer(200, { success: true, code: 200, data }));
+    const { sendEvents } = await loadClient();
+
+    expect(await sendEvents(EVENTS)).toEqual(data);
+    const [url, init] = fetchMock.mock.calls[0] ?? [];
+    expect(url).toBe(`${URL}/v1/events`);
+    expect(init?.headers).toMatchObject({ authorization: `Bearer ${KEY}` });
+    expect(init?.body).toBe(JSON.stringify({ events: EVENTS }));
+  });
+
+  it('throws when the batch is not received: the caller keeps the events', async () => {
+    fetchMock.mockResolvedValueOnce(answer(503, { success: false, code: 503, message: 'x' }));
+    fetchMock.mockResolvedValueOnce(answer(200, { success: true, code: 200, data: {} }));
+    const { sendEvents } = await loadClient();
+
+    await expect(sendEvents(EVENTS)).rejects.toThrow('status 503');
+    await expect(sendEvents(EVENTS)).rejects.toThrow();
+  });
+
+  it('throws without calling when the API is not configured', async () => {
+    const { sendEvents } = await loadClient({});
+
+    await expect(sendEvents(EVENTS)).rejects.toThrow('not configured');
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+});
+
+describe('sendEvents', () => {
+  const EVENT: RecoEvent = {
+    id: 'e-1',
+    type: 'stock_changed',
+    contractVersion: '1.0.0',
+    occurredAt: '2026-12-07T10:00:00.000Z',
+    sessionId: null,
+    villagerId: null,
+    simulated: false,
+    payload: { productId: 'FS-0001', quantity: 0 },
+  };
+  const RECEIVED = { accepted: ['e-1'], rejected: [] };
+
+  it('sends the batch with the key and returns what the AI accepted and rejected', async () => {
+    fetchMock.mockResolvedValue(answer(200, { success: true, code: 200, data: RECEIVED }));
+    const { sendEvents } = await loadClient();
+
+    expect(await sendEvents([EVENT])).toEqual(RECEIVED);
+    const [url, init] = fetchMock.mock.calls[0] ?? [];
+    expect(url).toBe(`${URL}/v1/events`);
+    expect(init?.headers).toMatchObject({ authorization: `Bearer ${KEY}` });
+    expect(init?.body).toBe(JSON.stringify({ events: [EVENT] }));
+  });
+
+  it('throws when the batch was not received: a 503 or a wrong answer', async () => {
+    fetchMock.mockResolvedValueOnce(answer(503, { success: false, code: 503, message: 'x' }));
+    fetchMock.mockResolvedValueOnce(answer(200, { success: true, code: 200, data: {} }));
+    const { sendEvents } = await loadClient();
+
+    await expect(sendEvents([EVENT])).rejects.toThrow('status 503');
+    await expect(sendEvents([EVENT])).rejects.toThrow();
+  });
+
+  it('throws without calling when the API is not configured', async () => {
+    const { sendEvents } = await loadClient({});
+
+    await expect(sendEvents([EVENT])).rejects.toThrow('not configured');
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+});
+
+describe('eraseVillager', () => {
+  it('sends the erasure with the key, and returns once the AI confirmed', async () => {
+    fetchMock.mockResolvedValue(
+      answer(200, { success: true, code: 200, data: { villagerId: 'V-0001', erased: true } }),
+    );
+    const { eraseVillager } = await loadClient();
+
+    await eraseVillager('V-0001');
+
+    const [url, init] = fetchMock.mock.calls[0] ?? [];
+    expect(url).toBe(`${URL}/v1/villagers/V-0001`);
+    expect(init).toMatchObject({ method: 'DELETE', headers: { authorization: `Bearer ${KEY}` } });
+    expect(init?.body).toBeUndefined();
+  });
+
+  it('throws when the AI did not confirm', async () => {
+    fetchMock.mockResolvedValueOnce(answer(500, { success: false, code: 500, message: 'x' }));
+    fetchMock.mockResolvedValueOnce(answer(200, { success: true, code: 200, data: {} }));
+    const { eraseVillager } = await loadClient();
+
+    await expect(eraseVillager('V-0001')).rejects.toThrow('status 500');
+    await expect(eraseVillager('V-0001')).rejects.toThrow();
   });
 });
