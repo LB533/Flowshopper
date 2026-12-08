@@ -152,6 +152,11 @@ test.describe('login and sign-up', () => {
 
     await signUp(page, newEmail(), 'a-long-enough-password');
 
+    // First the preferences onboarding (#32, e2e/preferences.spec.ts), skipped here.
+    await expect(page).toHaveURL('/welcome?next=%2F');
+    for (let step = 0; step < 3; step += 1) {
+      await page.getByRole('button', { name: 'Skip' }).click();
+    }
     await expect(page).toHaveURL('/');
     await expect(page.getByRole('button', { name: 'Account' })).toBeVisible();
   });

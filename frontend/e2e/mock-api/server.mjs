@@ -1,7 +1,7 @@
 // A stand-in for the site server in the end-to-end tests: the CI runs them without the backend,
 // and the store reads the catalog on the server side (API_URL), where Playwright cannot catch the
 // requests. It answers the catalog routes in the site server's format, from the fictitious data
-// below. It also stands in for the login routes (#106) and the cart routes (#107): the browser
+// below. It also stands in for the login (#106), cart (#107) and preferences (#32) routes: the browser
 // calls them directly, with the session cookie, from the store's origin (CORS). Started by playwright.config.ts;
 // `node e2e/mock-api/server.mjs [port] [store origin]` to try it alone.
 import { randomUUID } from 'node:crypto';
@@ -308,6 +308,35 @@ async function handleCart(req, res, path) {
   return fail(res, 404, 'Route not found');
 }
 
+// Preferences, by email (backend modules/preferences): a new account has none declared.
+const NOTHING_DECLARED = {
+  diets: [],
+  allergens: [],
+  favoriteCategoryIds: [],
+  largeText: false,
+  highContrast: false,
+  largeTargets: false,
+  stepByStep: false,
+  suggestionLimit: 6,
+  onboardingDoneAt: null,
+};
+const preferences = new Map();
+
+// GET and PUT /me/preferences, for a logged-in villager only: only the fields sent change.
+async function handlePreferences(req, res) {
+  const email = sessionEmail(req);
+  if (!email) return fail(res, 401, 'You need to log in');
+  const saved = preferences.get(email) ?? NOTHING_DECLARED;
+  if (req.method === 'GET') return ok(res, saved);
+  if (req.method !== 'PUT') return fail(res, 404, 'Route not found');
+  const { onboardingDone, ...changes } = await readBody(req);
+  const onboardingDoneAt =
+    saved.onboardingDoneAt ?? (onboardingDone ? new Date().toISOString() : null);
+  const next = { ...saved, ...changes, onboardingDoneAt };
+  preferences.set(email, next);
+  return ok(res, next);
+}
+
 // The headers that let the store's pages call with cookies, on every answer (CORS).
 function allowStore(req, res) {
   if (req.headers.origin !== STORE_ORIGIN) return;
@@ -370,6 +399,7 @@ createServer(async (req, res) => {
   }
 
   if (path === '/cart' || path.startsWith('/cart/')) return handleCart(req, res, path);
+  if (path === '/me/preferences') return handlePreferences(req, res);
 
   if (path === '/health') return ok(res, { database: 'up' });
   if (path === '/products/filters') {

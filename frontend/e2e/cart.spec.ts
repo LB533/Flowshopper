@@ -16,7 +16,16 @@ function newEmail(): string {
 async function signUp(page: Page, next = '/cart') {
   await page.goto(`/signup?next=${encodeURIComponent(next)}`);
   await fillSignUp(page);
+  await skipOnboarding(page);
   await expect(page).toHaveURL(next);
+}
+
+// A new villager first gets the preferences onboarding (#32): skipped here.
+async function skipOnboarding(page: Page) {
+  await expect(page).toHaveURL(/^[^?]*\/welcome\?next=/);
+  for (let step = 0; step < 3; step += 1) {
+    await page.getByRole('button', { name: 'Skip' }).click();
+  }
 }
 
 async function fillSignUp(page: Page) {
@@ -54,6 +63,7 @@ test.describe('cart', () => {
     await page.getByRole('link', { name: 'Create an account' }).click();
     await expect(page).toHaveURL('/signup?next=%2Fcart');
     await fillSignUp(page);
+    await skipOnboarding(page);
 
     await expect(page).toHaveURL('/cart');
     await expect(lineOf(page, 'Test food-bakery 1')).toContainText('12.50 bells');
