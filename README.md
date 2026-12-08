@@ -185,6 +185,24 @@ docker compose start reco        # the AI is used again within 30 s
 To check the AI alone, like the site would talk to it (events, erasure), run
 `npm run reco:site-mock` in `backend/` while `reco` is running (CONTRACT.md § 8).
 
+To work without the AI, the **recommendation API mock** (`mocks/reco-mock/`, CONTRACT.md § 8)
+takes its place: the same routes, port and name `reco` on the Docker network, so the site server
+talks to it unchanged. It answers every type of the contract from fixed rules on the CSV files of
+`Data/` (real product ids, reasons, the allergen, stock and exclusion rules), takes the events and
+the erasures, and needs no trained model. `RECO_MOCK_MODE` tests the site's fallback:
+
+```bash
+docker compose stop reco                                       # one or the other, not both
+docker compose --profile reco-mock up -d reco-mock             # ok: it answers
+RECO_MOCK_MODE=slow docker compose --profile reco-mock up -d reco-mock   # after 1.5 s (RECO_MOCK_DELAY_MS)
+RECO_MOCK_MODE=down docker compose --profile reco-mock up -d reco-mock   # closes every connection
+RECO_MOCK_MODE=error docker compose --profile reco-mock up -d reco-mock  # 500 on every /v1 route
+docker compose --profile reco-mock stop reco-mock && docker compose start reco   # back to the AI
+```
+
+It reads `RECO_API_KEY` from `AI/.env`, like the AI. Without Docker:
+`cd mocks/reco-mock && npm ci && RECO_API_KEY=… npm start` (Node 24, `DATA_DIR`: `../../Data`).
+
 Without Docker, for development with hot reload (PostgreSQL still runs in Docker):
 
 ```bash
@@ -217,7 +235,7 @@ Database commands, from `backend/`:
 | Traffic simulator | `cd backend && npm run simulate` (docs/SIMULATOR.md) | → http://localhost:4000 |
 | Performance measures | `cd backend && npm run perf:reco` / `perf:load`, `cd frontend && npm run perf:lighthouse` (docs/ARCHITECTURE.md § Performance) | — |
 | Payment webhook forwarding | `docker compose --profile stripe up stripe-cli` | → http://server:4000/stripe/webhook |
-| Recommendation API mock | TODO | TODO |
+| Recommendation API mock | `docker compose --profile reco-mock up reco-mock`, instead of `reco` | http://localhost:8000 |
 | Recommendation API | `docker compose up reco` | http://localhost:8000 |
 
 To run the stable version of the other team's work: `git checkout main && git pull`, then the
@@ -310,12 +328,23 @@ npm run lint                 # ESLint
 npm run typecheck            # TypeScript, tests included
 npm test                     # unit tests, no database needed
 docker compose --profile test up -d db-test   # test database, in memory
+npm ci --prefix ../mocks/reco-mock            # the integration tests start the reco mock
 npm run test:integration     # routes, services, seed and schema rules on PostgreSQL
 npm run coverage             # all tests; fails under 60 %
 ```
 
 The integration tests empty every table: they refuse to run on a database whose name does not
 contain "test".
+
+Recommendation API mock, from `mocks/reco-mock/` (no CSV file needed: it has its own test data).
+The site server's integration tests start it too, to test the site against it in each mode
+(`src/modules/recommendations/reco-mock.int.test.ts`):
+
+```bash
+npm ci
+npm run format:check && npm run typecheck
+npm test                     # every type, the rules of CONTRACT.md § 3, events, erasure, the 4 modes
+```
 
 Recommendation API, from `AI/` (no CSV file or trained model needed, except for the latency test,
 which is skipped without the model):

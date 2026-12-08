@@ -91,9 +91,20 @@ jobs:
         with:
           node-version: 24
           cache: npm
-          cache-dependency-path: backend/package-lock.json
+          cache-dependency-path: |
+            backend/package-lock.json
+            mocks/reco-mock/package-lock.json
 
       - run: npm ci
+      # The recommendation API mock (mocks/reco-mock): its own checks, and the integration tests
+      # start it to test the site against it.
+      - name: Recommendation API mock (format, types, tests)
+        working-directory: mocks/reco-mock
+        run: |
+          npm ci
+          npm run format:check
+          npm run typecheck
+          npm test
       - run: npm run db:generate
       - name: Schema and migrations match
         env:
@@ -182,3 +193,4 @@ jobs:
       - run: cp backend/.env.example backend/.env
       - run: docker compose config --quiet
       - run: docker compose build migrate server site reco
+      - run: docker compose --profile reco-mock build reco-mock
