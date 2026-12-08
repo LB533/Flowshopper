@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useState } from 'react';
 import { productPath } from '@/features/catalog/product-card';
+import { PayButton } from '@/features/checkout/pay-button';
 import { formatBells } from '@/lib/format';
 import {
   CART_TITLE_ID,
@@ -169,7 +170,10 @@ export function CartContents({ initialView }: CartContentsProps) {
               <span>Total</span>
               <span>{formatBells(view.totalCents)}</span>
             </p>
-            {!view.canCheckout && (
+            {view.canCheckout ? (
+              // The payment, on Stripe's test page (#33).
+              <PayButton totalCents={view.totalCents} className={PRIMARY} />
+            ) : (
               <p className="text-island-ui font-medium text-danger-on-light">
                 Some products cannot be ordered as they are. Change or remove the lines marked
                 above.
@@ -183,7 +187,8 @@ export function CartContents({ initialView }: CartContentsProps) {
             type="button"
             onClick={handleUsual}
             aria-disabled={isSending || undefined}
-            className={PRIMARY}
+            // Paying is the main action once the cart has products.
+            className={hasItems ? SECONDARY : PRIMARY}
           >
             {isSending ? 'Adding your usual products…' : 'Redo my usual cart'}
           </button>
