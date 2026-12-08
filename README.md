@@ -378,7 +378,7 @@ TODO: the AI cases (allergens, cold start).
 | [`DECISIONS.md`](DECISIONS.md) | Decisions taken by both teams | Both |
 | [`AI/eval/DATA.md`](AI/eval/DATA.md) | Provided data: columns, identifiers, allergens, import | Both |
 | [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) | Data model and technical choices. TODO: rest of the document | Web |
-| `docs/ACCESSIBILITY.md` | Accessibility: the declared needs (#48); the audit comes with #56 | Web |
+| `docs/ACCESSIBILITY.md` | Accessibility: target profiles, the audit (#51), the declared needs (#48), the checks and the known limits | Web |
 | `docs/PRIVACY.md` | Personal data and consents. TODO: to be written | Web |
 | [`docs/PAYMENT.md`](docs/PAYMENT.md) | Payment: provider, flow, webhooks, local testing | Web |
 | [`docs/BUY_AGAIN.md`](docs/BUY_AGAIN.md) | Buy it again: protocol, features, models, threshold, rules, results | AI |
