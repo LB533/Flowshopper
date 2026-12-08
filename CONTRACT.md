@@ -440,7 +440,7 @@ Each team develops against the other team's mock, which follows this contract ex
 | Mock | Folder | Owner | Does |
 |---|---|---|---|
 | Recommendation API | `mocks/reco-mock/` | Web | Answers § 3, § 4.1, § 5 and § 6 with fixed data that follows the rules of § 3 |
-| Site | `mocks/site-mock/` | AI | Sends events of § 4 and calls § 3 and § 5 like the site |
+| Site | `backend/scripts/site-mock.ts` (`npm run reco:site-mock`) | Web | Sends one event of each type of § 4 (except `product_upserted`: it would change the AI's catalog) and the wrong ones of § 4.5, calls § 3 and § 5 like the site, and checks the answers. Uses the site's own payload schemas |
 
 When the contract changes, both mocks are updated (CONTRIBUTING.md § 9).
 
@@ -465,3 +465,4 @@ To settle before version 1.0.0:
 | 1.0.0-draft | 2026-12-05 | Reason code `SAME_KIND` of `SIMILAR` and `REPLACE`; a reason may come from facts of the catalog (§ 3); `GET /health` gives the version of each loaded type (`models`), `modelReady` when at least one is loaded (§ 6). #80 |
 | 1.0.0-draft | 2026-12-05 | Reason code `BEST_SELLER` of `POPULAR`; `USUAL` gives the reason codes of `BUY_AGAIN`; the meaning of `score` for both, and `insufficient_history` for `USUAL`; a reason may come from counts of purchases over every villager (§ 3). #83 |
 | 1.0.0-draft | 2026-12-06 | `score` and reason codes of `COLD_START` (`FAVORITE_CATEGORY`), `FOR_YOU` (`ALSO_BOUGHT`) and `SEARCH_RERANK`; `insufficient_history` for `FOR_YOU`; search reranking leaves the forbidden products out (§ 3); what the AI does with the events (§ 4.5). #90 |
+| 1.0.0-draft | 2026-12-07 | The site mock is a backend script of the Web team, `npm run reco:site-mock` (§ 8). #25 |
