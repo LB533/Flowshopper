@@ -17,6 +17,7 @@ function dataWith(orders: Order[]): MyData {
   return {
     profile: { email: 'lea@nook.test', createdAt: '2026-07-18T22:30:00.000Z' },
     preferences: NOTHING_DECLARED,
+    consents: { PERSONALIZATION: false, ANALYTICS: false },
     orders,
   };
 }

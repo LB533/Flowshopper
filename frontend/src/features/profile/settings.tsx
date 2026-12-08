@@ -8,12 +8,28 @@ import {
   NEEDS,
 } from '@/features/preferences/preferences-logic';
 import { CARD, CARD_TITLE } from './card';
+import { EraseMyData } from './erase-my-data';
+import type { Consents } from './my-data.schemas';
+import { PrivacyChoices } from './privacy-choices';
+
+type SettingsProps = { preferences: Preferences; consents: Consents };
 
 /**
- * "Settings": what the villager declared (#32, #48), and the way to the preferences page, which
- * changes them. Only a summary here: one page edits them.
+ * "Settings": what the villager declared (#32, #48), with the way to the preferences page, which
+ * changes them; the privacy choices (#31); erasing the data (#43).
  */
-export function Settings({ preferences }: { preferences: Preferences }) {
+export function Settings({ preferences, consents }: SettingsProps) {
+  return (
+    <>
+      <DeclaredPreferences preferences={preferences} />
+      <PrivacyChoices consents={consents} />
+      <EraseMyData />
+    </>
+  );
+}
+
+// Only a summary here: one page edits them.
+function DeclaredPreferences({ preferences }: { preferences: Preferences }) {
   const needs = declaredNeeds(preferences).map((need) => NEEDS[need].label);
   return (
     <section aria-labelledby="settings-title" className={`flex flex-col gap-3.5 p-5.5 ${CARD}`}>

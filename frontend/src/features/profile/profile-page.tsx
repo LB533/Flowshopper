@@ -56,7 +56,9 @@ export async function ProfilePage({ searchParams }: ProfilePageProps) {
           <ProfileTabs current={tab} />
           {tab === 'overview' && <Overview data={result.data} now={new Date()} />}
           {tab === 'orders' && <Orders orders={result.data.orders} />}
-          {tab === 'settings' && <Settings preferences={result.data.preferences} />}
+          {tab === 'settings' && (
+            <Settings preferences={result.data.preferences} consents={result.data.consents} />
+          )}
         </>
       ) : (
         <div className={`flex flex-col items-start gap-3 p-5.5 ${CARD}`}>

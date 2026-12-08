@@ -19,9 +19,20 @@ const orderSchema = z.object({
 
 export type Order = z.infer<typeof orderSchema>;
 
+/** The current choice for each consent (#31); never answered counts as refused. */
+export const consentsSchema = z.object({
+  PERSONALIZATION: z.boolean().catch(false),
+  ANALYTICS: z.boolean().catch(false),
+});
+
+export type Consents = z.infer<typeof consentsSchema>;
+
+export type ConsentPurpose = keyof Consents;
+
 export const myDataSchema = z.object({
   profile: z.object({ email: z.string().nullable(), createdAt: z.string() }),
   preferences: preferencesSchema,
+  consents: consentsSchema,
   // Newest first.
   orders: z.array(orderSchema),
 });
