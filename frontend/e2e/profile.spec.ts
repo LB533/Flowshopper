@@ -19,6 +19,26 @@ async function logIn(page: Page, next: string) {
   await expect(page).toHaveURL(next);
 }
 
+/** Creates a new villager, skips the onboarding, and lands on `next`. */
+async function signUp(page: Page, next: string) {
+  await page.goto(`/signup?next=${encodeURIComponent(next)}`);
+  await page.getByLabel('Email address').fill(`profile-${Date.now()}-${Math.random()}@nook.test`);
+  await page.getByLabel('Secret password').fill('a-long-test-password');
+  await page.getByLabel('Confirm the password').fill('a-long-test-password');
+  await page.getByLabel(/I accept the terms/).check();
+  await page.getByRole('button', { name: 'Create my passport' }).click();
+  // The preferences onboarding comes first (#32), skipped here.
+  for (let step = 0; step < 3; step += 1) {
+    await page.getByRole('button', { name: 'Skip' }).click();
+  }
+  await expect(page).toHaveURL(next);
+}
+
+/** The answer of the site server to a consent choice. */
+function saved(page: Page) {
+  return page.waitForResponse((res) => res.url().endsWith('/me/consents') && res.ok());
+}
+
 function tabs(page: Page) {
   return page.getByRole('navigation', { name: 'Your account' });
 }
@@ -94,6 +114,41 @@ test.describe('profile', () => {
 
     await expect(page).toHaveURL('/account?tab=orders');
     await expect(page.getByText('You have no order yet.')).toBeVisible();
+  });
+
+  test('a villager gives and withdraws each consent on its own (#31)', async ({ page }) => {
+    await signUp(page, '/account?tab=settings');
+    const personal = page.getByRole('group', { name: 'Suggestions made for you' });
+    const analytics = page.getByRole('group', { name: 'Helping us improve the store' });
+    // Nothing is given before the villager says yes.
+    await expect(personal.getByLabel('No, refuse')).toBeChecked();
+    await expect(analytics.getByLabel('No, refuse')).toBeChecked();
+
+    await Promise.all([saved(page), personal.getByLabel('Yes, allow').check()]);
+    await expect(
+      page.getByRole('status').filter({ hasText: 'Your choice is saved.' }),
+    ).toBeVisible();
+    await page.reload();
+    await expect(personal.getByLabel('Yes, allow')).toBeChecked();
+    await expect(analytics.getByLabel('No, refuse')).toBeChecked();
+
+    await Promise.all([saved(page), personal.getByLabel('No, refuse').check()]);
+    await page.reload();
+    await expect(personal.getByLabel('No, refuse')).toBeChecked();
+  });
+
+  test('a villager erases their data after confirming it (#43)', async ({ page }) => {
+    await signUp(page, '/account?tab=settings');
+    const erase = page.getByRole('button', { name: 'Erase my data' });
+    await expect(erase).toBeDisabled();
+
+    await page.getByLabel(/I understand that my account and my data will be erased/).check();
+    await erase.click();
+
+    await expect(page.getByRole('heading', { name: 'Your data is erased' })).toBeVisible();
+    await page.getByRole('link', { name: 'Return to the island' }).click();
+    await page.goto('/account');
+    await expect(page).toHaveURL('/login?next=%2Faccount');
   });
 
   for (const path of ['/account', '/account?tab=orders', '/account?tab=settings']) {
