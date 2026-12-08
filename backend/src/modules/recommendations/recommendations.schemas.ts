@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import type { RecoFeature } from '../../generated/prisma/enums.js';
+import { villagerPayloads } from '../outbox/outbox.schemas.js';
 
 /** Most products in one list (CONTRACT.md § 3). */
 const MAX_LIMIT = 50;
@@ -41,3 +42,23 @@ export const recommendationQuerySchema = z
   });
 
 export type RecommendationQuery = z.infer<typeof recommendationQuerySchema>;
+
+/** Reactions sent in one call: a page shows a few lists at most. */
+const MAX_REACTIONS = 20;
+
+// POST /recommendations/reactions: what the villager did with the lists (CONTRACT.md § 4.4),
+// with the payloads of the contract. "added to cart" is not one: the cart sends it (addedFrom).
+export const reactionsSchema = z.object({
+  reactions: z
+    .array(
+      z.discriminatedUnion('type', [
+        z.object({ type: z.literal('reco_shown'), payload: villagerPayloads.reco_shown }),
+        z.object({ type: z.literal('reco_clicked'), payload: villagerPayloads.reco_clicked }),
+        z.object({ type: z.literal('reco_dismissed'), payload: villagerPayloads.reco_dismissed }),
+      ]),
+    )
+    .min(1)
+    .max(MAX_REACTIONS),
+});
+
+export type Reactions = z.infer<typeof reactionsSchema>['reactions'];

@@ -7,6 +7,48 @@ Each entry has: Date and title, Context, Positions, Decision, Impact, Contract c
 
 ---
 
+## 2026-12-08 — Suggestions in the store: the "For you" page, "Don't forget…" and the product page
+
+**Context.** Issue #39 asks the store to show the AI's lists (CONTRACT.md § 3) with their
+reasons, to let the villager add them to the cart or say they are not interested, and to send
+these reactions to the AI (§ 4.4). The island kit draws none of it. Choices made by the store
+owner on 2026-12-08.
+
+**Positions.**
+
+- Web team: proposes the points below with the #39 PR.
+- AI team: not concerned beyond the contract: the events are the ones of § 4.4, and
+  `reco_added_to_cart` still comes from the cart (`addedFrom`).
+
+**Decision.**
+
+1. A "For you" page (`/for-you`, island look, linked from the round menu and the island bar):
+   "Your usual products", "Picked for you", "To get you started" (only without orders) and
+   "Popular on the island". A visitor gets the popular products and a link to log in.
+2. A "Don't forget…" card over the island for a logged-in villager: 3 products to buy again,
+   each with "Add", and "Add all". Nothing goes in the cart without a click. Closed, it stays
+   closed until the tab is closed (a reminder, not a nag). On a phone it opens folded (its title
+   and count) so that it does not hide the island; a tap unfolds it.
+3. Under a product: "Replace with…" when the villager cannot take it (out of stock, a declared
+   allergen, or unknown allergens while they declared some), otherwise "You might also like…".
+4. A personal list that is only the store's best sellers (`fallback` on a personal type) is not
+   shown: it would claim to be personal. A list that fails or is empty is simply absent, never an
+   error on the page; the product page never waits for its suggestions.
+5. Each product shows the reason the AI gave, as text (never an icon alone). "Not interested"
+   hides it at once (kept on the device) and sends `reco_dismissed`; the AI stops suggesting it.
+6. The browser sends `reco_shown`, `reco_clicked` and `reco_dismissed` in batches to a new site
+   server route, `POST /recommendations/reactions` (202, logged-in or not); the site server keeps
+   them in the outbox only with the PERSONALIZATION consent, like the other villager events.
+
+**Impact.** New `frontend/src/features/recommendations/` and route `/for-you`; the round menu,
+the island bar, the island and the product page get the suggestions. Backend: the reactions route
+and the three payloads in the outbox. The e2e stand-in answers the lists, with an account whose
+AI is down and one whose site server fails.
+
+**Contract change.** None.
+
+---
+
 ## 2026-12-08 — Round menu, and the product page in the island's look
 
 **Context.** The bars across the top of the pages grew with the places, the search, the account

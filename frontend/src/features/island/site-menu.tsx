@@ -73,6 +73,16 @@ export function SiteMenu({ account, onEnterPlace, hasSearch = true }: SiteMenuPr
       >
         {hasSearch && <SearchBox look="island" className="w-full" />}
 
+        {/* The suggestions (#39): a page of their own, for every page's menu. */}
+        <Link
+          href="/for-you"
+          onClick={() => setIsOpen(false)}
+          className="flex h-island-target items-center gap-2.5 rounded-island-control bg-white/85 px-3 font-display text-island-ui font-semibold hover:bg-white"
+        >
+          <span aria-hidden="true">✦</span>
+          For you
+        </Link>
+
         <nav aria-label="Places of the island">
           <ul className="flex flex-col">
             {PLACES.map((place) => {

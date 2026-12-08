@@ -75,7 +75,8 @@ function toRow(
     payload,
     // Typed copies of the payload, for the back-office indicators.
     productId: 'productId' in payload ? payload.productId : null,
-    recoFeature: event.type === 'reco_added_to_cart' ? event.payload.type : null,
+    // Every reaction to a list (reco_*) says which list it was.
+    recoFeature: 'type' in payload ? payload.type : null,
     // The simulator's events reach the AI flagged: it can leave them out (CONTRACT.md § 4.1).
     simulated: isSimulated(),
   };
