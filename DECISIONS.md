@@ -14,6 +14,8 @@ webhook (#64), but the store had no button to pay and Stripe sent the villager b
 `/orders/{id}`, a page that did not exist.
 
 **Positions.**
+- Bells or euros: convert the whole store to euros, show euros only, or keep the bells of the
+  catalog and fix only the amount charged.
 - Confirm the order on the page Stripe sends back to: simple, but the page would say "paid" before
   the webhook, and DECISIONS "Payment provider" says only the webhook confirms an order.
 - Read the order from the site server and wait for the webhook on the page.
@@ -28,9 +30,16 @@ webhook (#64), but the store had no button to pay and Stripe sent the villager b
    abandoned payment says nothing was charged and leads back to the cart.
 4. Without the Stripe CLI, a webhook can be tried locally by signing the event with
    `STRIPE_WEBHOOK_SECRET`, like the integration tests.
+5. The store keeps showing bells, the unit of the provided catalog (`price_bells`). **100 bells
+   are charged as 1 euro** instead of 1 bell as 1 euro (entry "Payment provider", point 4): the
+   catalog's prices read as euro cents (a baguette of 173 bells is 1.73 euro, not 173 euro).
+   Choice of the store owner on 2026-12-08.
+6. Stripe's smallest charge is 0.50 euro: the minimum order is 50 bells. Under it, the cart says so
+   instead of showing "Pay", and `POST /checkout` answers 409.
 
 **Impact.** Web: `frontend/src/features/checkout/`, `app/(cart)/orders/[id]/`, the e2e stand-in
-answers `POST /checkout` and `GET /orders/{id}`; `backend/src/modules/orders/`; docs/PAYMENT.md
+answers `POST /checkout` and `GET /orders/{id}`; `backend/src/modules/orders/`, the amount sent
+to Stripe (`checkout.service.ts`) and the simulator's `--checkout`; docs/PAYMENT.md § Currency and
 § In the store.
 
 **Contract change.** None.

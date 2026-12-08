@@ -29,9 +29,16 @@ page and signed webhooks, but it was set aside for its development cost:
 
 ### Currency
 
-Prices are stored in hundredths of a bell (`Product.priceCents`), and Stripe has no bell.
-**1 bell is charged as 1 euro**: `priceCents` is sent to Stripe as euro cents, unchanged
-(currency `eur`).
+Prices are stored in hundredths of a bell (`Product.priceCents`), and Stripe has no bell. The
+store keeps showing bells; **100 bells are charged as 1 euro** (currency `eur`): a price in bells
+is the amount in euro cents, so a baguette of 173 bells is charged 1.73 euro
+(`toEuroCents` in `checkout.service.ts`). Until 2026-12-08, 1 bell was charged as 1 euro, which
+made the same baguette cost 173 euro.
+
+Stripe's smallest charge in euro is 0.50 euro, so **the minimum order is 50 bells**: under it,
+`POST /checkout` answers 409 "The minimum order is 50 bells" without calling Stripe, and the cart
+says so instead of showing "Pay". The order and its payment keep their amounts in hundredths of a
+bell, like the catalog.
 
 ### Personal data
 
