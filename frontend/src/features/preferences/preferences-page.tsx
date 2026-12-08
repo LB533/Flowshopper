@@ -1,5 +1,6 @@
 import { redirect } from 'next/navigation';
 import { nextPath } from '@/features/auth/auth-form-logic';
+import { SessionRenewal } from '@/features/auth/session-renewal';
 import { RetryButton } from '@/ui/retry-button';
 import { StatusMessage } from '@/ui/status-message';
 import { Onboarding } from './onboarding';
@@ -37,9 +38,15 @@ export async function PreferencesPage({ kind, searchParams }: PreferencesPagePro
     );
   }
   const tree = categories.success ? categories.data.categories : [];
-  return kind === 'welcome' ? (
-    <Onboarding preferences={preferences.data} categories={tree} next={next} />
-  ) : (
-    <PreferencesForm preferences={preferences.data} categories={tree} />
+  return (
+    <>
+      {kind === 'welcome' ? (
+        <Onboarding preferences={preferences.data} categories={tree} next={next} />
+      ) : (
+        <PreferencesForm preferences={preferences.data} categories={tree} />
+      )}
+      {/* These pages have no bar, whose account button keeps the session alive (#117). */}
+      <SessionRenewal />
+    </>
   );
 }
