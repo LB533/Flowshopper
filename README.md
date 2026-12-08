@@ -22,7 +22,7 @@ phone, in portrait and landscape.
 | Store | `frontend/` | Web |
 | Back-office | `backoffice/` | Web |
 | Site server (API, payment webhooks, WebSockets, event collection) | `backend/` | Web |
-| Traffic simulator | `simulator/` | Web |
+| Traffic simulator | `backend/scripts/simulator/` | Web |
 | Recommendation API mock | `mocks/reco-mock/` | Web |
 | Recommendation system | `AI/` | AI |
 | Recommendation evaluation | `AI/eval/` | AI |
@@ -63,7 +63,7 @@ Data/flowshopper_users.csv      # preferences declared by the villagers
 
 The seed stops with an explicit error if one of them, or one of their columns, is missing.
 
-TODO: installation steps for the other parts (back-office, simulator, recommendation system,
+TODO: installation steps for the other parts (back-office, recommendation system,
 mocks).
 
 Recommendation models: they are not in Git, the training writes them from the CSV files
@@ -214,7 +214,7 @@ Database commands, from `backend/`:
 | Site server | `docker compose up server` | http://localhost:4000/health |
 | PostgreSQL | `docker compose up db` | `localhost:5432` (or `POSTGRES_PORT`) |
 | Back-office | TODO | TODO |
-| Traffic simulator | TODO | TODO |
+| Traffic simulator | `cd backend && npm run simulate` (docs/SIMULATOR.md) | → http://localhost:4000 |
 | Payment webhook forwarding | `docker compose --profile stripe up stripe-cli` | → http://server:4000/stripe/webhook |
 | Recommendation API mock | TODO | TODO |
 | Recommendation API | `docker compose up reco` | http://localhost:8000 |
@@ -353,7 +353,7 @@ TODO: the AI cases (allergens, cold start).
 | [`docs/PAYMENT.md`](docs/PAYMENT.md) | Payment: provider, flow, webhooks, local testing | Web |
 | [`docs/BUY_AGAIN.md`](docs/BUY_AGAIN.md) | Buy it again: protocol, features, models, threshold, rules, results | AI |
 | `docs/INSTRUMENTATION.md` | Event collection. TODO: to be written | Web |
-| `docs/SIMULATOR.md` | Traffic simulator. TODO: to be written | Web |
+| `docs/SIMULATOR.md` | Traffic simulator: villagers, profiles, marking, summary, limits | Web |
 | `docs/TESTING.md` | Test strategy. TODO: to be written | Web |
 
 ## Team
