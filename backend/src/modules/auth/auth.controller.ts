@@ -32,6 +32,15 @@ export const getMe: RequestHandler = (_req, res) => {
   res.status(200).json({ success: true, code: 200, data: publicAccount(currentAccount(res)) });
 };
 
+/**
+ * POST /auth/renew: called by the browser when a page of the store opens. `requireAuth` does the
+ * work: a session used more than a day ago is extended and its new cookie comes back to the
+ * browser directly (issue #117). Nothing else to answer.
+ */
+export const renewSession: RequestHandler = (_req, res) => {
+  res.status(200).json({ success: true, code: 200, data: null });
+};
+
 /** POST /auth/logout: ends the current session. */
 export const logOutUser: RequestHandler = async (req, res) => {
   const token = sessionToken(req.cookies);

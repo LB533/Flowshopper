@@ -137,10 +137,13 @@ export async function logIn(
 /**
  * The account of a valid store session, or null: the JWT must be valid and its session row must
  * still exist (deleting the row revokes the JWT). At most once a day, the session is extended and
- * `renewed` holds a new JWT to send in the cookie.
+ * `renewed` holds a new JWT to send in the cookie. With `renew: false` (a read made by the store's
+ * own server, which cannot pass a cookie on to the browser) the session is left as it is, so the
+ * next request from the browser still renews it (issue #117).
  */
 export async function getStoreSession(
   token: string,
+  { renew = true }: { renew?: boolean } = {},
 ): Promise<{ account: SessionAccount; renewed: NewSession | null } | null> {
   const claims = await readStoreJwt(token);
   if (!claims) return null;
@@ -157,7 +160,7 @@ export async function getStoreSession(
   const now = new Date();
   if (!session || session.app !== 'STORE' || session.account.id !== claims.accountId) return null;
   if (session.expiresAt <= now) return null;
-  if (now.getTime() - session.lastUsedAt.getTime() < DAY_MS) {
+  if (!renew || now.getTime() - session.lastUsedAt.getTime() < DAY_MS) {
     return { account: session.account, renewed: null };
   }
 

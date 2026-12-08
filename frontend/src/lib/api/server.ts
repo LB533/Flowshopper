@@ -8,6 +8,11 @@ const API_URL = process.env.API_URL ?? 'http://localhost:4000';
 const TIMEOUT_MS = 2000;
 /** Session cookie set by the site server at login (backend `middlewares/auth.ts`). */
 const SESSION_COOKIE = 'fs_store';
+/**
+ * Tells the site server not to renew the session on this read: its new cookie would come back
+ * here, never to the browser. The browser renews it itself (`SessionRenewal`, issue #117).
+ */
+const SKIP_RENEWAL = { 'X-Session-Renewal': 'skip' };
 
 type ApiGetOptions = {
   /**
@@ -43,5 +48,5 @@ export async function apiGet<T>(
 // the store's other cookies are none of the server's business.
 async function sessionHeaders(): Promise<HeadersInit | undefined> {
   const session = (await cookies()).get(SESSION_COOKIE);
-  return session ? { Cookie: `${SESSION_COOKIE}=${session.value}` } : undefined;
+  return session ? { Cookie: `${SESSION_COOKIE}=${session.value}`, ...SKIP_RENEWAL } : undefined;
 }

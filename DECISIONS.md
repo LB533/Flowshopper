@@ -7,6 +7,39 @@ Each entry has: Date and title, Context, Positions, Decision, Impact, Contract c
 
 ---
 
+## 2026-12-08 — Session renewal: from the browser, not from the store's server
+
+**Context.** A store session lasts 30 days after the last visit: at most once a day, the site
+server extends it and sends a new JWT in a `Set-Cookie`. But the store reads the account on its
+own server (`GET /auth/me` with the browser's cookie): the new cookie came back to the Next.js
+server and was dropped, while the session row was marked as just used. A villager who came back
+every day was logged out 30 days after logging in (issue #117).
+
+**Positions.**
+
+- Web team: renew from the browser (chosen by the store owner on 2026-12-08), rather than a
+  Next.js `proxy.ts` that would read `/auth/me` once more before every page to copy the cookie.
+- AI team: not concerned.
+
+**Decision.**
+
+1. The store's server sends `X-Session-Renewal: skip` with every read made with the browser's
+   cookie (`apiGet` with `withSession`): the site server then neither extends the session nor
+   sends a cookie. Anyone may send this header; it only keeps their own session from being
+   extended.
+2. New route `POST /auth/renew` (logged in only): `requireAuth` extends the session if it was last
+   extended more than a day ago, and the new cookie goes straight to the browser.
+3. On every page with an account button, a logged-in villager's browser calls it, at most once an
+   hour per device (`localStorage`); a failure is silent and retried at the next page.
+
+**Impact.** Backend: `getStoreSession(token, { renew })`, the header in `middlewares/auth.ts`, the
+route. Store: `features/auth/session-renewal.tsx`; the e2e stand-in refuses a read with the
+session cookie but without the header.
+
+**Contract change.** None (AI contract). New site server route `POST /auth/renew`.
+
+---
+
 ## 2026-12-08 — Cart: the site server's cart in the store, and the cart of a visitor
 
 **Context.** The cart routes of the site server are in `dev` (`/cart`, `/cart/items/:productId`,

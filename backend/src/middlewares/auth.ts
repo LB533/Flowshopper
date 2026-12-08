@@ -1,4 +1,4 @@
-import type { RequestHandler, Response } from 'express';
+import type { Request, RequestHandler, Response } from 'express';
 import { env } from '../config/env.js';
 import type { AccountRole } from '../generated/prisma/client.js';
 import { HttpError } from '../lib/http-error.js';
@@ -12,6 +12,21 @@ import {
 export const STORE_COOKIE = 'fs_store';
 
 const NOT_LOGGED_IN = 'You need to log in';
+
+/**
+ * Sent by the store's own server when it reads with the browser's cookie (`/auth/me`, `/cart`):
+ * a cookie set in that answer would never reach the browser, so the session is not renewed there
+ * (issue #117). The browser renews it itself (`POST /auth/renew`). Anyone may send this header:
+ * it only keeps their own session from being extended.
+ */
+export const SKIP_RENEWAL_HEADER = 'x-session-renewal';
+
+// The store session of the request, renewed unless the store's server asked otherwise.
+function readSession(req: Request) {
+  const token = sessionToken(req.cookies);
+  if (!token) return null;
+  return getStoreSession(token, { renew: req.get(SKIP_RENEWAL_HEADER) !== 'skip' });
+}
 
 /** Sets the session cookie: unreadable by JavaScript, not sent by other sites' forms. */
 export function setSessionCookie(res: Response, session: NewSession): void {
@@ -37,8 +52,7 @@ export function sessionToken(cookies: unknown): string | null {
 
 /** Lets the request through only with a valid store session; the account goes in `res.locals`. */
 export const requireAuth: RequestHandler = async (req, res, next) => {
-  const token = sessionToken(req.cookies);
-  const session = token ? await getStoreSession(token) : null;
+  const session = await readSession(req);
   if (!session) {
     clearSessionCookie(res);
     throw new HttpError(401, NOT_LOGGED_IN);
@@ -50,8 +64,7 @@ export const requireAuth: RequestHandler = async (req, res, next) => {
 
 /** Reads the store session when there is one; a visitor goes through without an account. */
 export const optionalAuth: RequestHandler = async (req, res, next) => {
-  const token = sessionToken(req.cookies);
-  const session = token ? await getStoreSession(token) : null;
+  const session = await readSession(req);
   if (session) {
     if (session.renewed) setSessionCookie(res, session.renewed);
     res.locals.account = session.account;
