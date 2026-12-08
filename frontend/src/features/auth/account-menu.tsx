@@ -130,6 +130,12 @@ export function AccountMenu({ email, look }: AccountMenuProps) {
         <p className={styles.muted}>Logged in as</p>
         {/* A long email wraps instead of widening the page. */}
         <p className="font-medium break-all">{email}</p>
+        <Link
+          href="/account/preferences"
+          className="mt-3 flex min-h-target items-center font-medium underline underline-offset-2"
+        >
+          Your preferences
+        </Link>
         <button
           type="button"
           onClick={logOut}

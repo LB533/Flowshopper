@@ -98,9 +98,9 @@ export function AuthForm({ mode, next }: AuthFormProps) {
       return;
     }
     // Logged in: back to where the customer was, then the Server Components read the session
-    // again (the account button of every bar). After a sign-up, the preferences onboarding
-    // (#32) will come here when it exists.
-    router.replace(next);
+    // again (the account button of every bar). A new villager first goes through the
+    // preferences onboarding (#32), which ends on that page.
+    router.replace(isSignUp ? `/welcome?next=${encodeURIComponent(next)}` : next);
     router.refresh();
   }
 
