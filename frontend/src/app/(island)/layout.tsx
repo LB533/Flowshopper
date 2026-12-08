@@ -1,8 +1,10 @@
+import { AccountStatus } from '@/features/auth/account-status';
 import { IslandExperience } from '@/features/island/island-experience';
 
 // The island and its places share this layout, so the camera and the open place survive the
 // navigation between `/` and `/place/<slug>` (Back leaves a place without reloading the island).
 // The page of a place renders its products on the server; the island shows them in the place.
+// The account button is read on the server too, then shown in the island bar.
 export default function IslandLayout({ children }: LayoutProps<'/'>) {
-  return <IslandExperience>{children}</IslandExperience>;
+  return <IslandExperience account={<AccountStatus look="island" />}>{children}</IslandExperience>;
 }

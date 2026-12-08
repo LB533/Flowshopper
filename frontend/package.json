@@ -4,6 +4,7 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build",
+    "build:e2e": "NEXT_PUBLIC_API_URL=http://localhost:4100 next build",
     "start": "next start",
     "lint": "eslint",
     "format": "prettier --write .",

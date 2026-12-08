@@ -1,0 +1,1010 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <title>Inscription – Évasion Insulaire</title>
+    <script src="./support.js"></script>
+  </head>
+  <body>
+    <x-dc>
+      <helmet>
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link
+          href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600&amp;family=Inter:wght@400;500;600;700&amp;display=swap"
+          rel="stylesheet"
+        />
+        <style>
+          body {
+            margin: 0;
+          }
+          a:hover {
+            text-decoration: underline;
+          }
+          input::placeholder {
+            color: #b59c6e;
+          }
+        </style>
+      </helmet>
+      <div
+        style="
+          position: relative;
+          min-height: 100vh;
+          box-sizing: border-box;
+          overflow: hidden;
+          background: #ddf1f7;
+          font-family: Inter, system-ui, sans-serif;
+          color: #3b2f22;
+          padding: clamp(16px, 6vw, 72px) clamp(12px, 4vw, 24px) 120px;
+          display: flex;
+          justify-content: center;
+          align-items: flex-start;
+        "
+      >
+        <svg aria-hidden="true" style="position: absolute; inset: 0; width: 100%; height: 100%">
+          <defs>
+            <pattern id="leafs" width="108" height="108" patternUnits="userSpaceOnUse">
+              <g transform="translate(20 14) scale(1.1)">
+                <path
+                  d="M12 2C6 5 3 10 4.5 16c1 3.5 4 6 7.5 6 0-6 1-12 0-20Z"
+                  fill="#B9E6CF"
+                ></path>
+                <path d="M12 2c6 3 9 8 7.5 14-1 3.5-4 6-7.5 6" fill="#A6DDC2"></path>
+              </g>
+              <g transform="translate(74 68) scale(1.1)">
+                <path
+                  d="M12 2C6 5 3 10 4.5 16c1 3.5 4 6 7.5 6 0-6 1-12 0-20Z"
+                  fill="#B9E6CF"
+                ></path>
+                <path d="M12 2c6 3 9 8 7.5 14-1 3.5-4 6-7.5 6" fill="#A6DDC2"></path>
+              </g>
+            </pattern>
+          </defs>
+          <rect width="100%" height="100%" fill="url(#leafs)" opacity=".75"></rect>
+        </svg>
+        <div
+          aria-hidden="true"
+          style="
+            position: absolute;
+            left: 6%;
+            top: 130px;
+            width: 64px;
+            height: 64px;
+            border-radius: 50%;
+            background: #ffffff;
+          "
+        ></div>
+        <div
+          aria-hidden="true"
+          style="
+            position: absolute;
+            left: calc(6% + 78px);
+            top: 150px;
+            width: 52px;
+            height: 52px;
+            border-radius: 50%;
+            background: #ffffff;
+          "
+        ></div>
+        <div
+          aria-hidden="true"
+          style="
+            position: absolute;
+            right: 5%;
+            top: 80px;
+            width: 76px;
+            height: 76px;
+            border-radius: 50%;
+            background: #ffffff;
+          "
+        ></div>
+        <div
+          aria-hidden="true"
+          style="
+            position: absolute;
+            right: calc(5% - 60px);
+            top: 108px;
+            width: 56px;
+            height: 56px;
+            border-radius: 50%;
+            background: #ffffff;
+          "
+        ></div>
+        <svg
+          aria-hidden="true"
+          viewBox="0 0 1440 90"
+          preserveAspectRatio="none"
+          style="position: absolute; left: 0; bottom: 0; width: 100%; height: 90px"
+        >
+          <path
+            d="M0 40 C 300 10, 600 10, 900 25 C 1150 38, 1300 20, 1440 30 V90 H0 Z"
+            fill="#9BDC88"
+          ></path>
+          <path
+            d="M0 60 C 350 35, 700 30, 1000 45 C 1200 55, 1350 40, 1440 48 V90 H0 Z"
+            fill="#77C562"
+          ></path>
+        </svg>
+        <main
+          style="
+            position: relative;
+            width: 100%;
+            max-width: 920px;
+            display: flex;
+            flex-wrap: wrap;
+            border: 3px solid #f0e2bf;
+            border-radius: 30px;
+            overflow: hidden;
+            background: #fffcf4;
+            box-shadow:
+              0 12px 0 #cdb892,
+              0 30px 60px rgba(60, 90, 60, 0.18);
+          "
+        >
+          <section
+            style="
+              flex: 1 1 340px;
+              min-width: 0;
+              box-sizing: border-box;
+              padding: 30px 30px 32px;
+              background-color: #5db54a;
+              background-image:
+                radial-gradient(rgba(255, 255, 255, 0.16) 1.4px, transparent 2px),
+                linear-gradient(180deg, #74c55f, #4c9f3c);
+              background-size:
+                22px 22px,
+                100% 100%;
+              color: #ffffff;
+              display: flex;
+              flex-direction: column;
+              gap: 24px;
+            "
+          >
+            <div
+              style="
+                display: flex;
+                justify-content: space-between;
+                align-items: center;
+                gap: 12px;
+                flex-wrap: wrap;
+              "
+            >
+              <span
+                style="
+                  display: inline-flex;
+                  align-items: center;
+                  gap: 10px;
+                  height: 42px;
+                  padding: 0 18px 0 14px;
+                  border: 2px solid rgba(255, 255, 255, 0.45);
+                  border-radius: 999px;
+                  background: rgba(255, 255, 255, 0.14);
+                  font-family: Outfit, sans-serif;
+                  font-size: 18px;
+                "
+                ><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24">
+                  <path
+                    d="M12 2C6 5 3 10 4.5 16c1 3.5 4 6 7.5 6 0-6 1-12 0-20Z"
+                    fill="#F7D64A"
+                  ></path>
+                  <path d="M12 2c6 3 9 8 7.5 14-1 3.5-4 6-7.5 6" fill="#E9C232"></path></svg
+                >Évasion Insulaire</span
+              >
+              <span
+                style="
+                  padding: 5px 12px;
+                  border-radius: 999px;
+                  background: #f7c92f;
+                  color: #3b2f22;
+                  font-size: 11px;
+                  font-weight: 700;
+                  letter-spacing: 0.8px;
+                "
+                >PASS ÎLE</span
+              >
+            </div>
+            <div
+              style="
+                flex-grow: 1;
+                display: flex;
+                flex-direction: column;
+                align-items: center;
+                justify-content: center;
+                gap: 16px;
+                text-align: center;
+                padding: 12px 0;
+              "
+            >
+              <div
+                style="
+                  width: 104px;
+                  height: 104px;
+                  border-radius: 50%;
+                  background: #fff8e6;
+                  border: 4px solid #f7d982;
+                  display: flex;
+                  align-items: center;
+                  justify-content: center;
+                  box-shadow: 0 8px 20px rgba(30, 70, 20, 0.2);
+                "
+              >
+                <svg aria-hidden="true" width="64" height="64" viewBox="0 0 64 64">
+                  <ellipse cx="32" cy="52" rx="26" ry="5" fill="#C9B07A" opacity=".5"></ellipse>
+                  <path d="M8 50 32 14l24 36z" fill="#F08A3C"></path>
+                  <path d="M32 14 44 50H56z" fill="#D2691E"></path>
+                  <path d="M32 22 25 50h14z" fill="#7A3E12"></path>
+                  <path
+                    d="M32 14v-4"
+                    stroke="#8A5A36"
+                    stroke-width="2.5"
+                    stroke-linecap="round"
+                  ></path>
+                  <path d="M32 10l6 2-6 2z" fill="#F7C92F"></path>
+                </svg>
+              </div>
+              <h2
+                style="
+                  margin: 0;
+                  font-family: Outfit, sans-serif;
+                  font-weight: 400;
+                  font-size: 30px;
+                  line-height: 1.2;
+                "
+              >
+                En route vers l'aventure !
+              </h2>
+              <p
+                style="
+                  margin: 0;
+                  max-width: 300px;
+                  font-size: 13.5px;
+                  line-height: 1.65;
+                  color: rgba(255, 255, 255, 0.92);
+                "
+              >
+                Prépare ta tente, choisis ton fruit porte-bonheur et commence une nouvelle vie
+                insulaire paisible.
+              </p>
+            </div>
+            <figure
+              style="
+                margin: 0;
+                background: #ffffff;
+                border: 3px solid #f7c92f;
+                border-radius: 20px;
+                padding: 14px 18px;
+                color: #3b2f22;
+                box-shadow: 0 6px 0 rgba(0, 0, 0, 0.08);
+              "
+            >
+              <figcaption
+                style="
+                  display: inline-block;
+                  margin-bottom: 8px;
+                  padding: 3px 12px;
+                  border-radius: 999px;
+                  background: #f7c92f;
+                  font-size: 12px;
+                  font-weight: 700;
+                "
+              >
+                Lilou — Accueil de l'île
+              </figcaption>
+              <blockquote style="margin: 0; font-size: 13px; font-weight: 600; line-height: 1.55">
+                « Quelle joie de te voir ! Jette un œil au panneau d'affichage de la place, il y a
+                des nouveautés aujourd'hui ! »
+              </blockquote>
+            </figure>
+          </section>
+          <section
+            style="
+              flex: 1 1 400px;
+              min-width: 0;
+              box-sizing: border-box;
+              padding: clamp(24px, 4vw, 44px) clamp(20px, 4vw, 48px);
+              display: flex;
+              flex-direction: column;
+              gap: 16px;
+            "
+          >
+            <nav
+              aria-label="Connexion ou inscription"
+              style="
+                display: flex;
+                gap: 4px;
+                padding: 4px;
+                background: #f3e9d2;
+                border: 2px solid #ebddbe;
+                border-radius: 18px;
+              "
+            >
+              <a
+                href="Login.dc.html"
+                style="
+                  flex: 1 1 0;
+                  height: 44px;
+                  display: flex;
+                  align-items: center;
+                  justify-content: center;
+                  gap: 8px;
+                  border-radius: 14px;
+                  font-weight: 500;
+                  font-size: 14px;
+                  color: #6b5a45;
+                  text-decoration: none;
+                "
+                ><svg
+                  aria-hidden="true"
+                  width="16"
+                  height="16"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                >
+                  <rect x="5" y="3" width="14" height="18" rx="2"></rect>
+                  <circle cx="15" cy="12" r="1" fill="currentColor"></circle></svg
+                >Connexion</a
+              ><a
+                href="Register.dc.html"
+                aria-current="page"
+                style="
+                  flex: 1 1 0;
+                  height: 44px;
+                  display: flex;
+                  align-items: center;
+                  justify-content: center;
+                  gap: 8px;
+                  background: #ffffff;
+                  border: 2px solid #f2c94c;
+                  border-radius: 14px;
+                  font-weight: 600;
+                  font-size: 14px;
+                  color: #3b2f22;
+                  text-decoration: none;
+                "
+                ><svg
+                  aria-hidden="true"
+                  width="16"
+                  height="16"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linejoin="round"
+                >
+                  <path d="M5 12l3-1 9-6 3 1-6 5 5 1 2-2 1 1-2 4H6z"></path></svg
+                >Inscription</a
+              >
+            </nav>
+            <form style="display: flex; flex-direction: column; gap: 14px" onSubmit="{{noSubmit}}">
+              <div>
+                <h1
+                  style="
+                    margin: 0 0 4px;
+                    font-family: Outfit, sans-serif;
+                    font-weight: 500;
+                    font-size: 26px;
+                    color: #3b2f22;
+                  "
+                >
+                  Nouveau billet d'avion
+                </h1>
+                <p style="margin: 0; font-size: 13px; color: #6b5a45">
+                  Crée ton passeport et choisis le fruit de ton île !
+                </p>
+              </div>
+              <div style="display: flex; flex-direction: column; gap: 6px">
+                <div
+                  style="
+                    display: flex;
+                    justify-content: space-between;
+                    align-items: baseline;
+                    gap: 8px;
+                    padding: 0 4px;
+                  "
+                >
+                  <label for="name" style="font-size: 13px; font-weight: 600; color: #3b2f22"
+                    >Nom du villageois</label
+                  >
+                </div>
+                <div
+                  style="
+                    display: flex;
+                    align-items: center;
+                    gap: 10px;
+                    height: 46px;
+                    padding: 0 6px 0 14px;
+                    background: #fff6e1;
+                    border: 2px solid #eeddb0;
+                    border-radius: 14px;
+                  "
+                >
+                  <svg
+                    aria-hidden="true"
+                    width="18"
+                    height="18"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="#9A8358"
+                    stroke-width="1.8"
+                  >
+                    <circle cx="12" cy="12" r="9"></circle>
+                    <path d="M8.5 14.5c1 1.3 2.2 2 3.5 2s2.5-.7 3.5-2"></path>
+                    <circle cx="9" cy="10" r=".8" fill="#9A8358"></circle>
+                    <circle cx="15" cy="10" r=".8" fill="#9A8358"></circle></svg
+                  ><input
+                    id="name"
+                    type="text"
+                    placeholder="Ex : Léa, Hugo, Aurélie…"
+                    autocomplete="nickname"
+                    style="
+                      flex-grow: 1;
+                      min-width: 0;
+                      height: 100%;
+                      border: 0;
+                      background: transparent;
+                      font: inherit;
+                      font-size: 14px;
+                      color: #3b2f22;
+                      outline-offset: 4px;
+                    "
+                  />
+                </div>
+              </div>
+              <fieldset
+                style="
+                  margin: 0;
+                  padding: 0;
+                  border: 0;
+                  display: flex;
+                  flex-direction: column;
+                  gap: 6px;
+                "
+              >
+                <legend
+                  style="padding: 0 4px 6px; font-size: 13px; font-weight: 600; color: #3b2f22"
+                >
+                  Fruit porte-bonheur de ton île
+                </legend>
+                <div style="display: flex; flex-wrap: wrap; gap: 8px">
+                  <button
+                    type="button"
+                    onClick="{{pick0}}"
+                    aria-pressed="{{f0}}"
+                    style="flex: 1 1 64px; min-width: 64px; height: 64px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; background: {{bg0}}; border: 2px solid {{bd0}}; border-bottom-width: {{bw0}}; border-radius: 14px; font: inherit; font-size: 12px; font-weight: 600; color: #3B2F22; cursor: pointer"
+                  >
+                    <svg aria-hidden="true" width="28" height="28" viewBox="0 0 32 32">
+                      <circle cx="16" cy="18" r="10" fill="#FF9B7A"></circle>
+                      <path
+                        d="M16 9c0 5 2 14 0 19"
+                        stroke="#E5735A"
+                        stroke-width="1.5"
+                        fill="none"
+                      ></path>
+                      <path d="M17 8c3-4 7-4 9-3-2 2-5 3-9 3z" fill="#5DB35A"></path></svg
+                    >Pêche</button
+                  ><button
+                    type="button"
+                    onClick="{{pick1}}"
+                    aria-pressed="{{f1}}"
+                    style="flex: 1 1 64px; min-width: 64px; height: 64px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; background: {{bg1}}; border: 2px solid {{bd1}}; border-bottom-width: {{bw1}}; border-radius: 14px; font: inherit; font-size: 12px; font-weight: 600; color: #3B2F22; cursor: pointer"
+                  >
+                    <svg aria-hidden="true" width="28" height="28" viewBox="0 0 32 32">
+                      <path
+                        d="M16 11c-4-3-11-1-11 7 0 6 4 11 8 11 1 0 2-1 3-1s2 1 3 1c4 0 8-5 8-11 0-8-7-10-11-7z"
+                        fill="#E5463B"
+                      ></path>
+                      <path
+                        d="M16 11c0-3 1-5 3-6"
+                        stroke="#7A4A2A"
+                        stroke-width="2"
+                        fill="none"
+                        stroke-linecap="round"
+                      ></path>
+                      <path d="M18 7c2-2 5-2 6-1-2 2-4 2-6 1z" fill="#5DB35A"></path>
+                      <ellipse
+                        cx="11"
+                        cy="16"
+                        rx="2"
+                        ry="3"
+                        fill="#FFF"
+                        opacity=".4"
+                      ></ellipse></svg
+                    >Pomme</button
+                  ><button
+                    type="button"
+                    onClick="{{pick2}}"
+                    aria-pressed="{{f2}}"
+                    style="flex: 1 1 64px; min-width: 64px; height: 64px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; background: {{bg2}}; border: 2px solid {{bd2}}; border-bottom-width: {{bw2}}; border-radius: 14px; font: inherit; font-size: 12px; font-weight: 600; color: #3B2F22; cursor: pointer"
+                  >
+                    <svg aria-hidden="true" width="28" height="28" viewBox="0 0 32 32">
+                      <path
+                        d="M16 7c-3 0-4 3-4 6 0 2-5 5-5 10 0 5 4 7 9 7s9-2 9-7c0-5-5-8-5-10 0-3-1-6-4-6z"
+                        fill="#B6D45C"
+                      ></path>
+                      <path
+                        d="M16 7V3"
+                        stroke="#7A4A2A"
+                        stroke-width="2"
+                        stroke-linecap="round"
+                      ></path>
+                      <path d="M17 5c2-2 4-2 5-1-1 2-3 2-5 1z" fill="#5DB35A"></path></svg
+                    >Poire</button
+                  ><button
+                    type="button"
+                    onClick="{{pick3}}"
+                    aria-pressed="{{f3}}"
+                    style="flex: 1 1 64px; min-width: 64px; height: 64px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; background: {{bg3}}; border: 2px solid {{bd3}}; border-bottom-width: {{bw3}}; border-radius: 14px; font: inherit; font-size: 12px; font-weight: 600; color: #3B2F22; cursor: pointer"
+                  >
+                    <svg aria-hidden="true" width="28" height="28" viewBox="0 0 32 32">
+                      <path
+                        d="M18 4c-3 6-8 10-9 16M18 4c0 6 3 11 6 15"
+                        stroke="#5E8A3A"
+                        stroke-width="1.8"
+                        fill="none"
+                      ></path>
+                      <circle cx="9" cy="22" r="6" fill="#D7263D"></circle>
+                      <circle cx="23" cy="21" r="6" fill="#C21F35"></circle>
+                      <circle cx="7" cy="20" r="1.5" fill="#FFF" opacity=".6"></circle></svg
+                    >Cerise</button
+                  ><button
+                    type="button"
+                    onClick="{{pick4}}"
+                    aria-pressed="{{f4}}"
+                    style="flex: 1 1 64px; min-width: 64px; height: 64px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; background: {{bg4}}; border: 2px solid {{bd4}}; border-bottom-width: {{bw4}}; border-radius: 14px; font: inherit; font-size: 12px; font-weight: 600; color: #3B2F22; cursor: pointer"
+                  >
+                    <svg aria-hidden="true" width="28" height="28" viewBox="0 0 32 32">
+                      <circle cx="16" cy="18" r="11" fill="#F7931E"></circle>
+                      <circle cx="12" cy="14" r="2" fill="#FFF" opacity=".35"></circle>
+                      <path d="M16 7c2-3 6-3 8-2-2 2-5 3-8 2z" fill="#5DB35A"></path></svg
+                    >Orange
+                  </button>
+                </div>
+              </fieldset>
+              <div style="display: flex; flex-direction: column; gap: 6px">
+                <div
+                  style="
+                    display: flex;
+                    justify-content: space-between;
+                    align-items: baseline;
+                    gap: 8px;
+                    padding: 0 4px;
+                  "
+                >
+                  <label for="email" style="font-size: 13px; font-weight: 600; color: #3b2f22"
+                    >Adresse e-mail</label
+                  >
+                </div>
+                <div
+                  style="
+                    display: flex;
+                    align-items: center;
+                    gap: 10px;
+                    height: 46px;
+                    padding: 0 6px 0 14px;
+                    background: #fff6e1;
+                    border: 2px solid #eeddb0;
+                    border-radius: 14px;
+                  "
+                >
+                  <svg
+                    aria-hidden="true"
+                    width="18"
+                    height="18"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="#9A8358"
+                    stroke-width="1.8"
+                  >
+                    <rect x="3" y="5" width="18" height="14" rx="2"></rect>
+                    <path d="m4 7 8 6 8-6"></path></svg
+                  ><input
+                    id="email"
+                    type="email"
+                    placeholder="villageois@evasion-ile.fr"
+                    autocomplete="email"
+                    style="
+                      flex-grow: 1;
+                      min-width: 0;
+                      height: 100%;
+                      border: 0;
+                      background: transparent;
+                      font: inherit;
+                      font-size: 14px;
+                      color: #3b2f22;
+                      outline-offset: 4px;
+                    "
+                  />
+                </div>
+              </div>
+              <div style="display: flex; flex-direction: column; gap: 6px">
+                <div style="display: flex; flex-direction: column; gap: 6px">
+                  <div
+                    style="
+                      display: flex;
+                      justify-content: space-between;
+                      align-items: baseline;
+                      gap: 8px;
+                      padding: 0 4px;
+                    "
+                  >
+                    <label for="pwd" style="font-size: 13px; font-weight: 600; color: #3b2f22"
+                      >Mot de passe secret</label
+                    >
+                  </div>
+                  <div
+                    style="
+                      display: flex;
+                      align-items: center;
+                      gap: 10px;
+                      height: 46px;
+                      padding: 0 6px 0 14px;
+                      background: #fff6e1;
+                      border: 2px solid #eeddb0;
+                      border-radius: 14px;
+                    "
+                  >
+                    <svg
+                      aria-hidden="true"
+                      width="18"
+                      height="18"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="#9A8358"
+                      stroke-width="1.8"
+                    >
+                      <circle cx="8" cy="15" r="4"></circle>
+                      <path d="m11 12 9-9M17 6l3 3M15 8l2 2"></path></svg
+                    ><input
+                      id="pwd"
+                      type="{{pwdType}}"
+                      placeholder="8 caractères minimum"
+                      autocomplete="new-password"
+                      style="
+                        flex-grow: 1;
+                        min-width: 0;
+                        height: 100%;
+                        border: 0;
+                        background: transparent;
+                        font: inherit;
+                        font-size: 14px;
+                        color: #3b2f22;
+                        outline-offset: 4px;
+                      "
+                      onInput="{{onPwd}}"
+                    /><button
+                      type="button"
+                      onClick="{{togglePwd}}"
+                      aria-label="Afficher ou masquer le mot de passe"
+                      style="
+                        width: 40px;
+                        height: 40px;
+                        border: 0;
+                        background: transparent;
+                        border-radius: 10px;
+                        cursor: pointer;
+                        display: flex;
+                        align-items: center;
+                        justify-content: center;
+                      "
+                    >
+                      <svg
+                        aria-hidden="true"
+                        width="18"
+                        height="18"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="#9A8358"
+                        stroke-width="1.8"
+                      >
+                        <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"></path>
+                        <circle cx="12" cy="12" r="3"></circle>
+                      </svg>
+                    </button>
+                  </div>
+                </div>
+                <div style="display: flex; align-items: center; gap: 10px; padding: 0 4px">
+                  <div aria-hidden="true" style="display: flex; gap: 4px; flex-grow: 1">
+                    <span
+                      style="flex: 1 1 0; height: 6px; border-radius: 3px; background: {{bar0}}"
+                    ></span
+                    ><span
+                      style="flex: 1 1 0; height: 6px; border-radius: 3px; background: {{bar1}}"
+                    ></span
+                    ><span
+                      style="flex: 1 1 0; height: 6px; border-radius: 3px; background: {{bar2}}"
+                    ></span
+                    ><span
+                      style="flex: 1 1 0; height: 6px; border-radius: 3px; background: {{bar3}}"
+                    ></span>
+                  </div>
+                  <span
+                    style="font-size: 12px; font-weight: 600; color: {{strengthColor}}; min-width: 56px; text-align: right"
+                    >{{strengthLabel}}</span
+                  >
+                </div>
+              </div>
+              <div style="display: flex; flex-direction: column; gap: 6px">
+                <div
+                  style="
+                    display: flex;
+                    justify-content: space-between;
+                    align-items: baseline;
+                    gap: 8px;
+                    padding: 0 4px;
+                  "
+                >
+                  <label for="pwd2" style="font-size: 13px; font-weight: 600; color: #3b2f22"
+                    >Confirmer le mot de passe</label
+                  >
+                </div>
+                <div
+                  style="
+                    display: flex;
+                    align-items: center;
+                    gap: 10px;
+                    height: 46px;
+                    padding: 0 6px 0 14px;
+                    background: #fff6e1;
+                    border: 2px solid #eeddb0;
+                    border-radius: 14px;
+                  "
+                >
+                  <svg
+                    aria-hidden="true"
+                    width="18"
+                    height="18"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="#9A8358"
+                    stroke-width="1.8"
+                  >
+                    <path d="M12 3 5 6v6c0 4.5 3 7.5 7 9 4-1.5 7-4.5 7-9V6z"></path>
+                    <path d="m9 12 2 2 4-4"></path></svg
+                  ><input
+                    id="pwd2"
+                    type="{{pwdType}}"
+                    placeholder="Répète ton code secret"
+                    autocomplete="new-password"
+                    style="
+                      flex-grow: 1;
+                      min-width: 0;
+                      height: 100%;
+                      border: 0;
+                      background: transparent;
+                      font: inherit;
+                      font-size: 14px;
+                      color: #3b2f22;
+                      outline-offset: 4px;
+                    "
+                  /><button
+                    type="button"
+                    onClick="{{togglePwd}}"
+                    aria-label="Afficher ou masquer le mot de passe"
+                    style="
+                      width: 40px;
+                      height: 40px;
+                      border: 0;
+                      background: transparent;
+                      border-radius: 10px;
+                      cursor: pointer;
+                      display: flex;
+                      align-items: center;
+                      justify-content: center;
+                    "
+                  >
+                    <svg
+                      aria-hidden="true"
+                      width="18"
+                      height="18"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="#9A8358"
+                      stroke-width="1.8"
+                    >
+                      <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"></path>
+                      <circle cx="12" cy="12" r="3"></circle>
+                    </svg>
+                  </button>
+                </div>
+              </div>
+              <label
+                style="
+                  display: flex;
+                  align-items: flex-start;
+                  gap: 10px;
+                  min-height: 44px;
+                  padding-top: 4px;
+                  font-size: 12.5px;
+                  line-height: 1.5;
+                  color: #3b2f22;
+                  cursor: pointer;
+                "
+                ><input
+                  type="checkbox"
+                  style="
+                    width: 18px;
+                    height: 18px;
+                    margin: 1px 0 0;
+                    flex-shrink: 0;
+                    accent-color: #4fa53f;
+                  "
+                /><span
+                  >J'accepte les
+                  <a href="#" style="color: #3e9a3a; font-weight: 600"
+                    >conditions générales de vente</a
+                  >
+                  et la
+                  <a href="#" style="color: #3e9a3a; font-weight: 600"
+                    >politique de confidentialité</a
+                  >
+                  de l'île.</span
+                ></label
+              >
+              <button
+                type="button"
+                style="
+                  height: 54px;
+                  border: 0;
+                  border-bottom: 4px solid #3e8a30;
+                  border-radius: 18px;
+                  background: #5bb34a;
+                  color: #ffffff;
+                  font-family: Outfit, sans-serif;
+                  font-weight: 500;
+                  font-size: 18px;
+                  display: flex;
+                  align-items: center;
+                  justify-content: center;
+                  gap: 10px;
+                  cursor: pointer;
+                "
+              >
+                Créer mon passeport
+                <svg
+                  aria-hidden="true"
+                  width="20"
+                  height="20"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.8"
+                  stroke-linejoin="round"
+                >
+                  <path
+                    d="M12 3c.6 4.2 2.8 6.4 7 7-4.2.6-6.4 2.8-7 7-.6-4.2-2.8-6.4-7-7 4.2-.6 6.4-2.8 7-7Z"
+                  ></path>
+                  <path
+                    d="M19 15c.3 1.8 1.2 2.7 3 3-1.8.3-2.7 1.2-3 3-.3-1.8-1.2-2.7-3-3 1.8-.3 2.7-1.2 3-3Z"
+                  ></path>
+                </svg>
+              </button>
+            </form>
+            <div
+              style="
+                display: flex;
+                align-items: center;
+                gap: 12px;
+                font-size: 12px;
+                font-weight: 700;
+                letter-spacing: 0.8px;
+                color: #9a7a45;
+              "
+            >
+              <span style="flex-grow: 1; border-top: 2px dotted #e2cfa0"></span>OU VIA UN SERVICE
+              RAPIDE<span style="flex-grow: 1; border-top: 2px dotted #e2cfa0"></span>
+            </div>
+            <div style="display: flex; flex-wrap: wrap; gap: 12px">
+              <button
+                type="button"
+                style="
+                  flex: 1 1 160px;
+                  height: 48px;
+                  border: 2px solid #eeddb0;
+                  border-bottom-width: 4px;
+                  border-radius: 14px;
+                  background: #fff6e1;
+                  font: inherit;
+                  font-weight: 600;
+                  font-size: 14px;
+                  color: #3b2f22;
+                  display: flex;
+                  align-items: center;
+                  justify-content: center;
+                  gap: 10px;
+                  cursor: pointer;
+                "
+              >
+                <svg
+                  aria-hidden="true"
+                  width="18"
+                  height="18"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="#3B2F22"
+                  stroke-width="1.8"
+                >
+                  <rect x="3" y="5" width="18" height="14" rx="2"></rect>
+                  <path d="m4 7 8 6 8-6"></path>
+                  <path
+                    d="M17 2l1 2 2 1-2 1-1 2-1-2-2-1 2-1z"
+                    fill="#F7C92F"
+                    stroke="none"
+                  ></path></svg
+                >Lien magique par e-mail
+              </button>
+              <button
+                type="button"
+                style="
+                  flex: 1 1 160px;
+                  height: 48px;
+                  border: 2px solid #bfe3ee;
+                  border-bottom-width: 4px;
+                  border-radius: 14px;
+                  background: #e3f5fa;
+                  font: inherit;
+                  font-weight: 600;
+                  font-size: 14px;
+                  color: #3b2f22;
+                  display: flex;
+                  align-items: center;
+                  justify-content: center;
+                  gap: 10px;
+                  cursor: pointer;
+                "
+              >
+                <svg
+                  aria-hidden="true"
+                  width="18"
+                  height="18"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="#3B2F22"
+                  stroke-width="1.8"
+                >
+                  <rect x="7" y="2" width="10" height="20" rx="2"></rect>
+                  <path d="M11 18h2"></path></svg
+                >Code par SMS
+              </button>
+            </div>
+          </section>
+        </main>
+      </div>
+    </x-dc>
+    <script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1140}}'>
+      class Component extends DCLogic {
+        constructor(props) {
+          super(props);
+          this.state = { show: false, fruit: 0, pwd: '' };
+        }
+        renderVals() {
+          const v = {
+            pwdType: this.state.show ? 'text' : 'password',
+            togglePwd: () => this.setState({ show: !this.state.show }),
+            noSubmit: (e) => e.preventDefault(),
+            onPwd: (e) => this.setState({ pwd: e.target.value })
+          };
+          for (let i = 0; i < 5; i++) {
+            const on = this.state.fruit === i;
+            v['pick' + i] = () => this.setState({ fruit: i });
+            v['f' + i] = on ? 'true' : 'false';
+            v['bg' + i] = on ? '#FFF1C2' : '#FFFFFF';
+            v['bd' + i] = on ? '#F2C94C' : '#EEDDB0';
+            v['bw' + i] = on ? '4px' : '2px';
+          }
+          const p = this.state.pwd;
+          let score = 0;
+          if (p.length >= 8) score++;
+          if (/[A-Z]/.test(p) && /[a-z]/.test(p)) score++;
+          if (/\d/.test(p)) score++;
+          if (/[^A-Za-z0-9]/.test(p) || p.length >= 12) score++;
+          const colors = ['#E5735A', '#F2A93B', '#9CC94A', '#4FA53F'];
+          for (let i = 0; i < 4; i++) v['bar' + i] = p && i < score ? colors[Math.max(0, score - 1)] : '#EFE3C4';
+          v.strengthLabel = !p ? 'Fragile' : ['Fragile', 'Moyen', 'Solide', 'Très solide'][Math.max(0, score - 1)];
+          v.strengthColor = !p ? '#B59C6E' : colors[Math.max(0, score - 1)];
+          return v;
+        }
+      }
+    </script>
+  </body>
+</html>

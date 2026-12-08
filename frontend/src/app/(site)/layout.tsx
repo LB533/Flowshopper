@@ -1,12 +1,29 @@
-// Layout of the plain pages of the store (everything but the island): a centred column.
+import Link from 'next/link';
+import { AccountStatus } from '@/features/auth/account-status';
+
+// Layout of the plain pages of the store (everything but the island): a header with the way back
+// to the island and the account (#106), then a centred column.
 export default function SiteLayout({ children }: LayoutProps<'/'>) {
   return (
-    <main
-      id="main"
-      tabIndex={-1}
-      className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-6 px-6 py-16"
-    >
-      {children}
-    </main>
+    <>
+      <header className="border-b border-muted">
+        <div className="mx-auto flex w-full max-w-3xl items-center justify-between gap-4 px-6 py-2">
+          <Link
+            href="/"
+            className="flex min-h-target items-center text-lg font-semibold underline-offset-2 hover:underline"
+          >
+            [STORE NAME]
+          </Link>
+          <AccountStatus look="site" />
+        </div>
+      </header>
+      <main
+        id="main"
+        tabIndex={-1}
+        className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-6 px-6 py-12"
+      >
+        {children}
+      </main>
+    </>
   );
 }

@@ -1,15 +1,22 @@
+import type { ReactNode } from 'react';
 import { CartBadge } from '@/features/cart/cart-badge';
 import { PLACES } from './places';
 
 type IslandBarProps = {
   onEnter: (slug: string) => void;
+  /** "Log in" or "Account" (#106), read on the server. */
+  account: ReactNode;
+};
+
+type WhereToBarProps = {
+  onEnter: (slug: string) => void;
 };
 
 /**
  * Glass bar at the top of the island (SPEC § 5): the store name, one button per place (desktop
- * only; the phone has the "Where do you want to go?" bar) and the cart counter.
+ * only; the phone has the "Where do you want to go?" bar), the account and the cart counter.
  */
-export function IslandBar({ onEnter }: IslandBarProps) {
+export function IslandBar({ onEnter, account }: IslandBarProps) {
   return (
     <header className="absolute inset-x-5.25 top-4 flex flex-wrap items-center gap-3 rounded-island-bar py-2 pr-2.25 pl-4.5 text-island-ink island-glass phone:inset-x-2.75 phone:top-2.75 phone:gap-2 phone:py-1.25 phone:pr-1.25 phone:pl-3.5">
       <h1 className="grow font-display text-island-brand font-semibold tracking-wide phone:text-island-lead">
@@ -27,6 +34,7 @@ export function IslandBar({ onEnter }: IslandBarProps) {
           </button>
         ))}
       </nav>
+      {account}
       <CartBadge look="action" />
     </header>
   );
@@ -45,7 +53,7 @@ export function IslandHint() {
  * Phone menu at the bottom of the island (SPEC § 5): a row of 44 px buttons that scrolls
  * sideways, each with a dot of the place's accent colour.
  */
-export function WhereToBar({ onEnter }: IslandBarProps) {
+export function WhereToBar({ onEnter }: WhereToBarProps) {
   return (
     <nav
       aria-labelledby="where-to-title"

@@ -54,6 +54,12 @@ page").
   allergen status is "Allergens not known", never "no allergens".
 - **End-to-end tests** read a stand-in for the site server (`e2e/mock-api/server.mjs`, started by
   `playwright.config.ts`): the CI has no backend. Add the data a new test needs there.
+- **Account** (#106): `/login` and `/signup` (`features/auth/`, SPEC § 8 bis: their own playful
+  style, `account-*` tokens, adapted in DECISIONS.md "Login and sign-up pages"), sent from the
+  browser to the site server, which sets the session cookie `fs_store`. `readAccount()` reads
+  `/auth/me` on the server with that cookie; every bar shows "Log in" or "Account"
+  (`AccountStatus`). The browser's address of the site server, `NEXT_PUBLIC_API_URL`, is written
+  into the build: the e2e tests need `npm run build:e2e`.
 - **Cart**: browser store persisted in `localStorage` (`src/features/cart/cart-store.ts`), counter
   in every bar. The cart page and payment are out of scope.
 - **Never**: redraw the island in code, add characters, invent texts, prices or names. Keep the

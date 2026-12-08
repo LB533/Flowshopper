@@ -38,6 +38,37 @@
   --island-veil-light: #f4f8f2;
   /* Orange veil when going to the campfire (SPEC § 6). */
   --island-veil-fire: #ffc98a;
+
+  /*
+   * Login and sign-up pages (SPEC § 8 bis, mockups connexion/inscription). Their own playful
+   * style, the same in dark mode. The kit's greens are darkened where text sits on them
+   * (#4C9F3C gave 3.3:1 under white text): every text pair keeps 7:1 (DECISIONS.md "Login and
+   * sign-up pages").
+   */
+  --account-sky: #ddf1f7;
+  --account-leaf: #b9e6cf;
+  --account-leaf-shade: #a6ddc2;
+  --account-hill: #9bdc88;
+  --account-hill-front: #77c562;
+  --account-card: #fffcf4;
+  --account-card-edge: #f0e2bf;
+  --account-green: #2a6322; /* white text 7.2:1; links on the card 7:1 */
+  --account-green-deep: #1f4f18;
+  --account-button-edge: #1c4416;
+  --account-field: #fff6e1;
+  --account-field-edge: #9a8358; /* 3.5:1 against the card: the field is seen (WCAG 1.4.11) */
+  --account-tabs: #f3e9d2;
+  --account-tabs-edge: #ebddbe;
+  --account-sun: #f7c92f;
+  --account-sun-soft: #f2c94c;
+  --account-medal: #fff8e6;
+  --account-medal-edge: #f7d982;
+  /* Password strength bars (decoration: the word next to them says the level). */
+  --account-weak: #e5735a;
+  --account-fair: #f2a93b;
+  --account-strong: #9cc94a;
+  --account-very-strong: #4fa53f;
+  --account-empty: #efe3c4;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -100,6 +131,30 @@
   --color-island-veil-warm: var(--island-veil-warm);
   --color-island-veil-light: var(--island-veil-light);
   --color-island-veil-fire: var(--island-veil-fire);
+
+  --color-account-sky: var(--account-sky);
+  --color-account-leaf: var(--account-leaf);
+  --color-account-leaf-shade: var(--account-leaf-shade);
+  --color-account-hill: var(--account-hill);
+  --color-account-hill-front: var(--account-hill-front);
+  --color-account-card: var(--account-card);
+  --color-account-card-edge: var(--account-card-edge);
+  --color-account-green: var(--account-green);
+  --color-account-green-deep: var(--account-green-deep);
+  --color-account-button-edge: var(--account-button-edge);
+  --color-account-field: var(--account-field);
+  --color-account-field-edge: var(--account-field-edge);
+  --color-account-tabs: var(--account-tabs);
+  --color-account-tabs-edge: var(--account-tabs-edge);
+  --color-account-sun: var(--account-sun);
+  --color-account-sun-soft: var(--account-sun-soft);
+  --color-account-medal: var(--account-medal);
+  --color-account-medal-edge: var(--account-medal-edge);
+  --color-account-weak: var(--account-weak);
+  --color-account-fair: var(--account-fair);
+  --color-account-strong: var(--account-strong);
+  --color-account-very-strong: var(--account-very-strong);
+  --color-account-empty: var(--account-empty);
 }
 
 @theme {
@@ -124,6 +179,16 @@
   --radius-island-menu: 1.1111rem;
   --radius-island-panel: 1.2222rem;
   --radius-island-sheet: 1.4444rem;
+
+  /* Login and sign-up pages (SPEC § 8 bis): their own rounder radii, 14 to 30 px. */
+  --radius-account-field: 0.7778rem;
+  --radius-account-button: 1rem;
+  --radius-account-bubble: 1.1111rem;
+  --radius-account-card: 1.6667rem;
+  /* The card stands on a wooden base (the 12 px flat shadow), as in the mockup. */
+  --shadow-account-card: 0 12px 0 #cdb892, 0 30px 60px rgb(60 90 60 / 0.18);
+  --shadow-account-medal: 0 8px 20px rgb(30 70 20 / 0.2);
+  --shadow-account-bubble: 0 6px 0 rgb(0 0 0 / 0.08);
 
   /* Soft shadows only, never hard "relief" shadows. */
   --shadow-island-card: 0 6px 18px rgb(40 25 10 / 0.1);
@@ -197,6 +262,20 @@
   box-shadow: 0 24px 60px rgb(40 25 10 / 0.18);
 }
 
+/*
+ * Green panel of the login and sign-up pages: small white dots on a top-to-bottom gradient, both
+ * dark enough for white text (SPEC § 8 bis, darkened).
+ */
+@utility account-panel {
+  background-color: var(--account-green);
+  background-image:
+    radial-gradient(rgb(255 255 255 / 0.16) 1.4px, transparent 2px),
+    linear-gradient(180deg, var(--account-green), var(--account-green-deep));
+  background-size:
+    22px 22px,
+    100% 100%;
+}
+
 /* Secondary button of the interiors ("← Leave"). */
 @utility island-soft-button {
   background: rgb(255 255 255 / 0.7);
@@ -261,10 +340,15 @@ body {
   line-height: 1.6;
 }
 
-/* A visible focus on everything, for keyboard users. */
-:focus-visible {
-  outline: 3px solid var(--focus);
-  outline-offset: 2px;
+/*
+ * A visible focus on everything, for keyboard users. In the base layer, so a component that draws
+ * the ring itself (the login fields ring their whole box) can move it with a utility class.
+ */
+@layer base {
+  :focus-visible {
+    outline: 3px solid var(--focus);
+    outline-offset: 2px;
+  }
 }
 
 /* No animation for people who asked their system for less motion. */

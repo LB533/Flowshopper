@@ -6,7 +6,8 @@ const MOCK_API_PORT = 4100;
 
 // End-to-end tests (e2e/): every journey runs on desktop, on a phone in portrait and in
 // landscape, and on an open foldable phone, with an axe accessibility check. Needs a production
-// build: `npm run build` first. The store reads a stand-in for the site server (e2e/mock-api), so
+// build made for the mock: `npm run build:e2e` first (the browser's address of the site server,
+// NEXT_PUBLIC_API_URL, is written into the build). The store reads a stand-in for the site server (e2e/mock-api), so
 // the tests need neither the backend nor its database, and always see the same products.
 export default defineConfig({
   testDir: './e2e',
@@ -26,7 +27,9 @@ export default defineConfig({
   ],
   webServer: [
     {
-      command: `node e2e/mock-api/server.mjs ${MOCK_API_PORT}`,
+      // The store's origin: the only one the mock lets call with cookies (CORS), like the site
+      // server's SITE_ORIGIN.
+      command: `node e2e/mock-api/server.mjs ${MOCK_API_PORT} http://localhost:${PORT}`,
       url: `http://localhost:${MOCK_API_PORT}/health`,
       reuseExistingServer: !process.env.CI,
     },
