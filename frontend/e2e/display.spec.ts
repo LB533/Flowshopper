@@ -94,6 +94,10 @@ test.describe('display needs', () => {
     }) => {
       await signUpWithNeeds(page, [/I can't see well/, /trouble pressing/], path);
       await expect(page.locator('html')).toHaveAttribute('data-contrast', 'high');
+      // The panel of a place fades in on a phone: its colours are measured once it is there.
+      await page.waitForFunction(() =>
+        document.getAnimations().every((animation) => animation.playState !== 'running'),
+      );
 
       const results = await new AxeBuilder({ page }).withTags(AXE_TAGS).analyze();
 

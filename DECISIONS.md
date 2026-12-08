@@ -7,6 +7,34 @@ Each entry has: Date and title, Context, Positions, Decision, Impact, Contract c
 
 ---
 
+## 2026-12-08 — Comparing products: chosen on the cards, kept in the browser
+
+**Context.** Issue #30 asks for a side-by-side comparison of 2 or 3 products (price, unit price,
+Nutri-Score, allergens), usable without the recommendations, on a phone too.
+
+**Positions.**
+- A "Compare" button on the product page only: one product at a time, many back and forth.
+- A toggle on every product card, and a page that reads the chosen products.
+
+**Decision.**
+1. "Compare" on the cards of the places and of the search (`aria-pressed`), not on the product
+   page. Out-of-stock products have no button, like "Add".
+2. 3 products at most; a fourth is refused with a sentence saying why.
+3. The choice stays in this browser (`localStorage`), never on the site server: it works for a
+   visitor, and nothing personal is stored.
+4. `/compare?ids=a,b,c` reads each product from the catalog and shows a data table (caption,
+   column and row headers) with price, quantity, price per unit, Nutri-Score, allergens, stock and
+   "Add". On a narrow screen the table scrolls sideways inside its box, never the page.
+5. Under the list, kept in sight, one line says how many are chosen and links to the comparison
+   from 2.
+
+**Impact.** Web only: `frontend/src/features/compare/`, `app/(compare)/compare/`, the product
+card, the places and the search results.
+
+**Contract change.** None.
+
+---
+
 ## 2026-12-08 — Paying from the store: a "Pay" button and an order page that waits
 
 **Context.** Issue #33: the site server opened Stripe test checkouts and confirmed the orders by
