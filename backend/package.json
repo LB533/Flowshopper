@@ -22,6 +22,8 @@
     "reco:smoke": "tsx scripts/smoke-reco.ts",
     "db:check": "prisma migrate diff --from-migrations prisma/migrations --to-schema prisma/schema.prisma --exit-code",
     "reco:site-mock": "tsx --env-file=.env scripts/site-mock.ts",
+    "perf:load": "bash scripts/perf-load.sh",
+    "perf:reco": "tsx --env-file=.env scripts/reco-bench.ts",
     "simulate": "tsx --env-file=.env scripts/simulator/index.ts"
   },
   "type": "module",
