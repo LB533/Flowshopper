@@ -1,7 +1,7 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import { useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import type { CategoryNode } from '@/features/catalog/catalog.schemas';
 import { apiSend } from '@/lib/api/browser';
 import { allAnswers, draftOf, ONBOARDING_STEPS, STEP_TITLES, type Draft } from './onboarding-logic';
@@ -15,14 +15,35 @@ type PreferencesFormProps = {
 
 type SaveState = 'idle' | 'sending' | 'saved' | 'failed';
 
+const PRIMARY_BUTTON =
+  'flex h-12 cursor-pointer items-center justify-center rounded-account-button border-b-4 border-account-button-edge bg-account-green px-6 font-display text-island-brand font-medium text-white disabled:cursor-wait';
+
 /**
- * The profile (#32): every answer of the onboarding stays editable, on one page. "Save" sends
- * them all; the store is then read again with the new display (#48).
+ * The profile (#32): every answer of the onboarding stays editable, on one page, or one question
+ * per screen for a villager who asked for it (#48). "Save" sends them all; the store is then read
+ * again with the new display.
  */
 export function PreferencesForm({ preferences, categories }: PreferencesFormProps) {
   const router = useRouter();
   const [draft, setDraft] = useState(() => draftOf(preferences));
   const [saveState, setSaveState] = useState<SaveState>('idle');
+  // "One question per screen" (#48): the saved choice, not the box being ticked.
+  const isStepByStep = preferences.stepByStep;
+  const [stepIndex, setStepIndex] = useState(0);
+  const stepTitleRef = useRef<HTMLHeadingElement>(null);
+  const hasMovedRef = useRef(false);
+  const shownSteps = isStepByStep ? [ONBOARDING_STEPS[stepIndex]] : ONBOARDING_STEPS;
+  const isLastShown = !isStepByStep || stepIndex === ONBOARDING_STEPS.length - 1;
+
+  // A new question: the focus goes to it, so a screen reader reads it (not on the first one).
+  useEffect(() => {
+    if (hasMovedRef.current) stepTitleRef.current?.focus();
+  }, [stepIndex]);
+
+  function moveTo(index: number) {
+    hasMovedRef.current = true;
+    setStepIndex(index);
+  }
 
   function change(next: Draft) {
     setDraft(next);
@@ -51,9 +72,19 @@ export function PreferencesForm({ preferences, categories }: PreferencesFormProp
           Only what you tick here is used. Change it at any time.
         </p>
       </div>
-      {ONBOARDING_STEPS.map((step) => (
+      {isStepByStep && (
+        <p className="-mb-5 text-island-label font-semibold text-island-ink-soft">
+          Question {stepIndex + 1} of {ONBOARDING_STEPS.length}
+        </p>
+      )}
+      {shownSteps.map((step) => (
         <section key={step} aria-labelledby={`step-${step}`} className="flex flex-col gap-4">
-          <h2 id={`step-${step}`} className="font-display text-island-title-sm font-medium">
+          <h2
+            ref={isStepByStep ? stepTitleRef : undefined}
+            id={`step-${step}`}
+            tabIndex={-1}
+            className="font-display text-island-title-sm font-medium focus-visible:outline-none"
+          >
             {STEP_TITLES[step]}
           </h2>
           <OnboardingQuestions
@@ -76,13 +107,26 @@ export function PreferencesForm({ preferences, categories }: PreferencesFormProp
           Your preferences could not be saved. Check your connection and try again.
         </p>
       )}
-      <button
-        type="submit"
-        disabled={saveState === 'sending'}
-        className="flex h-12 cursor-pointer items-center justify-center self-end rounded-account-button border-b-4 border-account-button-edge bg-account-green px-6 font-display text-island-brand font-medium text-white disabled:cursor-wait"
-      >
-        {saveState === 'sending' ? 'Saving…' : 'Save'}
-      </button>
+      <div className="flex flex-wrap items-center justify-end gap-3">
+        {isStepByStep && stepIndex > 0 && (
+          <button
+            type="button"
+            onClick={() => moveTo(stepIndex - 1)}
+            className="h-12 cursor-pointer rounded-account-button px-5 font-display text-island-lead font-medium underline underline-offset-4"
+          >
+            Back
+          </button>
+        )}
+        {isLastShown ? (
+          <button type="submit" disabled={saveState === 'sending'} className={PRIMARY_BUTTON}>
+            {saveState === 'sending' ? 'Saving…' : 'Save'}
+          </button>
+        ) : (
+          <button type="button" onClick={() => moveTo(stepIndex + 1)} className={PRIMARY_BUTTON}>
+            Next
+          </button>
+        )}
+      </div>
     </form>
   );
 }
