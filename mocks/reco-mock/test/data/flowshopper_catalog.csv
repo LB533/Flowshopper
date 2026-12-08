@@ -1,0 +1,8 @@
+id,name,brand,category,subcategory,description,size,unit,price_bells,unit_price_bells,unit_price_basis,labels,allergens,stock,energy_kcal,fat_g,saturated_fat_g,sugars_g,salt_g,protein_g,fiber_g,nutriscore
+P-01,Test White bread 500 g,Test,Food,Bakery,"A loaf, with a comma",500,g,100,2.0,per kg,vegan,gluten,10,,,,,,,,A
+P-02,Test Cheap bread 500 g,Test,Food,Bakery,,500,g,50,1.0,per kg,vegan,gluten,10,,,,,,,,B
+P-03,Test Rye bread 500 g,Test,Food,Bakery,,500,g,150,3.0,per kg,,,10,,,,,,,,C
+P-04,Test Cake 400 g,Test,Food,Bakery,,400,g,300,7.5,per kg,,eggs|milk,0,,,,,,,,D
+P-05,Test Orange juice 1 L,Test,Beverages,Juices & Smoothies,,1,L,200,2.0,per L,,sulphites,5,,,,,,,,B
+P-06,Test Sparkling water 1 L,Test,Beverages,Water & Soft Drinks,,1,L,80,0.8,per L,,sesame,20,,,,,,,,A
+P-07,Test Baby wipes 64 pieces,Test,Baby,Baby,,64,piece,640,10.0,per piece,,,3,,,,,,,,
