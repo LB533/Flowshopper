@@ -11,7 +11,8 @@
     "format:check": "prettier --check .",
     "test": "vitest run",
     "test:watch": "vitest",
-    "e2e": "playwright test"
+    "e2e": "playwright test",
+    "perf:lighthouse": "bash scripts/lighthouse.sh"
   },
   "dependencies": {
     "next": "16.4.6",

@@ -215,6 +215,7 @@ Database commands, from `backend/`:
 | PostgreSQL | `docker compose up db` | `localhost:5432` (or `POSTGRES_PORT`) |
 | Back-office | TODO | TODO |
 | Traffic simulator | `cd backend && npm run simulate` (docs/SIMULATOR.md) | → http://localhost:4000 |
+| Performance measures | `cd backend && npm run perf:reco` / `perf:load`, `cd frontend && npm run perf:lighthouse` (docs/ARCHITECTURE.md § Performance) | — |
 | Payment webhook forwarding | `docker compose --profile stripe up stripe-cli` | → http://server:4000/stripe/webhook |
 | Recommendation API mock | TODO | TODO |
 | Recommendation API | `docker compose up reco` | http://localhost:8000 |
