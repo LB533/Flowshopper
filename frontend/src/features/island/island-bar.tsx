@@ -1,10 +1,11 @@
 import type { ReactNode } from 'react';
 import { CartBadge } from '@/features/cart/cart-badge';
 import { PLACES } from './places';
+import { SiteMenu } from './site-menu';
 
 type IslandBarProps = {
   onEnter: (slug: string) => void;
-  /** "Log in" or "Account" (#106), read on the server. */
+  /** The account part of the menu (#106), read on the server. */
   account: ReactNode;
 };
 
@@ -13,29 +14,20 @@ type WhereToBarProps = {
 };
 
 /**
- * Glass bar at the top of the island (SPEC § 5): the store name, one button per place (desktop
- * only; the phone has the "Where do you want to go?" bar), the account and the cart counter.
+ * The top of the island: no bar across it, so the island shows from edge to edge. The store name
+ * on a glass pill on the left; on the right, the cart and the round menu, which holds the search,
+ * the places and the account (DECISIONS.md "Round menu").
  */
 export function IslandBar({ onEnter, account }: IslandBarProps) {
   return (
-    <header className="absolute inset-x-5.25 top-4 flex flex-wrap items-center gap-3 rounded-island-bar py-2 pr-2.25 pl-4.5 text-island-ink island-glass phone:inset-x-2.75 phone:top-2.75 phone:gap-2 phone:py-1.25 phone:pr-1.25 phone:pl-3.5">
-      <h1 className="grow font-display text-island-brand font-semibold tracking-wide phone:text-island-lead">
+    <header className="pointer-events-none absolute inset-x-5.25 top-4 flex items-start justify-between gap-3 text-island-ink phone:inset-x-2.75 phone:top-2.75 phone:gap-2">
+      <h1 className="pointer-events-auto flex h-12 items-center rounded-full px-5 font-display text-island-brand font-semibold tracking-wide island-glass phone:px-4 phone:text-island-lead">
         [STORE NAME]
       </h1>
-      <nav aria-label="Places of the island" className="flex flex-wrap gap-0.5 phone:hidden">
-        {PLACES.map((place) => (
-          <button
-            key={place.slug}
-            type="button"
-            onClick={() => onEnter(place.slug)}
-            className="h-island-target cursor-pointer rounded-island-button px-3 font-display text-island-ui font-medium hover:bg-white/70"
-          >
-            {place.name}
-          </button>
-        ))}
-      </nav>
-      {account}
-      <CartBadge look="action" />
+      <div className="pointer-events-auto flex items-center gap-2">
+        <CartBadge look="action" />
+        <SiteMenu account={account} onEnterPlace={onEnter} />
+      </div>
     </header>
   );
 }

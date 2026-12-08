@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
+import { openMenu } from './menu';
 
 // WCAG 2.2 A and AA, plus the AAA contrast rule (CODING.md § Accessibility).
 const AXE_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'wcag2aaa'];
@@ -66,12 +67,13 @@ test.describe('preferences', () => {
     await expect(page.getByRole('checkbox', { checked: true })).toHaveCount(0);
   });
 
-  test('the profile is reached from the account menu and saves the changes', async ({ page }) => {
+  test('the profile is reached from the round menu and saves the changes', async ({ page }) => {
     await signUp(page);
     await skipAll(page);
     await expect(page).toHaveURL('/');
 
-    await page.getByRole('button', { name: 'Account' }).click();
+    // The account is in the round menu of the bars.
+    await openMenu(page);
     await page.getByRole('link', { name: 'Your preferences' }).click();
     await page.getByRole('checkbox', { name: 'Peanuts' }).check();
     await page.getByRole('button', { name: 'Save' }).click();

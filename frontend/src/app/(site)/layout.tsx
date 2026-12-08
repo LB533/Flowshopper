@@ -2,9 +2,11 @@ import Link from 'next/link';
 import { AccountStatus } from '@/features/auth/account-status';
 import { CartBadge } from '@/features/cart/cart-badge';
 import { CartStatus } from '@/features/cart/cart-status';
+import { SiteMenu } from '@/features/island/site-menu';
 
-// Layout of the plain pages of the store (everything but the island): a header with the way back
-// to the island, the account (#106) and the cart (#107), then a centred column.
+// Layout of the plain pages of the store (the status page): the way back to the island on the
+// left, the cart and the round menu on the right (DECISIONS.md "Round menu"), then a centred
+// column.
 export default function SiteLayout({ children }: LayoutProps<'/'>) {
   return (
     <>
@@ -17,8 +19,8 @@ export default function SiteLayout({ children }: LayoutProps<'/'>) {
             [STORE NAME]
           </Link>
           <div className="flex items-center gap-2">
-            <AccountStatus look="site" />
-            <CartBadge look="site" />
+            <CartBadge look="action" />
+            <SiteMenu account={<AccountStatus look="menu" />} />
           </div>
         </div>
       </header>

@@ -1,16 +1,9 @@
 import AxeBuilder from '@axe-core/playwright';
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test } from '@playwright/test';
+import { enterPlace } from './menu';
 
 // WCAG 2.2 A and AA, plus the AAA contrast rule (CODING.md § Accessibility).
 const AXE_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'wcag2aaa'];
-
-// Enters a place the way a customer does: the top bar on desktop, the bottom bar on a phone.
-async function enterFromMenu(page: Page, name: string) {
-  const menu = page.getByRole('navigation', {
-    name: /Places of the island|Where do you want to go/,
-  });
-  await menu.getByRole('button', { name }).click();
-}
 
 test.describe('island home page', () => {
   test('shows the island with its places and an empty cart', async ({ page }) => {
@@ -26,7 +19,7 @@ test.describe('island home page', () => {
   test('enters a house, adds a product, and Back returns to the island', async ({ page }) => {
     await page.goto('/');
 
-    await enterFromMenu(page, 'Category 2');
+    await enterPlace(page, 'Category 2');
     const title = page.getByRole('heading', { level: 1, name: 'Category 2' });
     await expect(title).toBeVisible({ timeout: 5000 });
     await expect(title).toBeFocused();
@@ -43,7 +36,7 @@ test.describe('island home page', () => {
   test('leaves the market with its own button', async ({ page }) => {
     await page.goto('/');
 
-    await enterFromMenu(page, 'The market');
+    await enterPlace(page, 'The market');
     await expect(page.getByRole('heading', { level: 1, name: 'The market' })).toBeVisible({
       timeout: 5000,
     });
@@ -56,7 +49,7 @@ test.describe('island home page', () => {
   test('goes to the campfire and back to the island', async ({ page }) => {
     await page.goto('/');
 
-    await enterFromMenu(page, 'Category 3');
+    await enterPlace(page, 'Category 3');
     await expect(page.getByRole('heading', { level: 1, name: 'Category 3' })).toBeVisible({
       timeout: 5000,
     });
@@ -86,7 +79,7 @@ test.describe('island home page', () => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.goto('/');
 
-    await enterFromMenu(page, 'New arrivals');
+    await enterPlace(page, 'New arrivals');
 
     // No 2.6 s camera: the interior is there at once.
     await expect(page.getByRole('heading', { level: 1, name: 'New arrivals' })).toBeVisible({

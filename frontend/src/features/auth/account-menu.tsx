@@ -9,8 +9,11 @@ import { apiSend } from '@/lib/api/browser';
 type AccountMenuProps = {
   /** The logged-in email, or null for a visitor. */
   email: string | null;
-  /** "island": the glass bar of the island; "site": the header of the other pages. */
-  look: 'island' | 'site';
+  /**
+   * "island": the glass bar of the island; "site": the header of the other pages; "menu": inside
+   * the round menu of the bars (`SiteMenu`), shown as it is, without a menu of its own.
+   */
+  look: 'island' | 'site' | 'menu';
 };
 
 const LOOKS = {
@@ -26,6 +29,13 @@ const LOOKS = {
     panel: 'rounded-lg border border-muted bg-surface text-text shadow-lg',
     action: 'rounded-lg bg-primary text-on-primary',
     muted: 'text-muted',
+  },
+  menu: {
+    button:
+      'h-island-target justify-center rounded-island-button bg-island-action px-4 font-display text-island-ui font-medium text-island-on-action',
+    panel: '',
+    action: 'rounded-island-button bg-white font-display text-island-ink shadow-island-chip',
+    muted: 'text-island-ink-soft',
   },
 } as const;
 
@@ -89,6 +99,32 @@ export function AccountMenu({ email, look }: AccountMenuProps) {
     router.refresh();
   }
 
+  // What a logged-in villager can do, the same in the "Account" panel and in the round menu:
+  // their preferences (#32), then "Log out".
+  const accountActions = (
+    <>
+      <Link
+        href="/account/preferences"
+        className="mt-3 flex min-h-target items-center font-medium underline underline-offset-2"
+      >
+        Your preferences
+      </Link>
+      <button
+        type="button"
+        onClick={logOut}
+        disabled={isSending}
+        className={`mt-3 min-h-target w-full cursor-pointer px-4 font-medium disabled:cursor-wait ${styles.action}`}
+      >
+        {isSending ? 'Logging out…' : 'Log out'}
+      </button>
+      {hasFailed && (
+        <p role="alert" className="mt-2">
+          You could not be logged out. Try again.
+        </p>
+      )}
+    </>
+  );
+
   if (email === null) {
     if (AUTH_PATHS.includes(pathname)) return null;
     return (
@@ -106,6 +142,17 @@ export function AccountMenu({ email, look }: AccountMenuProps) {
           </p>
         )}
       </>
+    );
+  }
+
+  // In the round menu: the account is already behind a button, so it is shown at once.
+  if (look === 'menu') {
+    return (
+      <section aria-label="Your account">
+        <p className={styles.muted}>Logged in as</p>
+        <p className="font-medium break-all">{email}</p>
+        {accountActions}
+      </section>
     );
   }
 
@@ -130,25 +177,7 @@ export function AccountMenu({ email, look }: AccountMenuProps) {
         <p className={styles.muted}>Logged in as</p>
         {/* A long email wraps instead of widening the page. */}
         <p className="font-medium break-all">{email}</p>
-        <Link
-          href="/account/preferences"
-          className="mt-3 flex min-h-target items-center font-medium underline underline-offset-2"
-        >
-          Your preferences
-        </Link>
-        <button
-          type="button"
-          onClick={logOut}
-          disabled={isSending}
-          className={`mt-3 min-h-target w-full cursor-pointer px-4 font-medium disabled:cursor-wait ${styles.action}`}
-        >
-          {isSending ? 'Logging out…' : 'Log out'}
-        </button>
-        {hasFailed && (
-          <p role="alert" className="mt-2">
-            You could not be logged out. Try again.
-          </p>
-        )}
+        {accountActions}
       </div>
     </div>
   );
