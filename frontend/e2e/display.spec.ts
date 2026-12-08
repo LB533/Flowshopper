@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
+import { openMenu } from './menu';
 
 // WCAG 2.2 A and AA, plus the AAA contrast rule (CODING.md § Accessibility).
 const AXE_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'wcag2aaa'];
@@ -64,7 +65,7 @@ test.describe('display needs', () => {
 
     await expect(page.locator('html')).toHaveAttribute('data-text', 'large');
     await page.goto(PRODUCT);
-    await page.getByRole('button', { name: 'Account' }).click();
+    await openMenu(page);
     await page.getByRole('button', { name: 'Log out' }).click();
     await expect(page.locator('html')).toHaveAttribute('data-text', 'normal');
   });
@@ -87,7 +88,7 @@ test.describe('display needs', () => {
     ).toBeVisible();
   });
 
-  for (const path of [PRODUCT, '/place/market', '/cart']) {
+  for (const path of [PRODUCT, '/place/market', '/cart', '/search?q=juices']) {
     test(`has no accessibility violation on ${path} with the stronger contrast`, async ({
       page,
     }) => {
