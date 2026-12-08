@@ -7,8 +7,10 @@ import type { SocketIdentity } from './realtime.types.js';
 
 type CookieName = 'fs_store' | 'fs_backoffice' | 'fs_backoffice_data';
 
-function parseCookies(header: string | undefined): Map<string, string> {
-  const cookies = new Map<string, string>();
+type Cookies = Map<string, string>;
+
+function parseCookies(header: string | undefined): Cookies {
+  const cookies: Cookies = new Map();
 
   if (!header) return cookies;
 
@@ -29,10 +31,7 @@ function parseCookies(header: string | undefined): Map<string, string> {
   return cookies;
 }
 
-function getCookie(
-  cookies: Map<string, string>,
-  name: CookieName,
-): string | null {
+function getCookie(cookies: Cookies, name: CookieName): string | null {
   return cookies.get(name) ?? null;
 }
 
@@ -48,49 +47,61 @@ function isBackofficeRole(
 }
 
 /** Authenticates a Socket.IO connection using an existing session cookie. */
-export async function authenticateSocket(
-  socket: Socket,
-): Promise<SocketIdentity | null> {
+export async function authenticateSocket(socket: Socket): Promise<SocketIdentity | null> {
   const cookies = parseCookies(socket.handshake.headers.cookie);
 
-  const backofficeToken = getCookie(cookies, 'fs_backoffice');
+  const backofficeIdentity = await authenticateBackoffice(cookies);
+  if (backofficeIdentity) return backofficeIdentity;
 
-  if (backofficeToken) {
-    const account = await getBackofficeSession(backofficeToken);
+  const dataIdentity = await authenticateBackofficeData(cookies);
+  if (dataIdentity) return dataIdentity;
 
-    if (account && isBackofficeRole(account.role)) {
-      return {
-        type: 'backoffice',
-        role: account.role,
-      };
-    }
+  return authenticateVillager(cookies);
+}
+
+/** Authenticates ADMIN and STORE_MANAGER sessions. */
+async function authenticateBackoffice(cookies: Cookies): Promise<SocketIdentity | null> {
+  const token = getCookie(cookies, 'fs_backoffice');
+  if (!token) return null;
+
+  const account = await getBackofficeSession(token);
+
+  if (!account || !isBackofficeRole(account.role)) return null;
+
+  return {
+    type: 'backoffice',
+    role: account.role,
+  };
+}
+
+/** Authenticates DATA_STEWARD and PRODUCT_ANALYST sessions. */
+async function authenticateBackofficeData(cookies: Cookies): Promise<SocketIdentity | null> {
+  const token = getCookie(cookies, 'fs_backoffice_data');
+  if (!token) return null;
+
+  const account = await getBackofficeDataSession(token);
+
+  if (!account || !isBackofficeRole(account.role)) return null;
+
+  return {
+    type: 'backoffice',
+    role: account.role,
+  };
+}
+
+/** Authenticates CUSTOMER sessions. */
+async function authenticateVillager(cookies: Cookies): Promise<SocketIdentity | null> {
+  const token = getCookie(cookies, 'fs_store');
+  if (!token) return null;
+
+  const session = await getStoreSession(token);
+
+  if (session?.account.role !== 'CUSTOMER' || !session.account.villagerId) {
+    return null;
   }
 
-  const dataToken = getCookie(cookies, 'fs_backoffice_data');
-
-  if (dataToken) {
-    const account = await getBackofficeDataSession(dataToken);
-
-    if (account && isBackofficeRole(account.role)) {
-      return {
-        type: 'backoffice',
-        role: account.role,
-      };
-    }
-  }
-
-  const storeToken = getCookie(cookies, 'fs_store');
-
-  if (storeToken) {
-    const session = await getStoreSession(storeToken);
-
-    if (session?.account.role === 'CUSTOMER' && session.account.villagerId) {
-      return {
-        type: 'villager',
-        villagerId: session.account.villagerId,
-      };
-    }
-  }
-
-  return null;
+  return {
+    type: 'villager',
+    villagerId: session.account.villagerId,
+  };
 }
