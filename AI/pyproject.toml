@@ -16,6 +16,7 @@ dev = [
     "httpx2>=2.17.0",
     "nbstripout>=0.9.2",
     "pytest>=9.2.0",
+    "pytest-cov>=7.1.0",
 ]
 # Exploration only: never installed in the API image.
 notebooks = [
@@ -36,3 +37,10 @@ train = [
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["."]
+
+# `uv run pytest --cov` measures the API and the models; under 60 %, it fails (#29).
+[tool.coverage.run]
+source = ["app", "reco"]
+
+[tool.coverage.report]
+fail_under = 60

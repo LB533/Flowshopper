@@ -352,6 +352,11 @@ These settings are applied **by hand** by a repository admin.
   count, and nobody is allowed to bypass this rule (admins included).
 - Dismiss stale approvals when new commits are pushed.
 - Require conversation resolution before merging.
+- Require the status checks to pass (#29): "Commits, title, target branch and migrations",
+  "Backend (format, lint, types, build, tests)", "Frontend (format, lint, tests, build, e2e)",
+  "AI (dependencies, tests)" and "Docker images". Each test job fails under 60 % of coverage:
+  `npm run coverage` in `backend/` and `frontend/` (the logic, `*.ts`, for the store: its pages are
+  covered by the end-to-end tests), `uv run pytest --cov` in `AI/`.
 - Block force pushes and deletion.
 
 Rulesets on a private repository require GitHub Team or Enterprise. Without them, these rules
