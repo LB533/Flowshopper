@@ -93,6 +93,10 @@ Only what the villager **declared**. Nothing is inferred (no health inference, e
 The site sends the preferences **with every recommendation request** (§ 3), so the AI always has
 the current ones. They are also sent as a `preferences_updated` event (§ 4) when they change.
 
+The display needs a villager declares (larger text, stronger contrast, larger buttons, one
+question per screen) stay in the site and are never sent. When the villager asked for fewer
+products, the site asks for them with `limit` (§ 3).
+
 ### Consent
 
 The site only sends data linked to a villager when the villager gave the **PERSONALIZATION**
@@ -474,3 +478,4 @@ To settle before version 1.0.0:
 | 1.0.0-draft | 2026-12-06 | `score` and reason codes of `COLD_START` (`FAVORITE_CATEGORY`), `FOR_YOU` (`ALSO_BOUGHT`) and `SEARCH_RERANK`; `insufficient_history` for `FOR_YOU`; search reranking leaves the forbidden products out (§ 3); what the AI does with the events (§ 4.5). #90 |
 | 1.0.0-draft | 2026-12-07 | The site mock is a backend script of the Web team, `npm run reco:site-mock` (§ 8). #25 |
 | 1.0.0-draft | 2026-12-08 | The recommendation API mock: what it answers from and its modes `ok`, `slow`, `down`, `error` (§ 8). No change to the API. #24 |
+| 1.0.0-draft | 2026-12-08 | The display needs stay in the site; fewer products are asked with `limit` (§ 2). #48 |
