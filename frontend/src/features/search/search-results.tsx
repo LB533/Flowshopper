@@ -1,6 +1,7 @@
 import type { CSSProperties } from 'react';
 import type { CatalogProduct } from '@/features/catalog/catalog.schemas';
 import { ProductCard } from '@/features/catalog/product-card';
+import { CompareLink } from '@/features/compare/compare-link';
 import { RetryButton } from '@/ui/retry-button';
 import { StatusMessage } from '@/ui/status-message';
 import type { ApiResult } from '@/lib/api/response';
@@ -84,6 +85,7 @@ export function SearchResults({ criteria, result }: SearchResultsProps) {
           ))}
         </div>
       )}
+      {items.length > 0 && <CompareLink />}
 
       {pages > 1 && (
         <ResultsPaging
