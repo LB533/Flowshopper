@@ -104,8 +104,8 @@ The simulator never confirms an order (it never pays), so the sales hold no simu
 
 `GET /backoffice-data/customers` (search by pseudonym) and
 `GET /backoffice-data/customers/:pseudonym`: the villager's declared preferences, consent
-history and purchases, found by pseudonym, without the account (no email). The details also
-return the villager's id (PRIVACY.md § 8).
+history and purchases, found by pseudonym, without the account (no email) and without the
+villager id.
 
 ### Data flow (`DATA_STEWARD`, `ADMIN`)
 
