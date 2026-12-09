@@ -1,7 +1,8 @@
 'use client';
 
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { apiSend } from '@/lib/api/browser';
 import { CARD, CARD_TITLE } from './card';
 import { consentsSchema, type ConsentPurpose, type Consents } from './my-data.schemas';
@@ -31,8 +32,17 @@ type SaveState = { purpose: ConsentPurpose; kind: 'sending' | 'saved' | 'failed'
  * The two consents (#31), each given or withdrawn on its own (`POST /me/consents`). "No" is the
  * default and as easy to choose as "Yes"; a choice is saved at once and announced.
  */
-export function PrivacyChoices({ consents }: { consents: Consents }) {
+export function PrivacyChoices({
+  consents,
+  isFramed = true,
+}: {
+  consents: Consents;
+  /** false: inside another card (the welcome page), without a card of its own. */
+  isFramed?: boolean;
+}) {
   const router = useRouter();
+  // Unique names: a page kept hidden by the router may hold other copies of these radios.
+  const nameId = useId();
   const [current, setCurrent] = useState(consents);
   const [saveState, setSaveState] = useState<SaveState>(null);
 
@@ -58,17 +68,23 @@ export function PrivacyChoices({ consents }: { consents: Consents }) {
   }
 
   return (
-    <section aria-labelledby="privacy-title" className={`flex flex-col gap-4 p-5.5 ${CARD}`}>
+    <section
+      aria-labelledby={`${nameId}-title`}
+      className={isFramed ? `flex flex-col gap-4 p-5.5 ${CARD}` : 'flex flex-col gap-4'}
+    >
       <div>
-        <h2 id="privacy-title" className={CARD_TITLE}>
+        <h2 id={`${nameId}-title`} className={CARD_TITLE}>
           Your privacy choices
         </h2>
         <p className="text-island-ui text-island-ink-soft">
-          Both are off until you say yes. Change them at any time.
+          Both are off until you say yes. Change them at any time.{' '}
+          <Link href="/privacy" className="underline underline-offset-4">
+            What the store keeps, and why
+          </Link>
         </p>
       </div>
       {PURPOSES.map(({ purpose, title, text }) => {
-        const hintId = `consent-${purpose}-hint`;
+        const hintId = `${nameId}-${purpose}-hint`;
         const isSending = saveState?.purpose === purpose && saveState.kind === 'sending';
         return (
           <fieldset key={purpose} aria-describedby={hintId} className="flex flex-col gap-2.5">
@@ -87,7 +103,7 @@ export function PrivacyChoices({ consents }: { consents: Consents }) {
                 >
                   <input
                     type="radio"
-                    name={`consent-${purpose}`}
+                    name={`${nameId}-${purpose}`}
                     checked={current[purpose] === granted}
                     disabled={isSending}
                     onChange={() => choose(purpose, granted)}
