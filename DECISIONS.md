@@ -7,6 +7,28 @@ Each entry has: Date and title, Context, Positions, Decision, Impact, Contract c
 
 ---
 
+## 2026-12-09 — Store and place names
+
+**Context.** The store showed placeholders since the island's mockups: `[STORE NAME]`, the place
+names `Category 1` to `Category 3`, bracketed welcome texts, and `[X] € / kg` on the market's
+chalkboard. The release needs real names.
+
+**Positions.** Web team: Philippe chose the store's name and asked for names of the places.
+
+**Decision.** The store is **Nook's Island** (`frontend/src/lib/store-name.ts`, the only place it
+is written). The places, by what they sell: Cradle & Paw (baby care and pets), The Pantry House
+(bakery, dairy, frozen, meat and fish, pantry), Orchard Market (fruit and vegetables), Driftwood
+Home (household and personal care), Ember Campfire (snacks, sweets, drinks), and Our story. Each
+welcome text says only what the place holds: no deal, no delivery, nothing the store does not do.
+The chalkboard says "Prices in bells". Names were kept short enough for their label on a phone.
+
+**Impact.** `places.ts`, every page header, the page titles, the island and catalog e2e tests.
+The slugs (`/place/category-1`…) do not change, so links keep working.
+
+**Contract change.** None.
+
+---
+
 ## 2026-12-08 — Suggestions in the store: the "For you" page, "Don't forget…" and the product page
 
 **Context.** Issue #39 asks the store to show the AI's lists (CONTRACT.md § 3) with their

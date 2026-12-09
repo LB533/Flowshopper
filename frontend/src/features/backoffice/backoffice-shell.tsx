@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import { viewsFor, type ViewId } from './backoffice-logic';
 import type { Staff } from './backoffice.schemas';
 import { LogoutButton } from './logout-button';
+import { STORE_NAME } from '@/lib/store-name';
 
 type BackofficeShellProps = {
   staff: Staff;
@@ -17,7 +18,7 @@ export function BackofficeShell({ staff, current, children }: BackofficeShellPro
     <>
       <header className="flex flex-wrap items-center justify-between gap-3 border-b-2 border-muted pb-3">
         <Link href="/backoffice" className="min-h-target content-center text-lg font-bold">
-          [STORE NAME] back-office
+          {STORE_NAME} back-office
         </Link>
         <p className="flex flex-wrap items-center gap-3 text-muted">
           <span>

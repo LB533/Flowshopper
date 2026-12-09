@@ -74,13 +74,14 @@ export function pickVariant(viewportWidth: number, viewportHeight: number): Isla
 export const PLACES: Place[] = [
   {
     slug: 'new-arrivals',
-    name: 'New arrivals',
+    name: 'Cradle & Paw',
     kind: 'house',
     accent: '#B5524A',
     wall: '#F6E3D3',
     isShop: true,
     categoryIds: ['baby', 'pet'],
-    intro: '[Welcome text: the latest items that arrived on the island.]',
+    intro:
+      'Everything for the little ones of the island, with or without fur: baby care and pet supplies.',
     desktop: {
       hotspot: { x: 12.35, y: 29.95, w: 21.8, h: 28.65 },
       door: { x: 27.03, y: 53.65 },
@@ -102,13 +103,14 @@ export const PLACES: Place[] = [
   },
   {
     slug: 'category-1',
-    name: 'Category 1',
+    name: 'The Pantry House',
     kind: 'house',
     accent: '#4E6E9E',
     wall: '#E2E9F2',
     isShop: true,
     categoryIds: ['food-bakery', 'food-dairy-eggs', 'food-frozen', 'food-meat-fish', 'food-pantry'],
-    intro: '[Presentation of this product category.]',
+    intro:
+      'Bread, dairy, eggs, meat, fish, frozen food and the cupboard basics, for every meal of the week.',
     desktop: {
       hotspot: { x: 38.15, y: 0.0, w: 11.63, h: 20.18 },
       door: { x: 46.29, y: 15.89 },
@@ -130,13 +132,13 @@ export const PLACES: Place[] = [
   },
   {
     slug: 'market',
-    name: 'The market',
+    name: 'Orchard Market',
     kind: 'stall',
     accent: '#5F9C94',
     wall: '#E5F0EC',
     isShop: true,
     categoryIds: ['food-fruits-vegetables'],
-    intro: '[The deals of the moment, up to [X]% off.]',
+    intro: 'Fruit and vegetables, laid out on the market stall.',
     desktop: {
       hotspot: { x: 59.23, y: 18.88, w: 9.81, h: 18.88 },
       door: { x: 63.95, y: 28.39 },
@@ -158,13 +160,14 @@ export const PLACES: Place[] = [
   },
   {
     slug: 'category-2',
-    name: 'Category 2',
+    name: 'Driftwood Home',
     kind: 'house',
     accent: '#C9962F',
     wall: '#F7EBCF',
     isShop: true,
     categoryIds: ['household', 'personal-care'],
-    intro: '[Presentation of this second category.]',
+    intro:
+      'Cleaning, household and personal care: what keeps the houses and their villagers in good shape.',
     desktop: {
       hotspot: { x: 52.33, y: 37.11, w: 14.17, h: 29.3 },
       door: { x: 62.35, y: 60.55 },
@@ -186,13 +189,13 @@ export const PLACES: Place[] = [
   },
   {
     slug: 'category-3',
-    name: 'Category 3',
+    name: 'Ember Campfire',
     kind: 'campfire',
     accent: '#C8643B',
     wall: '#F6E1CF',
     isShop: true,
     categoryIds: ['food-snacks-sweets', 'beverages'],
-    intro: '[Presentation of this third category, around the campfire.]',
+    intro: 'Snacks, sweets and drinks, to share by the fire at sunset.',
     desktop: {
       hotspot: { x: 59.59, y: 68.36, w: 15.26, h: 20.18 },
       door: { x: 67.59, y: 82.68 },
@@ -221,7 +224,7 @@ export const PLACES: Place[] = [
     isShop: false,
     categoryIds: [],
     intro:
-      '[Tell here who you are, why you created the store and what makes it unique. Add a contact link.]',
+      "Nook's Island is the island's online store, built by a team of students: food, home and care in one place, with suggestions that never show what you cannot eat. Prices are in bells.",
     desktop: {
       hotspot: { x: 71.58, y: 11.07, w: 14.53, h: 23.44 },
       door: { x: 76.82, y: 28.39 },

@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import { CartBadge } from '@/features/cart/cart-badge';
 import { PLACES } from './places';
 import { SiteMenu } from './site-menu';
+import { STORE_NAME } from '@/lib/store-name';
 
 type IslandBarProps = {
   onEnter: (slug: string) => void;
@@ -23,7 +24,7 @@ export function IslandBar({ onEnter, account }: IslandBarProps) {
   return (
     <header className="pointer-events-none absolute inset-x-5.25 top-4 flex items-start justify-between gap-3 text-island-ink phone:inset-x-2.75 phone:top-2.75 phone:gap-2">
       <h1 className="pointer-events-auto flex h-12 items-center rounded-full px-5 font-display text-island-brand font-semibold tracking-wide island-glass phone:px-4 phone:text-island-lead">
-        [STORE NAME]
+        {STORE_NAME}
       </h1>
       <div className="pointer-events-auto flex items-center gap-2">
         {/* The suggestions (#39). On a phone, in the round menu: the top is too narrow. */}

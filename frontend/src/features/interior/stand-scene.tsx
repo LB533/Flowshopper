@@ -429,7 +429,7 @@ export function StandScene({ viewBox = '0 0 1440 804', className }: StandScenePr
           fill="#F4EBDD"
           fillOpacity=".8"
         >
-          [X] € / kg
+          Prices in bells
         </text>
       </g>
       <rect width="1440" height="804" fill="url(#sVig)"></rect>

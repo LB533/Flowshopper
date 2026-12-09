@@ -23,7 +23,7 @@ test.describe('catalog in the places of the island', () => {
     page,
   }) => {
     await page.goto('/');
-    await enterPlace(page, 'Category 1');
+    await enterPlace(page, 'The Pantry House');
     const pantry = page.getByRole('navigation', { name: 'Pages of Pantry' });
     await expect(pantry).toContainText('Products 1 to 12 of 14', { timeout: 5000 });
 
@@ -85,7 +85,7 @@ test.describe('product page', () => {
     await expect(page.getByText('Nutri-Score: B')).toBeVisible();
     await expect(page.getByRole('row', { name: 'Energy 250 kcal' })).toBeVisible();
     await page.getByRole('button', { name: 'Add Test food-bakery 1 to the cart' }).click();
-    await page.getByRole('link', { name: 'Back to Category 1' }).click();
+    await page.getByRole('link', { name: 'Back to The Pantry House' }).click();
     await expect(page).toHaveURL('/place/category-1');
   });
 

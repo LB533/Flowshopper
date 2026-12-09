@@ -3,6 +3,7 @@ import { AccountStatus } from '@/features/auth/account-status';
 import { CartBadge } from '@/features/cart/cart-badge';
 import { CartStatus } from '@/features/cart/cart-status';
 import { SiteMenu } from '@/features/island/site-menu';
+import { STORE_NAME } from '@/lib/store-name';
 
 // Layout of the plain pages of the store (the status page): the way back to the island on the
 // left, the cart and the round menu on the right (DECISIONS.md "Round menu"), then a centred
@@ -16,7 +17,7 @@ export default function SiteLayout({ children }: LayoutProps<'/'>) {
             href="/"
             className="flex min-h-target items-center text-lg font-semibold underline-offset-2 hover:underline"
           >
-            [STORE NAME]
+            {STORE_NAME}
           </Link>
           <div className="flex items-center gap-2">
             <CartBadge look="action" />

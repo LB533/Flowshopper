@@ -30,7 +30,7 @@ test.describe('back-office', () => {
     await page.goto('/backoffice/sales');
 
     await expect(page).toHaveURL(/\/backoffice\/login/);
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText('[STORE NAME] back-office');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText("Nook's Island back-office");
   });
 
   test('a wrong password is refused', async ({ page }) => {

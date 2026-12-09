@@ -12,6 +12,7 @@ import { tabOf } from './profile-logic';
 import { ProfileTabs } from './profile-tabs';
 import { readMyData } from './read-my-data';
 import { Settings } from './settings';
+import { STORE_NAME } from '@/lib/store-name';
 
 type ProfilePageProps = {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
@@ -44,7 +45,7 @@ export async function ProfilePage({ searchParams }: ProfilePageProps) {
           <span className="flex size-10 items-center justify-center rounded-full bg-account-mint text-account-green">
             <LeafIcon />
           </span>
-          [STORE NAME]
+          {STORE_NAME}
           <span className="sr-only">, back to the island</span>
         </Link>
         <span className="text-island-note font-semibold text-account-green">Your account</span>
