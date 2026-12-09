@@ -20,6 +20,24 @@ coverage/
 *.onnx
 *.joblib
 *.pkl
+# Everything the training writes in AI/models/ (weights, serving tables, meta.json)
+AI/models/*
+!AI/models/.gitkeep
+# What the recommendation API writes itself (erased villagers…): local state, never committed
+AI/state/
 
 # Local assistant workspace
 .CLAUDE/
+
+# Provided CSV files: not committed (see README.md § Installation)
+Data/
+
+# Python (AI/): uv's virtual environment and caches
+.venv/
+__pycache__/
+.ipynb_checkpoints/
+.vscode
+.CLAUDE 
+
+# Coverage data of pytest (AI)
+.coverage

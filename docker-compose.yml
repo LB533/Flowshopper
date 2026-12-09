@@ -1,0 +1,201 @@
+# Flowshopper local stack: store, site server, recommendation API and PostgreSQL.
+# Usage: cp backend/.env.example backend/.env, then see README.md § Launch.
+# Configuration lives in backend/.env, given only to the db, migrate, server and stripe-cli services.
+# The recommendation API (reco) reads only AI/.env, which holds RECO_API_KEY and no other secret.
+# Published ports can be changed from the shell, e.g. POSTGRES_PORT=5433 docker compose up.
+
+name: flowshopper
+
+services:
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    # POSTGRES_USER, POSTGRES_PASSWORD, POSTGRES_DB
+    env_file: ./backend/.env
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  # Applies Prisma migrations, then the seed (idempotent), then exits. The server waits for it.
+  migrate:
+    build:
+      context: ./backend
+      target: build
+    command: ["sh", "-c", "npx prisma migrate deploy && npx prisma db seed"]
+    env_file: ./backend/.env
+    environment:
+      # The database URL is built from POSTGRES_* (backend/.env), on the db service.
+      DATABASE_HOST: db
+      DATABASE_PORT: "5432"
+      SEED_DATA_DIR: /data
+    volumes:
+      # The provided CSV files are not in Git (see README.md § Installation).
+      - ./Data:/data:ro
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: "no"
+
+  # Test database for the integration tests only: `docker compose --profile test up -d db-test`.
+  # Data lives in memory and is lost when the container stops.
+  db-test:
+    image: postgres:17-alpine
+    profiles: ["test"]
+    environment:
+      POSTGRES_USER: flowshopper_test
+      POSTGRES_PASSWORD: flowshopper_test
+      POSTGRES_DB: flowshopper_test
+    ports:
+      - "${TEST_POSTGRES_PORT:-5434}:5432"
+    tmpfs:
+      - /var/lib/postgresql/data
+    volumes:
+      # Also creates the shadow database of `npm run db:check`.
+      - ./backend/prisma/test/create-shadow-database.sql:/docker-entrypoint-initdb.d/shadow.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U flowshopper_test -d flowshopper_test"]
+      interval: 2s
+      timeout: 3s
+      retries: 15
+
+  server:
+    build:
+      context: ./backend
+      target: runner
+    restart: unless-stopped
+    env_file: ./backend/.env
+    environment:
+      DATABASE_HOST: db
+      DATABASE_PORT: "5432"
+      RECO_API_URL: http://reco:8000
+      PORT: 4000
+    ports:
+      - "${SERVER_PORT:-4000}:4000"
+    depends_on:
+      db:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+      # The site must work without recommendations: the server does not wait for reco.
+      reco:
+        condition: service_started
+        required: false
+
+  site:
+    build:
+      context: ./frontend
+      args:
+        # Read by the browser, so it uses the host port, not the Docker network name.
+        NEXT_PUBLIC_API_URL: http://localhost:${SERVER_PORT:-4000}
+    restart: unless-stopped
+    environment:
+      # Used by server-side rendering, inside the Docker network.
+      API_URL: http://server:4000
+    ports:
+      - "${SITE_PORT:-3000}:3000"
+    depends_on:
+      server:
+        condition: service_healthy
+
+  # The store in development: `next dev` on the mounted sources, so a saved file shows at once
+  # (hot reload). Only with the dev profile: docker compose --profile dev up site-dev
+  # Same port as `site`: start one or the other, not both.
+  site-dev:
+    image: node:24-alpine
+    profiles: [dev]
+    working_dir: /app
+    # The dependencies are installed in the container (Alpine), never taken from the host's node_modules.
+    command: ["sh", "-c", "npm ci && npx next dev --hostname 0.0.0.0 --port 3000"]
+    environment:
+      NEXT_PUBLIC_API_URL: http://localhost:${SERVER_PORT:-4000}
+      API_URL: http://server:4000
+      NEXT_TELEMETRY_DISABLED: 1
+      # File changes do not always reach a container (macOS, Windows, WSL): polling sees them everywhere.
+      WATCHPACK_POLLING: "true"
+    ports:
+      - "${SITE_PORT:-3000}:3000"
+    volumes:
+      - ./frontend:/app
+      # Kept in the container: the host's node_modules are built for another system, and .next is
+      # the container's own build cache.
+      - site-dev-modules:/app/node_modules
+      - site-dev-next:/app/.next
+    depends_on:
+      server:
+        condition: service_healthy
+
+  reco:
+    build:
+      context: ./AI
+    restart: unless-stopped
+    # RECO_API_KEY only (cp AI/.env.example AI/.env). Optional for compose, so that the rest of the
+    # stack starts without it; the API itself refuses to start without a key.
+    env_file:
+      - path: ./AI/.env
+        required: false
+    environment:
+      MODELS_DIR: /app/models
+      STATE_DIR: /app/state
+    volumes:
+      # Written by the training (cd AI && uv run --group train python -m reco.train), read-only for the API.
+      - ./AI/models:/app/models:ro
+      # The API's own state: erased villagers must stay erased after a restart (CONTRACT.md § 5).
+      - reco-state:/app/state
+    ports:
+      - "${RECO_PORT:-8000}:8000"
+
+  # The recommendation API mock (CONTRACT.md § 8, mocks/reco-mock/): same routes, same port and the
+  # same name `reco` on the network as the real API, so the server talks to it unchanged. Start one
+  # or the other, not both: docker compose stop reco && docker compose --profile reco-mock up -d
+  # RECO_MOCK_MODE: ok (default), slow (answers after RECO_MOCK_DELAY_MS, 1500 ms: past the
+  # site's 1 s timeout), down (closes every connection) or error (500).
+  reco-mock:
+    build:
+      context: ./mocks/reco-mock
+    profiles: ["reco-mock"]
+    restart: unless-stopped
+    # RECO_API_KEY, the same key as the real API (cp AI/.env.example AI/.env). Optional for
+    # compose, like for reco; the mock itself refuses to start without a key.
+    env_file:
+      - path: ./AI/.env
+        required: false
+    environment:
+      RECO_MOCK_MODE: ${RECO_MOCK_MODE:-ok}
+      RECO_MOCK_DELAY_MS: ${RECO_MOCK_DELAY_MS:-1500}
+    volumes:
+      # Real product ids: the provided CSV files, not in Git (README.md § Installation).
+      - ./Data:/data:ro
+    networks:
+      default:
+        aliases: [reco]
+    ports:
+      - "${RECO_PORT:-8000}:8000"
+
+  # Development only: the Stripe CLI forwards the test-mode webhooks to the server.
+  # `docker compose --profile stripe up stripe-cli`, see README.md § Launch > Payment webhooks.
+  stripe-cli:
+    image: stripe/stripe-cli:v1.55.15
+    profiles: ["stripe"]
+    # STRIPE_SECRET_KEY: the CLI logs in with it, no `stripe login` needed.
+    env_file: ./backend/.env
+    # Only the events the server handles (backend/src/modules/payment/stripe.service.ts).
+    # Start the server first: the CLI only forwards, it does not need compose to start it.
+    entrypoint:
+      - sh
+      - -c
+      - >-
+        stripe listen --api-key "$$STRIPE_SECRET_KEY"
+        --events checkout.session.completed,checkout.session.async_payment_succeeded,checkout.session.async_payment_failed,checkout.session.expired
+        --forward-to server:4000/stripe/webhook
+
+volumes:
+  db-data:
+  reco-state:
+  site-dev-modules:
+  site-dev-next:

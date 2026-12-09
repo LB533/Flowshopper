@@ -1,0 +1,437 @@
+@import 'tailwindcss';
+
+/*
+ * Theme of the store (CODING.md § Style). Every color pair used for text has a contrast of at
+ * least 7:1, in light and dark mode. Use these tokens (bg-surface, text-muted…), never a raw
+ * color such as bg-[#123456].
+ */
+:root {
+  --surface: #ffffff;
+  --surface-raised: #f3f4f1;
+  --text: #1b1b1b;
+  --text-muted: #3d3d3d;
+  --primary: #0a5c36;
+  --on-primary: #ffffff;
+  --danger: #9b0c0c;
+  --focus: #1747c4;
+  /*
+   * Text on a surface that stays light in dark mode (the glass panels of the island): the light
+   * mode values, never changed by the dark mode below.
+   */
+  --muted-on-light: #3d3d3d;
+  --danger-on-light: #9b0c0c;
+
+  /*
+   * Island home page (docs/island/SPEC.md § 4, DECISIONS.md "Island home page"). The island is
+   * an illustration with its own light, so these colors are the same in dark mode. The text
+   * colors keep 7:1 on the frosted glass, even over the darkest parts of the scenes.
+   */
+  --island-ink: #3b2f22;
+  --island-ink-soft: #4e3f2f;
+  --island-action: #2f4a3a;
+  --island-on-action: #ffffff;
+  --island-sea: #3fa6d3;
+  --island-room: #f4ecdd;
+  /* Night sky behind the campfire scene while it loads (SPEC § 7). */
+  --island-dusk: #2e2a40;
+  --island-veil-warm: #ffe7a8;
+  --island-veil-light: #f4f8f2;
+  /* Orange veil when going to the campfire (SPEC § 6). */
+  --island-veil-fire: #ffc98a;
+
+  /*
+   * Login and sign-up pages (SPEC § 8 bis, mockups connexion/inscription). Their own playful
+   * style, the same in dark mode. The kit's greens are darkened where text sits on them
+   * (#4C9F3C gave 3.3:1 under white text): every text pair keeps 7:1 (DECISIONS.md "Login and
+   * sign-up pages").
+   */
+  --account-sky: #ddf1f7;
+  --account-leaf: #b9e6cf;
+  --account-leaf-shade: #a6ddc2;
+  --account-hill: #9bdc88;
+  --account-hill-front: #77c562;
+  --account-card: #fffcf4;
+  --account-card-edge: #f0e2bf;
+  --account-green: #2a6322; /* white text 7.2:1; links on the card 7:1 */
+  --account-green-deep: #1f4f18;
+  --account-button-edge: #1c4416;
+  --account-field: #fff6e1;
+  --account-field-edge: #9a8358; /* 3.5:1 against the card: the field is seen (WCAG 1.4.11) */
+  --account-tabs: #f3e9d2;
+  --account-tabs-edge: #ebddbe;
+  --account-sun: #f7c92f;
+  --account-sun-soft: #f2c94c;
+  --account-medal: #fff8e6;
+  --account-medal-edge: #f7d982;
+  /* Profile page (SPEC § 8 ter, darkened for white text at 7:1 like the login panel). */
+  --account-sea-deep: #1d5670; /* white text 8:1 */
+  --account-sun-edge: #c9962f; /* relief of the yellow buttons (decoration) */
+  --account-mint: #eef7e8; /* deep green text on it 8.7:1 */
+  --account-mint-edge: #c9e7bc;
+  /* Password strength bars (decoration: the word next to them says the level). */
+  --account-weak: #e5735a;
+  --account-fair: #f2a93b;
+  --account-strong: #9cc94a;
+  --account-very-strong: #4fa53f;
+  --account-empty: #efe3c4;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --surface: #121212;
+    --surface-raised: #1e1f1e;
+    --text: #f4f4f4;
+    --text-muted: #cfcfcf;
+    --primary: #8fe0b5;
+    --on-primary: #0b1f14;
+    --danger: #ffb3b3;
+    --focus: #9ab8ff;
+  }
+}
+
+/*
+ * Layouts of the island, chosen by the screen ratio like `pickVariant()` (SPEC § 3; same limits
+ * as the queries of src/features/island/camera.ts). Default classes are the desktop layout.
+ * - `phone:` the phone interface, on phones and open foldables (ratio up to 1.2014); without
+ *   `phone-image:`, it is the foldable layout (its image, 3 product columns);
+ * - `phone-image:` tall phones only (ratio up to 0.6705). Declared after `phone:` so that it
+ *   wins over it.
+ */
+@custom-variant phone {
+  @media (max-aspect-ratio: 12014/10000) {
+    @slot;
+  }
+}
+
+@custom-variant phone-image {
+  @media (max-aspect-ratio: 6705/10000) {
+    @slot;
+  }
+}
+
+@theme inline {
+  --color-surface: var(--surface);
+  --color-surface-raised: var(--surface-raised);
+  --color-text: var(--text);
+  --color-muted: var(--text-muted);
+  --color-primary: var(--primary);
+  --color-on-primary: var(--on-primary);
+  --color-danger: var(--danger);
+  --color-muted-on-light: var(--muted-on-light);
+  --color-danger-on-light: var(--danger-on-light);
+  --color-focus: var(--focus);
+  --font-sans: var(--font-inter), system-ui, sans-serif;
+  /* Titles, buttons and labels of the island (SPEC § 4). */
+  --font-display: var(--font-outfit), system-ui, sans-serif;
+  /* Minimum size of anything clickable: 2.75rem = 49.5 px with the 18 px base (--target: larger
+     for a villager who asked for it, #48). */
+  --spacing-target: var(--target);
+
+  --color-island-ink: var(--island-ink);
+  --color-island-ink-soft: var(--island-ink-soft);
+  --color-island-action: var(--island-action);
+  --color-island-on-action: var(--island-on-action);
+  --color-island-sea: var(--island-sea);
+  --color-island-room: var(--island-room);
+  --color-island-dusk: var(--island-dusk);
+  --color-island-veil-warm: var(--island-veil-warm);
+  --color-island-veil-light: var(--island-veil-light);
+  --color-island-veil-fire: var(--island-veil-fire);
+
+  --color-account-sky: var(--account-sky);
+  --color-account-leaf: var(--account-leaf);
+  --color-account-leaf-shade: var(--account-leaf-shade);
+  --color-account-hill: var(--account-hill);
+  --color-account-hill-front: var(--account-hill-front);
+  --color-account-card: var(--account-card);
+  --color-account-card-edge: var(--account-card-edge);
+  --color-account-green: var(--account-green);
+  --color-account-green-deep: var(--account-green-deep);
+  --color-account-button-edge: var(--account-button-edge);
+  --color-account-field: var(--account-field);
+  --color-account-field-edge: var(--account-field-edge);
+  --color-account-tabs: var(--account-tabs);
+  --color-account-tabs-edge: var(--account-tabs-edge);
+  --color-account-sun: var(--account-sun);
+  --color-account-sun-soft: var(--account-sun-soft);
+  --color-account-medal: var(--account-medal);
+  --color-account-medal-edge: var(--account-medal-edge);
+  --color-account-sea-deep: var(--account-sea-deep);
+  --color-account-sun-edge: var(--account-sun-edge);
+  --color-account-mint: var(--account-mint);
+  --color-account-mint-edge: var(--account-mint-edge);
+  --color-account-weak: var(--account-weak);
+  --color-account-fair: var(--account-fair);
+  --color-account-strong: var(--account-strong);
+  --color-account-very-strong: var(--account-very-strong);
+  --color-account-empty: var(--account-empty);
+}
+
+@theme {
+  /* Island buttons: 44 px at the default zoom (SPEC § 4), still in rem. */
+  --spacing-island-target: 2.4444rem;
+
+  /* Island text sizes: the kit's px values at the 18 px base, so they follow the browser zoom. */
+  --text-island-caption: 0.6667rem; /* 12 px */
+  --text-island-note: 0.7222rem; /* 13 px */
+  --text-island-label: 0.7778rem; /* 14 px */
+  --text-island-ui: 0.8333rem; /* 15 px */
+  --text-island-lead: 0.9444rem; /* 17 px */
+  --text-island-brand: 1.1111rem; /* 20 px */
+  --text-island-title-sm: 1.4444rem; /* 26 px */
+  --text-island-title: 1.7778rem; /* 32 px */
+
+  /* Radii: buttons 10–12 px, product cards 16 px, panels 22–26 px. */
+  --radius-island-button: 0.5556rem;
+  --radius-island-control: 0.6667rem;
+  --radius-island-card: 0.8889rem;
+  --radius-island-bar: 0.8889rem;
+  --radius-island-menu: 1.1111rem;
+  --radius-island-panel: 1.2222rem;
+  --radius-island-sheet: 1.4444rem;
+
+  /* Login and sign-up pages (SPEC § 8 bis): their own rounder radii, 14 to 30 px. */
+  --radius-account-field: 0.7778rem;
+  --radius-account-button: 1rem;
+  --radius-account-bubble: 1.1111rem;
+  --radius-account-card: 1.6667rem;
+  /* The card stands on a wooden base (the 12 px flat shadow), as in the mockup. */
+  --shadow-account-card: 0 12px 0 #cdb892, 0 30px 60px rgb(60 90 60 / 0.18);
+  --shadow-account-medal: 0 8px 20px rgb(30 70 20 / 0.2);
+  --shadow-account-bubble: 0 6px 0 rgb(0 0 0 / 0.08);
+
+  /* Soft shadows only, never hard "relief" shadows. */
+  --shadow-island-card: 0 6px 18px rgb(40 25 10 / 0.1);
+  --shadow-island-chip: 0 2px 8px rgb(40 30 20 / 0.1);
+
+  /* Camera curve of the zoom and of the exit (SPEC § 6). */
+  --ease-camera: cubic-bezier(0.65, 0, 0.35, 1);
+  --ease-sheet: cubic-bezier(0.2, 0.8, 0.2, 1);
+
+  /* Floating labels: 4 px up and down over 2.6 s. */
+  --animate-island-bob: island-bob 2.6s ease-in-out infinite;
+  /* Interior appearing: fade with a slight 1.04 → 1 scale. */
+  --animate-island-enter: island-enter 0.7s ease both;
+  /* Phone product sheet: slides up 60 px. */
+  --animate-island-sheet: island-sheet 0.55s var(--ease-sheet) both;
+
+  /* Vertical only: the label is centred by the `translate` property (-translate-x-1/2). */
+  @keyframes island-bob {
+    50% {
+      transform: translateY(-4px);
+    }
+  }
+  @keyframes island-enter {
+    from {
+      opacity: 0;
+      transform: scale(1.04);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+  @keyframes island-sheet {
+    from {
+      opacity: 0;
+      transform: translateY(60px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+}
+
+/* Frosted glass of the bars, labels and buttons on the island (SPEC § 4). */
+@utility island-glass {
+  background: rgb(255 255 255 / 0.72);
+  backdrop-filter: blur(14px);
+  border: 1px solid rgb(255 255 255 / 0.65);
+  box-shadow: 0 10px 30px rgb(20 40 60 / 0.16);
+}
+
+/*
+ * Frosted glass without shadow, for the small pills of the panels (category tabs, section titles):
+ * a shadow would be cut off by the row that scrolls sideways.
+ */
+@utility island-glass-flat {
+  background: rgb(255 255 255 / 0.78);
+  backdrop-filter: blur(14px);
+  border: 1px solid rgb(255 255 255 / 0.65);
+}
+
+/*
+ * Wide product panel of the places: clear, so the scenery shows through. Text never sits on
+ * it directly: the header, the category tabs and the cards bring their own opaque surface.
+ */
+@utility island-glass-clear {
+  background: rgb(255 255 255 / 0.32);
+  backdrop-filter: blur(12px) saturate(1.2);
+  border: 1px solid rgb(255 255 255 / 0.55);
+  box-shadow: 0 24px 60px rgb(40 25 10 / 0.18);
+}
+
+/*
+ * Green panel of the login and sign-up pages: small white dots on a top-to-bottom gradient, both
+ * dark enough for white text (SPEC § 8 bis, darkened).
+ */
+@utility account-panel {
+  background-color: var(--account-green);
+  background-image:
+    radial-gradient(rgb(255 255 255 / 0.16) 1.4px, transparent 2px),
+    linear-gradient(180deg, var(--account-green), var(--account-green-deep));
+  background-size:
+    22px 22px,
+    100% 100%;
+}
+
+/*
+ * Banner of the profile's passport: the kit's green-to-sea gradient with its white dots,
+ * darkened so that white text keeps 7:1 at every point (SPEC § 8 ter).
+ */
+@utility account-passport {
+  background-color: var(--account-green);
+  background-image:
+    radial-gradient(rgb(255 255 255 / 0.16) 1.4px, transparent 2px),
+    linear-gradient(
+      100deg,
+      var(--account-green) 0%,
+      var(--account-green-deep) 55%,
+      var(--account-sea-deep) 100%
+    );
+  background-size:
+    22px 22px,
+    100% 100%;
+}
+
+/* Secondary button of the interiors ("← Leave"). */
+@utility island-soft-button {
+  background: rgb(255 255 255 / 0.7);
+  border: 1px solid rgb(74 59 42 / 0.16);
+}
+
+/*
+ * The island box: at the image ratio (--island-ratio), covering the viewport like
+ * object-fit: cover, so that the % positions of the hotspots stay on the image (SPEC § 3).
+ */
+@utility island-cover {
+  /* Desktop image 1376×768, foldable image 928×1152, phone image 768×1376 (camera.ts queries). */
+  --island-ratio: 1376 / 768;
+  @media (max-aspect-ratio: 12014/10000) {
+    --island-ratio: 928 / 1152;
+  }
+  @media (max-aspect-ratio: 6705/10000) {
+    --island-ratio: 768 / 1376;
+  }
+  width: max(100vw, calc(100dvh * var(--island-ratio)));
+  aspect-ratio: var(--island-ratio);
+}
+
+/* Soft radial light under a place when it is hovered or focused. */
+@utility island-hover-glow {
+  border-radius: 40%;
+  background: radial-gradient(
+    ellipse at 50% 55%,
+    rgb(255 240 190 / 0.38),
+    rgb(255 240 190 / 0) 70%
+  );
+}
+
+/* Warm light in the shape of an arched door (SPEC § 6, step 2). */
+@utility island-door-glow {
+  border-radius: 40% 40% 6% 6%;
+  background: radial-gradient(
+    ellipse at 50% 70%,
+    #fff6d0 0%,
+    #ffd27a 45%,
+    rgb(255 190 90 / 0) 100%
+  );
+  box-shadow: 0 0 22px 10px rgb(255 210 120 / 0.55);
+}
+
+/* A row that scrolls sideways without showing a scrollbar (phone menu, phone sheet). */
+@utility no-scrollbar {
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+/* 18 px base text, in % so that the browser's own text size and zoom still apply. */
+html {
+  font-size: 112.5%;
+}
+
+/*
+ * Display needs the villager declared (#48, docs/ACCESSIBILITY.md), set on <html> by
+ * DisplayPreferences. Everything is in rem: a larger base makes the whole store larger, like the
+ * browser's own text size, which still applies on top.
+ */
+:root {
+  --target: 2.75rem;
+}
+
+html[data-text='large'] {
+  font-size: 140.625%; /* 22.5 px instead of 18 px */
+}
+
+:root[data-targets='large'] {
+  --target: 3.3333rem; /* 60 px at the 18 px base */
+  --spacing-island-target: 3.3333rem;
+}
+
+/* Stronger contrast: no grey text, no see-through surface, a dark edge around every control. */
+:root[data-contrast='high'] {
+  --text-muted: var(--text);
+  --muted-on-light: #000000;
+  --island-ink-soft: var(--island-ink);
+  --account-field-edge: var(--island-ink);
+}
+
+:root[data-contrast='high'] :is(.island-glass, .island-glass-flat, .island-glass-clear) {
+  background: var(--surface);
+  backdrop-filter: none;
+  border-color: var(--text);
+}
+
+body {
+  background: var(--surface);
+  color: var(--text);
+  line-height: 1.6;
+}
+
+/*
+ * A visible focus on everything, for keyboard users. In the base layer, so a component that draws
+ * the ring itself (the login fields ring their whole box) can move it with a utility class.
+ */
+@layer base {
+  :focus-visible {
+    outline: 3px solid var(--focus);
+    outline-offset: 2px;
+  }
+}
+
+/* No animation for people who asked their system for less motion. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+
+  /* The interiors still fade in, in 200 ms, instead of the camera zoom (SPEC § 6). */
+  .island-reduced-fade {
+    animation: island-fade 200ms ease both !important;
+  }
+}
+
+@keyframes island-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}

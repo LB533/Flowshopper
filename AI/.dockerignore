@@ -1,0 +1,23 @@
+__pycache__/
+*.pyc
+.venv/
+venv/
+.pytest_cache/
+coverage/
+*.log
+.env
+.env.*
+!.env.example
+models/
+# Local state of the API (erased villagers): the container has its own volume
+state/
+*.pt
+*.pth
+*.ckpt
+*.onnx
+*.joblib
+*.pkl
+notebooks/
+eval/
+Dockerfile
+.dockerignore

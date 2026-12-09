@@ -1,0 +1,438 @@
+// Flowshopper — web database (PostgreSQL + Prisma 7)
+// Recommended option: "B — Hybrid".
+// Shop data is relational; free-form event payloads are JSONB.
+// Purchase history, models and features stay on the AI side: this database
+// only holds what the site needs to run the store, the back-office and the
+// event pipeline.
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+  // The connection URL lives in prisma.config.ts (DATABASE_URL), not here.
+}
+
+// ─────────────────────────────────────────── Catalog and stock
+
+/// Physical unit of the selling quantity. Unit prices are only comparable
+/// between products that share the same unit.
+enum Unit {
+  KG
+  L
+  PIECE
+}
+
+enum NutriScore {
+  A
+  B
+  C
+  D
+  E
+}
+
+/// KNOWN: `allergens` is the full list (it may be empty = no allergen).
+/// UNKNOWN: the catalog gives no reliable information. Such a product is
+/// never treated as safe for a villager who declared any allergen.
+enum AllergenStatus {
+  KNOWN
+  UNKNOWN
+}
+
+model Category {
+  id       String     @id // identifier from the catalog CSV
+  name     String
+  parentId String?
+  parent   Category?  @relation("CategoryTree", fields: [parentId], references: [id])
+  children Category[] @relation("CategoryTree")
+  products Product[]
+}
+
+model Product {
+  id             String         @id // product_id from the catalog CSV, shared with the AI
+  name           String
+  description    String?
+  brand          String?
+  categoryId     String
+  category       Category       @relation(fields: [categoryId], references: [id])
+  priceCents     Int // selling price, in hundredths of a bell
+  quantity       Decimal        @db.Decimal(10, 3) // e.g. 0.500 for 500 g
+  unit           Unit
+  unitPriceCents Int // price per KG, per L or per PIECE, computed at import
+  labels         String[] // e.g. ["organic", "gluten-free"], vocabulary from the catalog
+  allergens      String[] // vocabulary from the catalog
+  allergenStatus AllergenStatus
+  nutriScore     NutriScore?
+  nutrition      Json? // per 100 g/ml: energy, fat, sugars, salt... as in the catalog
+  imageUrl       String?
+  active         Boolean        @default(true)
+
+  stock          Stock?
+  stockMovements StockMovement[]
+  cartItems      CartItem[]
+  orderItems     OrderItem[]
+
+  @@index([categoryId])
+  @@index([name])
+}
+
+/// One row per product, separate from Product because it changes on every order.
+model Stock {
+  productId            String    @id
+  product              Product   @relation(fields: [productId], references: [id])
+  quantity             Int
+  alertThreshold       Int       @default(5)
+  /// Set when the AI was told the product is out of stock; cleared on restock.
+  outOfStockReportedAt DateTime?
+  updatedAt            DateTime  @updatedAt
+}
+
+enum StockMovementReason {
+  INITIAL_IMPORT
+  ORDER
+  RESTOCK
+  ADJUSTMENT
+}
+
+/// Audit trail for the "Sales and stock" back-office view.
+model StockMovement {
+  id        String              @id @default(uuid())
+  productId String
+  product   Product             @relation(fields: [productId], references: [id])
+  delta     Int // negative for an order
+  reason    StockMovementReason
+  orderId   String?
+  order     Order?              @relation(fields: [orderId], references: [id], onDelete: SetNull)
+  createdAt DateTime            @default(now())
+
+  @@index([productId, createdAt])
+}
+
+// ─────────────────────────────────────────── Villagers and declared data
+
+enum VillagerOrigin {
+  HISTORY // a villager of the provided purchase history, same identifier
+  SIGNUP // a new villager, with no history
+}
+
+model Villager {
+  id        String         @id // identifier of the purchase history, or generated at signup
+  /// Shown in the back-office instead of the identifier, e.g. "Villager-7F3A9C".
+  /// Derived with an HMAC of the id and a secret key (PSEUDONYM_SECRET).
+  pseudonym String         @unique
+  origin    VillagerOrigin
+  createdAt DateTime       @default(now())
+
+  preference VillagerPreference?
+  consents   Consent[]
+  cart       Cart?
+  orders     Order[]
+  sessions   SiteSession[]
+  outbox     OutboxEvent[]
+  account    Account?
+}
+
+/// Only what the villager states. Nothing in this table is ever inferred.
+model VillagerPreference {
+  villagerId          String    @id
+  villager            Villager  @relation(fields: [villagerId], references: [id], onDelete: Cascade)
+  diets               String[] // declared diets, vocabulary of the catalog labels
+  allergens           String[] // declared allergens, vocabulary of the catalog
+  favoriteCategoryIds String[]
+  // Declared needs ("I can't see well", "I can't hit the buttons"):
+  largeText           Boolean   @default(false)
+  highContrast        Boolean   @default(false)
+  largeTargets        Boolean   @default(false)
+  stepByStep          Boolean   @default(false)
+  suggestionLimit     Int       @default(6) // number of products per suggestion list
+  onboardingDoneAt    DateTime?
+  updatedAt           DateTime  @updatedAt
+  /// Last time these preferences were sent to the recommendation service.
+  syncedToRecoAt      DateTime?
+}
+
+enum ConsentPurpose {
+  PERSONALIZATION
+  ANALYTICS
+}
+
+/// Append-only: the latest row per purpose is the current choice.
+/// Keeping the history proves when consent was given or withdrawn.
+model Consent {
+  id          String         @id @default(uuid())
+  villagerId  String
+  villager    Villager       @relation(fields: [villagerId], references: [id], onDelete: Cascade)
+  purpose     ConsentPurpose
+  granted     Boolean
+  textVersion String // version of the consent text shown to the villager
+  createdAt   DateTime       @default(now())
+
+  @@index([villagerId, purpose, createdAt])
+}
+
+// ─────────────────────────────────────────── Nook's team
+
+enum StaffRole {
+  ADMIN // everything
+  STORE_MANAGER // "Sales and stock"
+  DATA_STEWARD // "Villager data", "Data flow"
+  PRODUCT_ANALYST // "Recommendations and usage"
+}
+
+/// Replaced by Account (role ADMIN, STORE_MANAGER…); no longer used, removed in a later migration.
+model StaffUser {
+  id        String    @id @default(uuid())
+  username  String    @unique
+  role      StaffRole
+  createdAt DateTime  @default(now())
+}
+
+// ─────────────────────────────────────────── Accounts and login sessions
+
+/// What an account is allowed to do. A customer shops in the store; the other roles are Nook's
+/// team in the back-office (same meaning as StaffRole).
+enum AccountRole {
+  CUSTOMER
+  ADMIN
+  STORE_MANAGER
+  DATA_STEWARD
+  PRODUCT_ANALYST
+}
+
+/// Which application a login session belongs to: each one has its own cookie.
+enum SessionApp {
+  STORE // cookie fs_store
+  BACKOFFICE // cookie fs_backoffice
+}
+
+/// Login of a villager (role CUSTOMER, linked to the villager) or of a member of Nook's team.
+model Account {
+  id           String      @id @default(uuid())
+  email        String      @unique // personal data: stored lowercase, never logged
+  passwordHash String // bcrypt, with its own salt (src/lib/password.ts)
+  role         AccountRole
+  /// Only for CUSTOMER. Erasing the villager erases the account and its sessions.
+  villagerId   String?     @unique
+  villager     Villager?   @relation(fields: [villagerId], references: [id], onDelete: Cascade)
+  createdAt    DateTime    @default(now())
+
+  sessions AuthSession[]
+}
+
+/// A login session. The cookie holds a JWT signed by the server (JWT_SECRET) that carries this
+/// row's id: deleting the row revokes the JWT at once (logout, erasure).
+model AuthSession {
+  id         String     @id @default(uuid())
+  accountId  String
+  account    Account    @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  app        SessionApp
+  expiresAt  DateTime
+  lastUsedAt DateTime   @default(now())
+  createdAt  DateTime   @default(now())
+
+  @@index([accountId])
+}
+
+// ─────────────────────────────────────────── Cart, orders, payment
+
+/// Where a product was added from: feeds the "added to cart" indicator per
+/// recommendation feature. Null means added while browsing or searching.
+enum RecoFeature {
+  POPULAR
+  USUAL
+  BUY_AGAIN
+  SIMILAR
+  REPLACE
+  FOR_YOU
+  COLD_START
+  SEARCH_RERANK
+}
+
+model Cart {
+  id         String     @id @default(uuid())
+  villagerId String     @unique
+  villager   Villager   @relation(fields: [villagerId], references: [id], onDelete: Cascade)
+  items      CartItem[]
+  updatedAt  DateTime   @updatedAt
+}
+
+model CartItem {
+  cartId    String
+  cart      Cart         @relation(fields: [cartId], references: [id], onDelete: Cascade)
+  productId String
+  product   Product      @relation(fields: [productId], references: [id])
+  quantity  Int
+  addedFrom RecoFeature?
+  addedAt   DateTime     @default(now())
+
+  @@id([cartId, productId])
+}
+
+enum OrderStatus {
+  PENDING // checkout started, waiting for the provider's webhook
+  CONFIRMED // set ONLY by the webhook
+  CANCELLED // payment failed
+  EXPIRED // checkout abandoned
+}
+
+enum OrderSource {
+  HISTORY // imported from the provided purchase history (optional, see notes)
+  SITE // placed on Flowshopper
+}
+
+model Order {
+  id          String      @id @default(uuid())
+  /// Null after the villager erased their data: the order is kept on its
+  /// legal basis (accounting) but no longer linked to anyone.
+  villagerId  String?
+  villager    Villager?   @relation(fields: [villagerId], references: [id], onDelete: SetNull)
+  status      OrderStatus @default(PENDING)
+  source      OrderSource @default(SITE)
+  totalCents  Int
+  createdAt   DateTime    @default(now())
+  confirmedAt DateTime?
+
+  items          OrderItem[]
+  payment        Payment?
+  stockMovements StockMovement[]
+
+  @@index([villagerId, createdAt])
+  @@index([status, confirmedAt])
+}
+
+model OrderItem {
+  orderId        String
+  order          Order   @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  productId      String
+  product        Product @relation(fields: [productId], references: [id])
+  quantity       Int
+  unitPriceCents Int // price at the time of the order
+
+  @@id([orderId, productId])
+  @@index([productId])
+}
+
+enum PaymentStatus {
+  PENDING
+  SUCCEEDED
+  FAILED
+  EXPIRED
+}
+
+model Payment {
+  id                String        @id @default(uuid())
+  orderId           String        @unique
+  order             Order         @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  provider          String        @default("stripe")
+  checkoutSessionId String        @unique
+  paymentIntentId   String?       @unique
+  status            PaymentStatus @default(PENDING)
+  amountCents       Int
+  createdAt         DateTime      @default(now())
+  updatedAt         DateTime      @updatedAt
+}
+
+/// Idempotency: the provider's event id is the primary key, so an event
+/// received twice cannot be inserted (and processed) twice.
+model WebhookEvent {
+  id          String    @id // Stripe event id, e.g. "evt_..."
+  type        String
+  receivedAt  DateTime  @default(now())
+  processedAt DateTime?
+  orderId     String?
+
+  @@index([type, receivedAt])
+}
+
+// ─────────────────────────────────────────── Events and analytics
+
+/// One browsing session. `simulated` marks traffic from the simulator so the
+/// back-office can filter it out of product decisions.
+model SiteSession {
+  id          String    @id @default(uuid())
+  villagerId  String?
+  villager    Villager? @relation(fields: [villagerId], references: [id], onDelete: Cascade)
+  simulated   Boolean   @default(false)
+  /// Only a coarse class ("desktop", "phone"), never the full user agent.
+  deviceClass String?
+  startedAt   DateTime  @default(now())
+
+  outbox    OutboxEvent[]
+  analytics AnalyticsEvent[]
+
+  @@index([simulated, startedAt])
+}
+
+enum OutboxStatus {
+  PENDING // waiting for the next batch
+  SENT // accepted by the recommendation service
+  REJECTED // refused: does not follow the contract (see rejectReason)
+  FAILED // service unreachable after the retries (will be retried)
+}
+
+/// Events for the recommendation service, in the format of the contract.
+/// Stored first, then sent in batches (outbox pattern): browsing never waits
+/// for the AI, and the "Data flow" view reads this table.
+model OutboxEvent {
+  id              String       @id @default(uuid())
+  sessionId       String?
+  session         SiteSession? @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  villagerId      String?
+  villager        Villager?    @relation(fields: [villagerId], references: [id], onDelete: Cascade)
+  type            String // event name from CONTRACT.md, e.g. "product_viewed", "reco_dismissed"
+  contractVersion String // e.g. "1.0.0"
+  payload         Json // exact body sent to the AI
+  // Typed copies of a few payload fields, for back-office indicators:
+  recoFeature     RecoFeature?
+  productId       String?
+  simulated       Boolean      @default(false)
+  status          OutboxStatus @default(PENDING)
+  attempts        Int          @default(0)
+  lastError       String?
+  rejectReason    String?
+  createdAt       DateTime     @default(now())
+  sentAt          DateTime?
+
+  @@index([status, createdAt])
+  @@index([recoFeature, type, simulated])
+  @@index([villagerId])
+}
+
+/// Product analytics: how villagers use the store (features used,
+/// discovered, never used). Requires the ANALYTICS consent. Never sent to the AI.
+model AnalyticsEvent {
+  id        String      @id @default(uuid())
+  sessionId String
+  session   SiteSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  name      String // e.g. "feature_used", "feature_discovered"
+  feature   String // store feature, e.g. "compare", "redo_usual_cart", "voice_large_text"
+  props     Json?
+  simulated Boolean     @default(false)
+  createdAt DateTime    @default(now())
+
+  @@index([feature, name, simulated])
+}
+
+// ─────────────────────────────────────────── Erasure ("My data")
+
+enum ErasureStatus {
+  SITE_DONE // site data erased, AI not confirmed yet
+  COMPLETED // the recommendation service confirmed
+}
+
+/// Tracks the propagation of an erasure to the recommendation service, with
+/// retries if it is down. Holds no personal data: only the pseudonym.
+model ErasureRequest {
+  id                String        @id @default(uuid())
+  villagerPseudonym String
+  /// The AI-side identifier to erase. Cleared once the AI confirmed.
+  pendingVillagerId String?
+  status            ErasureStatus @default(SITE_DONE)
+  attempts          Int           @default(0)
+  requestedAt       DateTime      @default(now())
+  completedAt       DateTime?
+
+  @@index([status])
+}

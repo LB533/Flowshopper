@@ -16,16 +16,16 @@ To change a rule, open an issue, agree on it with both teams, and record the out
 
 | Folder | Content | Owner team |
 |---|---|---|
-| `web/site/` | Store | Web |
-| `web/backoffice/` | Nook's back-office | Web |
-| `web/server/` | Site API, payment webhooks, WebSockets, event collection | Web |
+| `frontend/` | Store ([coding rules](frontend/CODING.md)) | Web |
+| `backoffice/` | Nook's back-office | Web |
+| `backend/` | Site API, payment webhooks, WebSockets, event collection ([coding rules](backend/CODING.md)) | Web |
 | `simulator/` | Traffic simulator | Web |
 | `mocks/reco-mock/` | Mock of the recommendation API, used by the Web team | Web |
 | `docs/` | Project documentation | Web |
-| `reco/` | Recommendation system | AI |
-| `reco/eval/` | Recommendation evaluation | AI |
+| `AI/` | Recommendation system | AI |
+| `AI/eval/` | Recommendation evaluation | AI |
 | `mocks/site-mock/` | Mock of the site (events, profiles), used by the AI team | AI |
-| `data/` | Provided CSV files | Both |
+| `Data/` | Provided CSV files, **not committed** (see README.md § Installation) | Both |
 | `CONTRACT.md` | Interface contract between the site and the recommendation system | Both |
 | `DECISIONS.md` | Log of decisions taken by both teams | Both |
 
@@ -33,7 +33,7 @@ The following are **never committed** (see [`.gitignore`](.gitignore)):
 
 - model weights (rebuilt by the training script);
 - build outputs and temporary files;
-- `.env` files (only `.env.example` is committed);
+- `.env` files (only `backend/.env.example` is committed);
 - secrets of any kind (API keys, passwords, tokens);
 - real personal data.
 
@@ -61,8 +61,7 @@ Rules:
 
 - No direct push to `main` or `dev`: every change goes through a Pull Request.
 - `feature/*` and `fix/*` always target `dev`.
-- `main` only receives Pull Requests from `dev`. This is **not checked by a workflow**: the
-  reviewer checks it.
+- `main` only receives Pull Requests from `dev`. The CI fails otherwise (see §6).
 - An urgent fix follows the same path: `fix/*` → `dev` → `main`.
 
 ---
@@ -104,8 +103,9 @@ Rules:
 - The scope is optional, but when present it must be in the list below.
 - A breaking change adds `!` after the type or scope and a `BREAKING CHANGE:` footer.
 
-These rules are checked **locally** by husky + commitlint when you commit, **not in CI**. Never
-use `--no-verify`: with rebase merge, every commit lands on `dev` as it is.
+These rules are checked **locally** by husky + commitlint when you commit, and again by the CI
+on every commit of a Pull Request (see §6). Never use `--no-verify`: with rebase merge, every
+commit lands on `dev` as it is.
 
 ### Types
 
@@ -191,21 +191,41 @@ BREAKING CHANGE: the response items are now objects with "productId" and
 - Fill in the template. If a checklist item does not apply, tick it and mark it "N/A".
 - Add desktop and phone screenshots for any visible change.
 - Open the PR as a **Draft** until it is ready for review.
-- Aim for about 400 changed lines at most, **as a guideline** (excluding `data/`, lock files and
+- Aim for about 400 changed lines at most, **as a guideline** (excluding lock files, migrations and
   notebooks). Explain in the description if a PR is larger.
+
+### Continuous integration
+
+The **CI** workflow ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) runs on every Pull
+Request to `dev` and `main`, and again on every push to it:
+
+| Job | Checks |
+|---|---|
+| Commits, title, target branch and migrations | Every commit message and the PR title follow Conventional Commits (same commitlint rules as the hook); a PR to `main` comes from `dev`; a merged migration is never changed, and new migrations come last ([`backend/CODING.md` § Migrations](backend/CODING.md)) |
+| Backend | `schema.prisma` matches the migrations, Prettier, ESLint (including the rules of [`backend/CODING.md`](backend/CODING.md)), TypeScript, build, unit and integration tests on PostgreSQL, coverage ≥ 60 % |
+| Frontend | ESLint, build (which also checks the types) |
+| AI | The dependencies match `AI/uv.lock`, `AI/requirements.txt` is its up-to-date export, pytest tests of the recommendation API |
+| Docker images | `docker-compose.yml` is valid and the `migrate`, `server`, `site` and `reco` images build |
+
+**A Pull Request is never merged while the CI is red.** GitHub does not block the merge button on
+this repository, so the reviewer checks it. Fix the cause in a new commit (or a fixup commit) rather
+than ignoring a check. The same checks run locally: see README.md § Tests.
 
 ---
 
 ## 7. Code review
 
-- At least **1 approval**, from someone other than the author, preferably from the team that owns
-  the files.
+- **Every** PR needs at least **1 approval from a reviewer who is not its author**, preferably from
+  the team that owns the files. There is no exception: not for small changes, not for repository
+  setup, not for admins. Never merge a PR that only its author has looked at.
 - A contract PR or a `dev` → `main` PR needs at least one approval from **each** team.
 - All conversations must be resolved before merging.
 - Target: a first review within 24 hours on working days.
 
 The reviewer checks that:
 
+- the CI is green;
+- code follows [`backend/CODING.md`](backend/CODING.md) or [`frontend/CODING.md`](frontend/CODING.md);
 - there is no inference about health or abilities;
 - the allergen filter is respected (an unknown allergen field is never safe);
 - no event is collected without the matching consent;
@@ -213,7 +233,7 @@ The reviewer checks that:
 - the site still works without the recommendation service;
 - the documentation is true.
 
-The **author** merges the PR once it is approved.
+The **author** merges the PR once it is approved by someone else.
 
 ---
 
@@ -225,7 +245,8 @@ The **author** merges the PR once it is approved.
 | `dev` → `main` | Merge commit | Marks each delivery of `dev` into `main` |
 
 - Squash merging is disabled.
-- Branches are deleted after merge.
+- Branches are **kept** after merge: never delete a merged `feature/*` or `fix/*` branch, on
+  GitHub or with `git push --delete`. Your local copy can be removed with `git branch -d`.
 - If `dev` breaks after a merge, revert the faulty commit immediately (`git revert`), then fix it
   in a new `fix/*` branch.
 
@@ -260,7 +281,7 @@ The contract version follows SemVer:
 
 ## 11. Definition of Done
 
-- [ ] The PR is approved and merged into `dev`.
+- [ ] The CI is green, and the PR is approved and merged into `dev`.
 - [ ] Tests: unit tests, end-to-end tests if a user journey changes, allergen and cold-start cases
       on the AI side.
 - [ ] Coverage is ≥ 60 %.
@@ -323,13 +344,19 @@ These settings are applied **by hand** by a repository admin.
 
 - Default branch: `dev`.
 - Pull Requests: allow merge commits and rebase merging; disable squash merging.
-- Automatically delete head branches after merge.
+- Leave "Automatically delete head branches" **disabled**: merged branches are kept.
 
 **Rules** (ruleset or branch protection on `main` and `dev`)
 
-- Require a Pull Request before merging, with 1 approval.
+- Require a Pull Request before merging, with 1 approval. The author's own approval does not
+  count, and nobody is allowed to bypass this rule (admins included).
 - Dismiss stale approvals when new commits are pushed.
 - Require conversation resolution before merging.
+- Require the status checks to pass (#29): "Commits, title, target branch and migrations",
+  "Backend (format, lint, types, build, tests)", "Frontend (format, lint, tests, build, e2e)",
+  "AI (dependencies, tests)" and "Docker images". Each test job fails under 60 % of coverage:
+  `npm run coverage` in `backend/` and `frontend/` (the logic, `*.ts`, for the store: its pages are
+  covered by the end-to-end tests), `uv run pytest --cov` in `AI/`.
 - Block force pushes and deletion.
 
 Rulesets on a private repository require GitHub Team or Enterprise. Without them, these rules

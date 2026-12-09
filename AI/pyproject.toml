@@ -1,0 +1,46 @@
+[project]
+name = "flowshopper-reco"
+version = "0.1.0"
+description = "Flowshopper recommendation system: API, models and evaluation"
+requires-python = ">=3.13"
+# The API's dependencies: pandas and joblib read the files written by the training.
+dependencies = [
+    "fastapi>=0.165.0",
+    "joblib>=1.6.0",
+    "pandas>=3.1.2",
+    "uvicorn>=0.55.0",
+]
+
+[dependency-groups]
+dev = [
+    "httpx2>=2.17.0",
+    "nbstripout>=0.9.2",
+    "pytest>=9.2.0",
+    "pytest-cov>=7.1.0",
+]
+# Exploration only: never installed in the API image.
+notebooks = [
+    "ipykernel>=7.4.0",
+    "jupyterlab>=4.6.6",
+    "lightgbm>=4.7.0",
+    "matplotlib>=3.11.2",
+    "pandas>=3.1.2",
+    "scikit-learn>=1.9.1",
+]
+# Training only (python -m reco.buy_again.train): never installed in the API image.
+train = [
+    "lightgbm>=4.7.0",
+    "pandas>=3.1.2",
+    "scikit-learn>=1.9.1",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+
+# `uv run pytest --cov` measures the API and the models; under 60 %, it fails (#29).
+[tool.coverage.run]
+source = ["app", "reco"]
+
+[tool.coverage.report]
+fail_under = 60
