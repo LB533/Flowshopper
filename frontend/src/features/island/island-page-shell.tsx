@@ -10,15 +10,20 @@ type IslandPageShellProps = {
   /**
    * The page in front: the cart link says so on the cart, the search page has its own field.
    */
-  currentPage: 'cart' | 'search' | 'product';
+  currentPage: 'cart' | 'search' | 'product' | 'for-you';
   children: ReactNode;
 };
 
-// The cart and a product are a column; the results need room for the filters and 4 columns.
-const WIDTHS = { cart: 'max-w-4xl', search: 'max-w-6xl', product: 'max-w-4xl' } as const;
+// The cart and a product are a column; the results and the suggestions need room for 4 columns.
+const WIDTHS = {
+  cart: 'max-w-4xl',
+  search: 'max-w-6xl',
+  product: 'max-w-4xl',
+  'for-you': 'max-w-6xl',
+} as const;
 
 /**
- * The frame of the store's pages in the island's look, /cart, /search and /product/<id>
+ * The frame of the store's pages in the island's look, /cart, /search, /product/<id> and /for-you
  * (DECISIONS.md "Cart"): the island blurred behind, the store name on a glass pill that leads back
  * to the island, the cart and the round menu on the right (DECISIONS.md "Round menu"), and the
  * page in a column in front.

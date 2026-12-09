@@ -17,29 +17,40 @@ type PageLinksProps = {
  * if it had the focus, the focus would fall back to the top of the page. So after a change of
  * page started from these links, the focus moves to the link that remains (WCAG 2.4.3).
  */
+// The name of the list whose link was just used ("Pages of Pantry"). Outside the component, so
+// it survives the links being mounted again while the new page loads.
+let changingList: string | null = null;
+
+/** The name of the navigation around the links, which tells the lists apart. */
+function listName(container: HTMLElement | null): string | null {
+  return container?.closest('nav')?.getAttribute('aria-label') ?? null;
+}
+
 export function PageLinks({ page, previousHref, nextHref }: PageLinksProps) {
   const containerRef = useRef<HTMLDivElement>(null);
-  // true between a click on one of the links (mouse or keyboard) and the new page.
-  const isChangingPageRef = useRef(false);
 
   useEffect(() => {
-    if (!isChangingPageRef.current) return;
-    isChangingPageRef.current = false;
     const container = containerRef.current;
+    if (!container || changingList === null || listName(container) !== changingList) return;
+    changingList = null;
     // The link still exists and keeps the focus: nothing to do.
-    if (!container || container.contains(document.activeElement)) return;
+    if (container.contains(document.activeElement)) return;
     container.querySelector('a')?.focus();
   }, [page]);
+
+  function startChange() {
+    changingList = listName(containerRef.current);
+  }
 
   return (
     <div ref={containerRef} className="flex gap-2">
       {previousHref && (
-        <PageLink href={previousHref} onClick={() => (isChangingPageRef.current = true)}>
+        <PageLink href={previousHref} onClick={startChange}>
           Previous products
         </PageLink>
       )}
       {nextHref && (
-        <PageLink href={nextHref} onClick={() => (isChangingPageRef.current = true)}>
+        <PageLink href={nextHref} onClick={startChange}>
           Next products
         </PageLink>
       )}

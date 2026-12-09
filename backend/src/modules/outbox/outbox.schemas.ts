@@ -34,6 +34,15 @@ export const villagerPayloads = {
     }),
   }),
   reco_added_to_cart: productLine.extend({ type: z.enum(RecoFeature) }),
+  // The villager's reactions to a list (§ 4.4), sent by the store (#39). `fallback`: the list
+  // was the store's best sellers, not the AI's.
+  reco_shown: z.object({
+    type: z.enum(RecoFeature),
+    productIds: z.array(productId).min(1).max(50),
+    fallback: z.boolean(),
+  }),
+  reco_clicked: z.object({ type: z.enum(RecoFeature), productId }),
+  reco_dismissed: z.object({ type: z.enum(RecoFeature), productId }),
 };
 
 type CatalogPayloads = typeof catalogPayloads;

@@ -75,9 +75,13 @@ test.describe('product page', () => {
     await expect(page).toHaveURL('/product/T-food-bakery-1');
     await expect(page.getByRole('heading', { level: 1, name: 'Test food-bakery 1' })).toBeVisible();
     await expect(page).toHaveTitle(/Test food-bakery 1/);
-    await expect(page.getByText('Test brand · 500 g · Bakery')).toBeVisible();
-    await expect(page.getByText('25.00 bells per kg')).toBeVisible();
-    await expect(page.getByText('Contains: gluten')).toBeVisible();
+    // Scoped to the product: the suggestions under it (#39) show other prices and allergens.
+    const product = page.getByRole('article', { name: 'Test food-bakery 1' });
+    await expect(product.getByText('Test brand · 500 g · Bakery')).toBeVisible();
+    await expect(product.getByText('25.00 bells per kg')).toBeVisible();
+    await expect(page.getByRole('region', { name: 'Allergens' })).toHaveText(
+      'AllergensContains: gluten',
+    );
     await expect(page.getByText('Nutri-Score: B')).toBeVisible();
     await expect(page.getByRole('row', { name: 'Energy 250 kcal' })).toBeVisible();
     await page.getByRole('button', { name: 'Add Test food-bakery 1 to the cart' }).click();
@@ -99,8 +103,10 @@ test.describe('product page', () => {
 
     await page.goto('/product/T-OUT');
 
-    await expect(page.getByText('Out of stock', { exact: true })).toBeVisible();
-    await expect(page.getByRole('button', { name: /to the cart/ })).toHaveCount(0);
+    const product = page.getByRole('article', { name: 'Test out of stock' });
+    await expect(product.getByText('Out of stock', { exact: true })).toBeVisible();
+    // Only the replacements under it (#39) can be added.
+    await expect(product.getByRole('button', { name: /to the cart/ })).toHaveCount(0);
   });
 
   test('says when the product does not exist', async ({ page }) => {

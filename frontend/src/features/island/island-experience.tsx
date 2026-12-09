@@ -36,9 +36,11 @@ type IslandExperienceProps = {
   children: ReactNode;
   /** The account button of the island bar, read on the server ("Log in" or "Account"). */
   account: ReactNode;
+  /** Shown over the island only, never in a place: "Don't forget…" (#39). */
+  extras?: ReactNode;
 };
 
-export function IslandExperience({ children, account }: IslandExperienceProps) {
+export function IslandExperience({ children, account, extras }: IslandExperienceProps) {
   const router = useRouter();
   const urlSlug = slugFromPathname(usePathname());
   // Desktop, phone or foldable image: changes live when a phone is folded or unfolded.
@@ -139,6 +141,7 @@ export function IslandExperience({ children, account }: IslandExperienceProps) {
           <IslandBar onEnter={enter} account={account} />
           <IslandHint />
           <WhereToBar onEnter={enter} />
+          {extras}
         </>
       )}
 

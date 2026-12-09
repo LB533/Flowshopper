@@ -155,7 +155,15 @@ const fail = (res, status, message, extra = {}) =>
 // seed's demo accounts; the others are created by the sign-up tests (in memory, never saved).
 const DEMO_EMAIL = 'v-0001@nook.test';
 const DEMO_PASSWORD = 'demo-password-1234';
-const accounts = new Map([[DEMO_EMAIL, DEMO_PASSWORD]]);
+// Two accounts for the recommendations (#39): the AI down (the site server's own best sellers,
+// without reasons), and the site server failing (the sections disappear).
+const RECO_DOWN_EMAIL = 'reco-down@nook.test';
+const RECO_BROKEN_EMAIL = 'reco-broken@nook.test';
+const accounts = new Map([
+  [DEMO_EMAIL, DEMO_PASSWORD],
+  [RECO_DOWN_EMAIL, DEMO_PASSWORD],
+  [RECO_BROKEN_EMAIL, DEMO_PASSWORD],
+]);
 // Open sessions: the cookie's value gives the email.
 const sessions = new Map();
 const SESSION_COOKIE = 'fs_store';
@@ -410,6 +418,112 @@ async function handlePreferences(req, res) {
   return ok(res, next);
 }
 
+// GET /recommendations/:type (backend modules/recommendations): the site server's answer, the
+// AI's list or, when the AI cannot answer, its own best sellers (`fallback: true`, no reason).
+// The demo account has a history; a new account has none, so its personal lists are the
+// fallback and its cold start list answers. A visitor gets the non-personal lists only.
+const PERSONAL = new Set(['BUY_AGAIN', 'USUAL', 'FOR_YOU']);
+const TYPE_OF_PATH = {
+  popular: 'POPULAR',
+  'cold-start': 'COLD_START',
+  'buy-again': 'BUY_AGAIN',
+  usual: 'USUAL',
+  'for-you': 'FOR_YOU',
+  similar: 'SIMILAR',
+  replace: 'REPLACE',
+};
+const reason = (reasonCode, reasonParams, text) => ({ reasonCode, reasonParams, reason: text });
+const AI_LISTS = {
+  POPULAR: ['T-food-pantry-1', 'T-food-pantry-2', 'T-food-pantry-3', 'T-food-pantry-4'].map(
+    (id, i) => [
+      id,
+      reason(
+        'BEST_SELLER',
+        { count: 40 - i, days: 30 },
+        `Bought ${40 - i} times on the island in the last 30 days`,
+      ),
+    ],
+  ),
+  COLD_START: ['T-food-fruits-vegetables-1', 'T-food-fruits-vegetables-2'].map((id) => [
+    id,
+    reason(
+      'BEST_SELLER',
+      { count: 25, days: 30 },
+      'Bought 25 times on the island in the last 30 days',
+    ),
+  ]),
+  BUY_AGAIN: ['T-food-dairy-eggs-1', 'T-food-fruits-vegetables-3', 'T-food-pantry-5'].map((id) => [
+    id,
+    reason('STREAK', { orders: 3 }, 'You bought it in your last 3 orders'),
+  ]),
+  USUAL: ['T-food-dairy-eggs-1', 'T-food-dairy-eggs-2', 'T-food-pantry-5'].map((id) => [
+    id,
+    reason('FREQUENT', { count: 3, orders: 4 }, 'In 3 of your last 4 orders'),
+  ]),
+  FOR_YOU: ['T-food-snacks-sweets-1', 'T-food-snacks-sweets-2'].map((id) => [
+    id,
+    reason('ALSO_BOUGHT', { villagers: 12 }, 'Villagers who buy Test food-pantry 5 also buy this'),
+  ]),
+};
+const NO_REASON = { reasonCode: null, reasonParams: null, reason: null };
+
+// What the site server lets through: in stock, never a declared allergen nor unknown allergens.
+function showable(item, allergens) {
+  if (item.stock.status === 'OUT_OF_STOCK') return false;
+  if (allergens.length === 0) return true;
+  return item.allergenStatus === 'KNOWN' && !item.allergens.some((a) => allergens.includes(a));
+}
+
+function handleRecommendations(req, res, url, path) {
+  const type = TYPE_OF_PATH[path.slice('/recommendations/'.length)];
+  if (!type) return fail(res, 400, 'Invalid request');
+  const email = sessionEmail(req);
+  if (email === RECO_BROKEN_EMAIL) return fail(res, 500, 'Internal error');
+  const productId = url.searchParams.get('productId');
+  const subject = productId ? PRODUCTS.find((item) => item.id === productId) : undefined;
+  if ((type === 'SIMILAR' || type === 'REPLACE') && !subject)
+    return fail(res, 404, 'Product not found');
+  const declared = email ? (preferences.get(email) ?? NOTHING_DECLARED) : NOTHING_DECLARED;
+  const limit = Number(url.searchParams.get('limit')) || declared.suggestionLimit;
+  // The demo account has a history; a new account and a visitor have none.
+  const hasHistory = email === DEMO_EMAIL;
+  const aiDown = email === RECO_DOWN_EMAIL || (PERSONAL.has(type) && !hasHistory);
+  let entries;
+  if (type === 'SIMILAR' || type === 'REPLACE') {
+    // The same shelf, from facts of the catalog (the fallback: the same shelf's best sellers).
+    entries = PRODUCTS.filter(
+      (item) => item.categoryId === subject.categoryId && item.id !== subject.id,
+    ).map((item) => [
+      item.id,
+      reason('SAME_KIND', {}, 'Same shelf, Nutri-Score B, like this product'),
+    ]);
+  } else if (aiDown) {
+    entries = PRODUCTS.filter((item) => item.categoryId === 'food-pantry').map((item) => [
+      item.id,
+      NO_REASON,
+    ]);
+  } else {
+    entries = AI_LISTS[type];
+  }
+  const items = entries
+    .map(([id, why]) => ({ product: PRODUCTS.find((item) => item.id === id), why }))
+    .filter(
+      ({ product }) => product && showable(product, declared.allergens) && product.id !== productId,
+    )
+    .slice(0, limit)
+    .map(({ product, why }) => ({ product: listItem(product), ...(aiDown ? NO_REASON : why) }));
+  return ok(res, { type, fallback: aiDown, items });
+}
+
+// POST /recommendations/reactions: taken and forgotten, like for a villager without consent.
+async function handleReactions(req, res) {
+  const body = await readBody(req);
+  if (!Array.isArray(body.reactions) || body.reactions.length === 0) {
+    return fail(res, 400, 'Invalid request');
+  }
+  return send(res, 202, { success: true, code: 202, data: null });
+}
+
 // GET /me/data (backend modules/me-data): what the site server holds about the villager. The
 // demo account arrived in July and has three orders, newest first; a new account has none.
 const DEMO_ORDERS = [
@@ -572,6 +686,12 @@ createServer(async (req, res) => {
 
   if (path === '/cart' || path.startsWith('/cart/')) return handleCart(req, res, path);
   if (path === '/me/preferences') return handlePreferences(req, res);
+  if (req.method === 'POST' && path === '/recommendations/reactions') {
+    return handleReactions(req, res);
+  }
+  if (req.method === 'GET' && path.startsWith('/recommendations/')) {
+    return handleRecommendations(req, res, url, path);
+  }
   if (path === '/me/data') return handleMyData(req, res);
   if (req.method === 'POST' && path === '/checkout') return handleCheckout(req, res);
   if (req.method === 'GET' && path.startsWith('/orders/')) return handleOrder(req, res, path);

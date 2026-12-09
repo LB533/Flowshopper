@@ -78,6 +78,11 @@ page").
   (`features/search/`). `/search` keeps the words,
   filters, sort and page in the URL (`search-params.ts`), reads `GET /products` with the session
   (the AI may reorder), and applies the filters with "Show results" only.
+- **Suggestions** (#39, DECISIONS.md "Suggestions in the store"): `features/recommendations/`
+  reads `GET /recommendations/<type>` on the server with the session (`readRecoList`, null when
+  there is nothing worth showing). `/for-you` shows the lists, the island the "Don't forget…"
+  card, the product page "You might also like…" or "Replace with…". Reactions go in batches to
+  `POST /recommendations/reactions`; "Add" passes the list as `addedFrom`.
 - **Never**: redraw the island in code, add characters, invent texts, prices or names. Keep the
   placeholders `[STORE NAME]`, the place names (`Category 1`…) and `[...]`; prices come from the
   catalog.

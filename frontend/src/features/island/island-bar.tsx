@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { CartBadge } from '@/features/cart/cart-badge';
 import { PLACES } from './places';
@@ -15,8 +16,8 @@ type WhereToBarProps = {
 
 /**
  * The top of the island: no bar across it, so the island shows from edge to edge. The store name
- * on a glass pill on the left; on the right, the cart and the round menu, which holds the search,
- * the places and the account (DECISIONS.md "Round menu").
+ * on a glass pill on the left; on the right, "For you" (#39), the cart and the round menu, which
+ * holds the search, the places and the account (DECISIONS.md "Round menu").
  */
 export function IslandBar({ onEnter, account }: IslandBarProps) {
   return (
@@ -25,6 +26,14 @@ export function IslandBar({ onEnter, account }: IslandBarProps) {
         [STORE NAME]
       </h1>
       <div className="pointer-events-auto flex items-center gap-2">
+        {/* The suggestions (#39). On a phone, in the round menu: the top is too narrow. */}
+        <Link
+          href="/for-you"
+          className="flex h-12 items-center gap-2 rounded-full px-5 font-display text-island-ui font-semibold island-glass phone:hidden"
+        >
+          <span aria-hidden="true">✦</span>
+          For you
+        </Link>
         <CartBadge look="action" />
         <SiteMenu account={account} onEnterPlace={onEnter} />
       </div>

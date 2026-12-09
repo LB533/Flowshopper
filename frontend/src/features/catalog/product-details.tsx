@@ -4,6 +4,7 @@ import { connection } from 'next/server';
 import { cache, type CSSProperties, type ReactNode } from 'react';
 import { AddToCartButton } from '@/features/cart/add-to-cart-button';
 import { placeOfCategory, placePath } from '@/features/island/places';
+import { ProductSuggestions } from '@/features/recommendations/product-suggestions';
 import { apiGet } from '@/lib/api/server';
 import { formatBells, formatQuantity, formatUnitPrice } from '@/lib/format';
 import { RetryButton } from '@/ui/retry-button';
@@ -196,6 +197,9 @@ function ProductView({ product }: { product: Product }) {
           )}
         </section>
       </div>
+
+      {/* Suggestions (#39): streamed after the product, absent when there are none. */}
+      <ProductSuggestions product={product} />
     </ProductPanel>
   );
 }
