@@ -58,11 +58,10 @@ Two separate consents (#31), each given or withdrawn on its own (`POST /me/conse
   latest row is the current choice.
 - **Withdrawing PERSONALIZATION** deletes the villager's events not sent yet and asks the AI to
   erase the villager (§ 5).
-- **In the store**: "Your privacy choices", in the Settings tab of `/account`
+- **In the store**: "Your privacy choices", on the welcome page right after the sign-up, under
+  the onboarding questions, and in the Settings tab of `/account`
   (`frontend/src/features/profile/privacy-choices.tsx`). Two separate choices, "No, refuse" until
-  the villager says yes, each saved at once with the text version `store-1.0`. They are not asked
-  at sign-up yet (§ 8): until the villager opens Settings, they get the non-personal suggestions
-  only.
+  the villager says yes, each saved at once with the text version `store-1.0`.
 
 ## 4. Pseudonymization and roles
 
@@ -134,7 +133,6 @@ tied to the villager.
 
 | Limit | Consequence | Next step |
 |---|---|---|
-| The consents are not asked at sign-up | A villager who never opens Settings gets no personal suggestion and sends no usage event | Ask them in the onboarding |
 | No retention period is enforced | Expired login sessions, orders and events stay until erasure | A cleanup job, and the legal period for orders |
 | The register of § 1 is not shown in the store | The villager does not read why each data is kept | A privacy page in the store |
 | The back-office has no screens | The roles of § 4 are checked by the API only | Build `backoffice/` |
