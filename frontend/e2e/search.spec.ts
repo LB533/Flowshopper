@@ -45,6 +45,39 @@ test.describe('search', () => {
     await expect(results(page)).toHaveCount(2);
   });
 
+  test('tells the site server about the search and the product opened from it', async ({
+    page,
+  }) => {
+    // Kept only with the PERSONALIZATION consent: the site server decides, the browser sends.
+    const sent = (type: string) =>
+      page.waitForRequest(
+        (request) =>
+          request.method() === 'POST' &&
+          request.url().endsWith('/recommendations/reactions') &&
+          JSON.stringify(request.postDataJSON()).includes(type),
+      );
+    const search = sent('search_performed');
+    await page.goto('/search?q=juices');
+    expect((await search).postDataJSON()).toMatchObject({
+      reactions: expect.arrayContaining([
+        { type: 'search_performed', payload: { query: 'juices', resultCount: 2 } },
+      ]),
+    });
+
+    const view = sent('product_viewed');
+    await page.getByRole('link', { name: DRINK_1 }).click();
+    await expect(page).toHaveURL('/product/T-beverages-juices-smoothies-1?from=search');
+    expect((await view).postDataJSON()).toMatchObject({
+      // Sent with the suggestions shown under the product: the reactions of one moment go together.
+      reactions: expect.arrayContaining([
+        {
+          type: 'product_viewed',
+          payload: { productId: 'T-beverages-juices-smoothies-1', source: 'search' },
+        },
+      ]),
+    });
+  });
+
   test('leaves out an allergen, and Back comes back to the search before', async ({ page }) => {
     await page.goto('/search?q=juices');
     await openFilters(page);

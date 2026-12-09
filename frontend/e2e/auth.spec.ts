@@ -41,7 +41,7 @@ test.describe('login and sign-up', () => {
     await expect(page).toHaveURL('/login?next=%2Fproduct%2FT-food-bakery-1');
     await logIn(page, DEMO_EMAIL, DEMO_PASSWORD);
 
-    await expect(page).toHaveURL('/product/T-food-bakery-1');
+    await expect(page).toHaveURL(/\/product\/T-food-bakery-1(\?from=\w+)?$/);
     await openMenu(page);
     await expect(page.getByText(DEMO_EMAIL)).toBeVisible();
 
@@ -209,7 +209,7 @@ test.describe('login and sign-up', () => {
 
     await page.goto('/login?next=/product/T-OUT');
 
-    await expect(page).toHaveURL('/product/T-OUT');
+    await expect(page).toHaveURL(/\/product\/T-OUT(\?from=\w+)?$/);
   });
 
   test('never sends the villager to another site after logging in', async ({ page }) => {

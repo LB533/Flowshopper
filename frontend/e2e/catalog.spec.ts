@@ -72,7 +72,7 @@ test.describe('product page', () => {
 
     await page.getByRole('link', { name: 'Test food-bakery 1' }).click();
 
-    await expect(page).toHaveURL('/product/T-food-bakery-1');
+    await expect(page).toHaveURL('/product/T-food-bakery-1?from=category');
     await expect(page.getByRole('heading', { level: 1, name: 'Test food-bakery 1' })).toBeVisible();
     await expect(page).toHaveTitle(/Test food-bakery 1/);
     // Scoped to the product: the suggestions under it (#39) show other prices and allergens.

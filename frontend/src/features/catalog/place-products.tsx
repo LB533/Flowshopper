@@ -151,7 +151,7 @@ function ProductSection({ categoryId, name, products, total, page, path }: Produ
     <>
       <div className="grid grid-cols-2 gap-3 @sm:grid-cols-3 @3xl:grid-cols-4 @3xl:gap-4">
         {products.map((product) => (
-          <ProductCard key={product.id} product={product} />
+          <ProductCard key={product.id} product={product} from="category" />
         ))}
       </div>
       {pages > 1 && (

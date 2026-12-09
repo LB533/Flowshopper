@@ -48,7 +48,7 @@ test.describe('preferences', () => {
     await page.getByRole('checkbox', { name: /I can't see well/ }).check();
     await page.getByRole('button', { name: 'Finish' }).click();
 
-    await expect(page).toHaveURL('/product/T-food-bakery-1');
+    await expect(page).toHaveURL(/\/product\/T-food-bakery-1(\?from=\w+)?$/);
     await page.goto('/account/preferences');
     await expect(page.getByRole('checkbox', { name: 'Milk' })).toBeChecked();
     await expect(page.getByRole('checkbox', { name: 'Vegan' })).toBeChecked();

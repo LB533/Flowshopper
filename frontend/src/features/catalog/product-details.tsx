@@ -4,6 +4,7 @@ import { connection } from 'next/server';
 import { cache, type CSSProperties, type ReactNode } from 'react';
 import { AddToCartButton } from '@/features/cart/add-to-cart-button';
 import { placeOfCategory, placePath } from '@/features/island/places';
+import { ProductViewed } from '@/features/recommendations/browsing-events';
 import { ProductSuggestions } from '@/features/recommendations/product-suggestions';
 import { apiGet } from '@/lib/api/server';
 import { formatBells, formatQuantity, formatUnitPrice } from '@/lib/format';
@@ -75,6 +76,7 @@ function ProductView({ product }: { product: Product }) {
 
   return (
     <ProductPanel>
+      <ProductViewed productId={product.id} />
       {/* Back to the place of the island that shows this product, or to the island. */}
       <Link href={place ? placePath(place.slug) : '/'} className={BACK_LINK}>
         <span aria-hidden="true">←&nbsp;</span>
