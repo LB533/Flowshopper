@@ -137,5 +137,4 @@ tied to the villager.
 | Limit | Consequence | Next step |
 |---|---|---|
 | No retention period is enforced | Expired login sessions, orders and events stay until erasure | A cleanup job, and the legal period for orders |
-| The back-office has no screens | The roles of § 4 are checked by the API only | Build `backoffice/` |
 | The provided purchase history is used for training as given | Villagers of the history did not consent in the store | Out of the project's scope: the data is provided for it |

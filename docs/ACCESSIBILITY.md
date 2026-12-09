@@ -22,7 +22,7 @@ The profiles the store is designed and tested for:
 
 ## 2. Conventions applied: the table of the audit
 
-The audit of #51, on the store (the back-office has no interface yet, § 5). "Checked by" names
+The audit of #51, on the store (the back-office: § 5). "Checked by" names
 the end-to-end test that fails when the convention is broken; every test runs on the four screen
 shapes of `playwright.config.ts` (desktop, phone portrait, phone landscape, open foldable).
 
@@ -95,14 +95,18 @@ Run them locally: `cd frontend && npm run build:e2e && npm run e2e`.
 
 ## 5. Back-office
 
-**No interface yet.** The back-office has its routes on the site server
-(`backend/src/modules/backoffice*`: sales and stock, villager data, data flow, use of the
-suggestions), but the screens of `backoffice/` are not built. When they are, they need:
+The back-office is in the store, under `/backoffice` (`frontend/src/features/backoffice/`):
 
-- each chart with an equivalent data table (`<table>`, `<caption>`, `<th scope>`), or the table
-  alone;
-- the live updates announced politely (`aria-live="polite"`), never moving the focus;
-- the same automated checks as the store (§ 4).
+- each chart is for the eye only (`aria-hidden`) and writes its values next to its bars; the
+  same values are in the table under it (`<table>`, `<caption>`, `<th scope>`), from the same
+  result;
+- the menu of the views is a `nav` with `aria-current`; the forms (login, period, search) have
+  visible labels and announce their errors (`role="alert"`);
+- the same automated checks as the store (§ 4): `e2e/backoffice.spec.ts` runs axe on every view,
+  on the four screen shapes.
+
+Not done yet: live updates (when they come, announced politely with `aria-live="polite"`, never
+moving the focus).
 
 ## 6. Known limits
 
@@ -110,5 +114,4 @@ suggestions), but the screens of `backoffice/` are not built. When they are, the
 |---|---|---|
 | No screen reader test yet | Screen reader users | #52 |
 | No check on a real phone yet | Everyone on a phone | #52 |
-| The back-office has no interface, so nothing is audited there | The staff | Build `backoffice/`, then audit it (§ 5) |
 | The display needs apply once logged in: a visitor gets the default display (the browser's zoom and text size still work) | Visitors who see poorly or press with difficulty | — |
