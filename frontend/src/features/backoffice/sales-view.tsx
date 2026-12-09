@@ -4,6 +4,7 @@ import { BarChart } from './bar-chart';
 import { periodQuery, type Period } from './backoffice-logic';
 import { salesSchema, type RankedProduct } from './backoffice.schemas';
 import { Failure } from './failure';
+import { LiveUpdates } from './live-updates';
 import { BUTTON, CELL, FIELD, HEAD_CELL, NUMBER_CELL, PANEL, TABLE } from './styles';
 
 /**
@@ -17,6 +18,7 @@ export async function SalesView({ period }: { period: Period }) {
   });
   return (
     <>
+      <LiveUpdates />
       <form method="get" className="flex flex-wrap items-end gap-4">
         <label className="flex flex-col gap-1">
           <span className="font-semibold">From</span>

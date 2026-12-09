@@ -105,8 +105,9 @@ The back-office is in the store, under `/backoffice` (`frontend/src/features/bac
 - the same automated checks as the store (§ 4): `e2e/backoffice.spec.ts` runs axe on every view,
   on the four screen shapes.
 
-Not done yet: live updates (when they come, announced politely with `aria-live="polite"`, never
-moving the focus).
+- live updates (#44) on Sales and Stock: a paid order or a stock change reads the view again
+  and is announced politely (`role="status"`, `aria-live="polite"`), never moving the focus; the
+  view says whether live updates are on.
 
 ## 6. Known limits
 
