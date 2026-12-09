@@ -68,7 +68,7 @@ test.describe('back-office', () => {
 
   test('a data steward finds a villager by pseudonym, never by email', async ({ page }) => {
     await logIn(page, STAFF.data);
-    await expect(menu(page).getByRole('link')).toHaveText(['Villager data']);
+    await expect(menu(page).getByRole('link')).toHaveText(['Villager data', 'Data flow']);
 
     await menu(page).getByRole('link', { name: 'Villager data' }).click();
     await page.getByLabel('Pseudonym').fill('7F3A');
@@ -81,6 +81,21 @@ test.describe('back-office', () => {
       'Given',
     );
     await expect(page.getByText('@')).toHaveCount(1); // the staff member's own email only
+  });
+
+  test('a data steward reads the data flow to the AI', async ({ page }) => {
+    await logIn(page, STAFF.data);
+    await menu(page).getByRole('link', { name: 'Data flow' }).click();
+
+    await expect(
+      page.getByRole('table', { name: 'Events for the AI by status' }).getByRole('row', {
+        name: 'Sent 1,200',
+      }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole('table', { name: 'Latest events that failed or were refused' }),
+    ).toContainText('timeout');
+    await expect(page.getByText('1 erasure waits for the AI to confirm')).toBeVisible();
   });
 
   test('a product analyst reads the usage, real or simulated', async ({ page }) => {
@@ -103,6 +118,7 @@ test.describe('back-office', () => {
       'Sales',
       'Stock',
       'Villager data',
+      'Data flow',
       'Recommendations and usage',
     ]);
 
@@ -118,6 +134,7 @@ test.describe('back-office', () => {
     '/backoffice/sales',
     '/backoffice/stock',
     '/backoffice/villagers?q=7F3A&pseudonym=Villager-7F3A9C1B',
+    '/backoffice/flow',
     '/backoffice/usage',
   ]) {
     test(`has no accessibility violation on ${path}`, async ({ page }) => {

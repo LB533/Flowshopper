@@ -3,7 +3,7 @@ import {
   requireBackofficeDataAuth,
   requireBackofficeDataRole,
 } from '../../middlewares/backoffice-data-auth.js';
-import { getCustomer, getCustomers, getUsage } from './backoffice-data.controller.js';
+import { getCustomer, getCustomers, getDataFlow, getUsage } from './backoffice-data.controller.js';
 
 export const backofficeDataRouter = Router();
 
@@ -22,3 +22,5 @@ backofficeDataRouter.get(
 );
 
 backofficeDataRouter.get('/usage', requireBackofficeDataRole('PRODUCT_ANALYST', 'ADMIN'), getUsage);
+
+backofficeDataRouter.get('/flow', requireBackofficeDataRole('DATA_STEWARD', 'ADMIN'), getDataFlow);

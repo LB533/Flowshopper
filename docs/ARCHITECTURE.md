@@ -53,7 +53,7 @@ flowchart LR
 | Recommendation API mock | `mocks/reco-mock/` | Node.js | The same routes from fixed rules on `Data/`, and four modes to test the fallback (README.md § Launch) |
 | Traffic simulator | `backend/scripts/simulator/` | Node.js | Villagers that browse, fill a cart and order through the site API, marked as simulated ([SIMULATOR.md](SIMULATOR.md)) |
 | Payment | `backend/src/modules/payment/` | Stripe Checkout, test mode | [PAYMENT.md](PAYMENT.md) |
-| Back-office | `frontend/src/features/backoffice/` (`/backoffice`), API in `backend/src/modules/backoffice*` | — | Sales, stock, villager data and use of the suggestions, each for its roles; data flow: no route yet (§ Known limits) |
+| Back-office | `frontend/src/features/backoffice/` (`/backoffice`), API in `backend/src/modules/backoffice*` | — | Sales, stock, villager data, data flow to the AI and use of the suggestions, each for its roles |
 
 ## Data flows
 
@@ -482,7 +482,6 @@ Machine 2: TODO, the same commands before and after (`git checkout e8ba6e4` for 
 
 | Limit | Consequence | Next step |
 |---|---|---|
-| The back-office has no "Data flow" view | What was sent to the AI is only in the database | A route and a screen |
 | The store does not listen to the real-time messages | The order page asks for the status every 2 s instead (at most 15 times) | Connect the store to Socket.IO |
 | The events of the store's browsing (`product_viewed`, `search_performed`, `reco_shown`, `reco_clicked`, `reco_dismissed`) are not sent | The AI learns only from carts, orders and preferences | § Data flows > Events for the AI |
 | One site server instance is assumed | The attempts limit and the best sellers cache are in memory; two instances could send the same batch of events | A shared store (PostgreSQL or Redis) before scaling |

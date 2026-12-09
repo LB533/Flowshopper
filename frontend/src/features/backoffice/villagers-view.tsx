@@ -131,7 +131,7 @@ async function Details({ pseudonym }: { pseudonym: string }) {
       {purchases.length === 0 ? (
         <p>No paid order.</p>
       ) : (
-        <div className="overflow-x-auto">
+        <>
           <table className={TABLE}>
             <caption className="sr-only">Paid orders, newest first</caption>
             <thead>
@@ -159,7 +159,7 @@ async function Details({ pseudonym }: { pseudonym: string }) {
               ))}
             </tbody>
           </table>
-        </div>
+        </>
       )}
     </section>
   );

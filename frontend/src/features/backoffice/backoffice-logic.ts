@@ -24,6 +24,12 @@ export const VIEWS = [
     roles: ['ADMIN', 'DATA_STEWARD'],
   },
   {
+    id: 'flow',
+    name: 'Data flow',
+    session: 'backoffice-data',
+    roles: ['ADMIN', 'DATA_STEWARD'],
+  },
+  {
     id: 'usage',
     name: 'Recommendations and usage',
     session: 'backoffice-data',

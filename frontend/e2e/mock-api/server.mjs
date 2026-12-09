@@ -676,6 +676,37 @@ function handleBackoffice(req, res, path, url) {
       ],
     });
   }
+  if (path === '/backoffice-data/flow') {
+    if (!canSeeVillagers) return fail(res, 403, 'Not allowed');
+    return ok(res, {
+      simulated: url.searchParams.get('simulated') === 'true',
+      byStatus: [
+        { status: 'FAILED', count: 1 },
+        { status: 'PENDING', count: 4 },
+        { status: 'SENT', count: 1200 },
+      ],
+      byType: [
+        { type: 'cart_item_added', status: 'SENT', count: 900 },
+        { type: 'order_confirmed', status: 'FAILED', count: 1 },
+      ],
+      recentProblems: [
+        {
+          id: 'E-1',
+          type: 'order_confirmed',
+          status: 'FAILED',
+          attempts: 3,
+          lastError: 'timeout',
+          rejectReason: null,
+          createdAt: '2026-12-08T10:00:00.000Z',
+        },
+      ],
+      oldestWaitingAt: '2026-12-08T09:00:00.000Z',
+      erasures: [
+        { status: 'COMPLETED', count: 2 },
+        { status: 'SITE_DONE', count: 1 },
+      ],
+    });
+  }
   if (path === '/backoffice-data/usage') {
     if (!['ADMIN', 'PRODUCT_ANALYST'].includes(staff.role)) return fail(res, 403, 'Not allowed');
     const simulated = url.searchParams.get('simulated') === 'true';

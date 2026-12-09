@@ -92,3 +92,27 @@ export const usageSchema = z.object({
 });
 
 export type Usage = z.infer<typeof usageSchema>;
+
+export const OUTBOX_STATUSES = ['PENDING', 'SENT', 'REJECTED', 'FAILED'] as const;
+
+export const dataFlowSchema = z.object({
+  byStatus: z.array(z.object({ status: z.enum(OUTBOX_STATUSES), count: z.number().int() })),
+  byType: z.array(
+    z.object({ type: z.string(), status: z.enum(OUTBOX_STATUSES), count: z.number().int() }),
+  ),
+  recentProblems: z.array(
+    z.object({
+      id: z.string(),
+      type: z.string(),
+      status: z.enum(OUTBOX_STATUSES),
+      attempts: z.number().int(),
+      lastError: z.string().nullable(),
+      rejectReason: z.string().nullable(),
+      createdAt: z.string(),
+    }),
+  ),
+  oldestWaitingAt: z.string().nullable(),
+  erasures: z.array(z.object({ status: z.string(), count: z.number().int() })),
+});
+
+export type DataFlow = z.infer<typeof dataFlowSchema>;

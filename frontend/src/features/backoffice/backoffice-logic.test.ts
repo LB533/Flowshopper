@@ -7,10 +7,11 @@ describe('viewsFor and canOpen', () => {
       'sales',
       'stock',
       'villagers',
+      'flow',
       'usage',
     ]);
     expect(viewsFor('STORE_MANAGER').map((view) => view.id)).toEqual(['sales', 'stock']);
-    expect(viewsFor('DATA_STEWARD').map((view) => view.id)).toEqual(['villagers']);
+    expect(viewsFor('DATA_STEWARD').map((view) => view.id)).toEqual(['villagers', 'flow']);
     expect(viewsFor('PRODUCT_ANALYST').map((view) => view.id)).toEqual(['usage']);
     expect(canOpen('STORE_MANAGER', 'villagers')).toBe(false);
     expect(canOpen('DATA_STEWARD', 'villagers')).toBe(true);
