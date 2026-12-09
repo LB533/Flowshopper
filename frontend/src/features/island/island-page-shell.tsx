@@ -5,6 +5,7 @@ import { CartBadge } from '@/features/cart/cart-badge';
 import { CartStatus } from '@/features/cart/cart-status';
 import { IslandBackdrop } from './island-backdrop';
 import { SiteMenu } from './site-menu';
+import { STORE_NAME } from '@/lib/store-name';
 
 type IslandPageShellProps = {
   /**
@@ -38,7 +39,7 @@ export function IslandPageShell({ currentPage, children }: IslandPageShellProps)
           className="flex h-12 items-center rounded-full px-5 font-display text-island-brand font-semibold tracking-wide island-glass phone:px-4 phone:text-island-lead"
         >
           <span aria-hidden="true">←&nbsp;</span>
-          [STORE NAME]
+          {STORE_NAME}
           <span className="sr-only">, back to the island</span>
         </Link>
         <div className="flex items-center gap-2">

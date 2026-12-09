@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { Inter, Outfit } from 'next/font/google';
 import { DisplayPreferences } from '@/features/preferences/display-preferences';
 import './globals.css';
+import { STORE_NAME } from '@/lib/store-name';
 
 // Text font of the store (SPEC § 4, DECISIONS.md "Island home page").
 const inter = Inter({
@@ -18,7 +19,7 @@ const outfit = Outfit({
 });
 
 export const metadata: Metadata = {
-  title: { default: '[STORE NAME]', template: '%s · [STORE NAME]' },
+  title: { default: STORE_NAME, template: `%s · ${STORE_NAME}` },
   description: 'The online store of the island',
 };
 

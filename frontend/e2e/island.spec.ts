@@ -9,18 +9,18 @@ test.describe('island home page', () => {
   test('shows the island with its places and an empty cart', async ({ page }) => {
     await page.goto('/');
 
-    await expect(page.getByRole('heading', { level: 1, name: '[STORE NAME]' })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1, name: "Nook's Island" })).toBeVisible();
     await expect(page.getByRole('img', { name: /Illustrated island of the store/ })).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Enter New arrivals' })).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Go to The market' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Enter Cradle & Paw' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Go to Orchard Market' })).toBeVisible();
     await expect(page.getByText('Cart: 0 items')).toBeAttached();
   });
 
   test('enters a house, adds a product, and Back returns to the island', async ({ page }) => {
     await page.goto('/');
 
-    await enterPlace(page, 'Category 2');
-    const title = page.getByRole('heading', { level: 1, name: 'Category 2' });
+    await enterPlace(page, 'Driftwood Home');
+    const title = page.getByRole('heading', { level: 1, name: 'Driftwood Home' });
     await expect(title).toBeVisible({ timeout: 5000 });
     await expect(title).toBeFocused();
     await expect(page).toHaveURL('/place/category-2');
@@ -29,34 +29,34 @@ test.describe('island home page', () => {
     await page.goBack();
 
     await expect(page).toHaveURL('/');
-    await expect(page.getByRole('heading', { level: 1, name: '[STORE NAME]' })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1, name: "Nook's Island" })).toBeVisible();
     await expect(page.getByText('Cart: 1 item')).toBeAttached();
   });
 
   test('leaves the market with its own button', async ({ page }) => {
     await page.goto('/');
 
-    await enterPlace(page, 'The market');
-    await expect(page.getByRole('heading', { level: 1, name: 'The market' })).toBeVisible({
+    await enterPlace(page, 'Orchard Market');
+    await expect(page.getByRole('heading', { level: 1, name: 'Orchard Market' })).toBeVisible({
       timeout: 5000,
     });
     await page.getByRole('button', { name: 'Back to the island' }).click();
 
     await expect(page).toHaveURL('/');
-    await expect(page.getByRole('heading', { level: 1, name: '[STORE NAME]' })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1, name: "Nook's Island" })).toBeVisible();
   });
 
   test('goes to the campfire and back to the island', async ({ page }) => {
     await page.goto('/');
 
-    await enterPlace(page, 'Category 3');
-    await expect(page.getByRole('heading', { level: 1, name: 'Category 3' })).toBeVisible({
+    await enterPlace(page, 'Ember Campfire');
+    await expect(page.getByRole('heading', { level: 1, name: 'Ember Campfire' })).toBeVisible({
       timeout: 5000,
     });
     await page.getByRole('button', { name: 'Back to the island' }).click();
 
     await expect(page).toHaveURL('/');
-    await expect(page.getByRole('button', { name: 'Go to Category 3' })).toBeFocused();
+    await expect(page.getByRole('button', { name: 'Go to Ember Campfire' })).toBeFocused();
   });
 
   test('opens a place from a direct link, without products for Our story', async ({ page }) => {
@@ -79,10 +79,10 @@ test.describe('island home page', () => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.goto('/');
 
-    await enterPlace(page, 'New arrivals');
+    await enterPlace(page, 'Cradle & Paw');
 
     // No 2.6 s camera: the interior is there at once.
-    await expect(page.getByRole('heading', { level: 1, name: 'New arrivals' })).toBeVisible({
+    await expect(page.getByRole('heading', { level: 1, name: 'Cradle & Paw' })).toBeVisible({
       timeout: 1000,
     });
   });

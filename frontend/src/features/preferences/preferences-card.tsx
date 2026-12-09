@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { LeafIcon } from '@/features/auth/account-icons';
+import { STORE_NAME } from '@/lib/store-name';
 
 type PreferencesCardProps = { children: ReactNode };
 
@@ -20,7 +21,7 @@ export function PreferencesCard({ children }: PreferencesCardProps) {
         className="inline-flex h-island-target items-center gap-2.5 self-start rounded-full border-2 border-account-card-edge pr-4 pl-3 font-display text-island-lead text-account-green"
       >
         <LeafIcon />
-        [STORE NAME]
+        {STORE_NAME}
         <span className="sr-only">, back to the island</span>
       </Link>
       {children}

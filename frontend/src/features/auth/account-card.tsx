@@ -3,6 +3,7 @@ import { Suspense, type ReactNode } from 'react';
 import { IslandDrawing, LeafIcon, TentDrawing } from './account-icons';
 import type { AuthMode } from './auth-form-logic';
 import { AuthTabs, AuthTabsFromUrl } from './auth-tabs';
+import { STORE_NAME } from '@/lib/store-name';
 
 type AccountCardProps = {
   mode: AuthMode;
@@ -52,7 +53,7 @@ export function AccountCard({ mode, searchParams, children }: AccountCardProps) 
             className="inline-flex h-island-target items-center gap-2.5 rounded-full border-2 border-white/45 pr-4 pl-3 font-display text-island-lead"
           >
             <LeafIcon />
-            [STORE NAME]
+            {STORE_NAME}
             <span className="sr-only">, back to the island</span>
           </Link>
           <span className="rounded-full bg-account-sun px-3 py-1 text-island-caption font-bold tracking-wider text-island-ink">
