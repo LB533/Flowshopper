@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useId, useState } from 'react';
 import { apiSend } from '@/lib/api/browser';
@@ -76,7 +77,10 @@ export function PrivacyChoices({
           Your privacy choices
         </h2>
         <p className="text-island-ui text-island-ink-soft">
-          Both are off until you say yes. Change them at any time.
+          Both are off until you say yes. Change them at any time.{' '}
+          <Link href="/privacy" className="underline underline-offset-4">
+            What the store keeps, and why
+          </Link>
         </p>
       </div>
       {PURPOSES.map(({ purpose, title, text }) => {

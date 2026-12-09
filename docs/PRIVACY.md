@@ -24,6 +24,9 @@ format of what the site sends to the recommendation system is in [CONTRACT.md](.
 | Erasure requests | `ErasureRequest` | Making sure the AI erased its copy | Legal obligation (right to erasure) | Kept, with the pseudonym only once the AI confirmed | Nobody but the server |
 | Purchase history of the brief | `Data/*.csv`, AI models | Training the recommendations | Provided for the project | The files stay outside Git; an erased villager is left out of the next trainings | The AI team |
 
+The store shows this register in its own words on `/privacy` ("Your data"), linked from "Your
+privacy choices"; change both together.
+
 ## 2. Minimization
 
 - **No name, no address, no phone, no birth date.** The site does not ask for them: an email and a
@@ -134,6 +137,5 @@ tied to the villager.
 | Limit | Consequence | Next step |
 |---|---|---|
 | No retention period is enforced | Expired login sessions, orders and events stay until erasure | A cleanup job, and the legal period for orders |
-| The register of § 1 is not shown in the store | The villager does not read why each data is kept | A privacy page in the store |
 | The back-office has no screens | The roles of § 4 are checked by the API only | Build `backoffice/` |
 | The provided purchase history is used for training as given | Villagers of the history did not consent in the store | Out of the project's scope: the data is provided for it |
