@@ -52,7 +52,7 @@ shapes: desktop, phone in portrait, phone in landscape and open foldable.
 | `checkout.spec.ts` | Pay, the order page waiting then confirmed or cancelled, the minimum order |
 | `auth.spec.ts` | Sign-up, login, errors, logout, session renewal |
 | `preferences.spec.ts` | Onboarding, one question per screen, the preferences page |
-| `profile.spec.ts` | The account page and its tabs |
+| `profile.spec.ts` | The account page and its tabs, the privacy choices, erasing the data |
 | `display.spec.ts` | Larger text, stronger contrast, larger buttons, measured |
 | `status.spec.ts` | The status page, site server up or down |
 | `accessibility.spec.ts` | The audit of § 4 on every page |
@@ -111,7 +111,7 @@ A Pull Request is never merged while the CI is red.
 | The fallback when the AI is stopped (`npm run reco:smoke`) | README.md § Launch | To run again before the release (#59) |
 | A real phone, portrait and landscape | #52 | **Not done** |
 | A screen reader (NVDA with Firefox, or VoiceOver with Safari) | #52 | **Not done** ([ACCESSIBILITY.md](ACCESSIBILITY.md) § 3) |
-| Installing from a fresh clone on another machine | #58 | **Not done** |
+| Installing from a fresh clone, following the README only | #58 | Same machine, 2026-12-08: done once its blockers were fixed (#138). **Another machine: not done** |
 
 ## 8. Running the tests
 

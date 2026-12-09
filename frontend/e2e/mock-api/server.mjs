@@ -554,15 +554,55 @@ const DEMO_ORDERS = [
 ];
 const createdAt = new Map([[DEMO_EMAIL, '2026-07-18T09:00:00.000Z']]);
 
-function handleMyData(req, res) {
+// GET and POST /me/consents (backend modules/consents, #31): the latest choice of each purpose,
+// never answered counting as refused.
+const NO_CONSENT = { PERSONALIZATION: false, ANALYTICS: false };
+const consents = new Map();
+
+async function handleConsents(req, res) {
   const email = sessionEmail(req);
   if (!email) return fail(res, 401, 'You need to log in');
+  const saved = consents.get(email) ?? NO_CONSENT;
+  if (req.method === 'GET') return ok(res, saved);
+  if (req.method !== 'POST') return fail(res, 404, 'Route not found');
+  const { purpose, granted, textVersion } = await readBody(req);
+  if (!(purpose in NO_CONSENT) || typeof granted !== 'boolean' || !textVersion) {
+    return fail(res, 400, 'Invalid consent');
+  }
+  const next = { ...saved, [purpose]: granted };
+  consents.set(email, next);
+  return send(res, 201, { success: true, code: 201, data: next });
+}
+
+// DELETE /me/data (backend modules/me-data, #43): needs the explicit confirmation. The account
+// is erased and this session ended; the demo account itself stays, since the tests share it.
+async function eraseMyData(req, res, email) {
+  const { confirmation } = await readBody(req);
+  if (confirmation !== 'DELETE_MY_DATA') return fail(res, 400, 'Confirmation required');
+  if (email !== DEMO_EMAIL) {
+    preferences.delete(email);
+    consents.delete(email);
+    createdAt.delete(email);
+  }
+  sessions.delete(sessionToken(req));
+  return send(
+    res,
+    200,
+    { success: true, code: 200, data: { deleted: true, alreadyErased: false } },
+    { 'set-cookie': `${SESSION_COOKIE}=; Path=/; Max-Age=0; HttpOnly; SameSite=Lax` },
+  );
+}
+
+async function handleMyData(req, res) {
+  const email = sessionEmail(req);
+  if (!email) return fail(res, 401, 'You need to log in');
+  if (req.method === 'DELETE') return eraseMyData(req, res, email);
   if (req.method !== 'GET') return fail(res, 404, 'Route not found');
   if (!createdAt.has(email)) createdAt.set(email, new Date().toISOString());
   return ok(res, {
     profile: { id: 'V-TEST', email, createdAt: createdAt.get(email) },
     preferences: preferences.get(email) ?? NOTHING_DECLARED,
-    consents: {},
+    consents: consents.get(email) ?? NO_CONSENT,
     orders: email === DEMO_EMAIL ? DEMO_ORDERS : [],
   });
 }
@@ -693,6 +733,7 @@ createServer(async (req, res) => {
     return handleRecommendations(req, res, url, path);
   }
   if (path === '/me/data') return handleMyData(req, res);
+  if (path === '/me/consents') return handleConsents(req, res);
   if (req.method === 'POST' && path === '/checkout') return handleCheckout(req, res);
   if (req.method === 'GET' && path.startsWith('/orders/')) return handleOrder(req, res, path);
 
