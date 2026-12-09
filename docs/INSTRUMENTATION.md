@@ -71,8 +71,9 @@ The sender logs the cause of a failure, never the events (they may hold preferen
 ## 5. Indicators (the 4 views)
 
 The back-office has four views, each with its own role (PRIVACY.md § 4). Their routes are on the
-site server; **the screens are not built** (§ 6). Every chart dataset has an equivalent table
-dataset, both from the same service result, so the values shown always agree.
+site server, their screens in the store under `/backoffice` (`frontend/src/features/backoffice/`).
+Every chart dataset has an equivalent table dataset, both from the same service result, so the
+values shown always agree; each screen shows the table under its chart.
 
 ### Sales and stock (`STORE_MANAGER`, `ADMIN`)
 

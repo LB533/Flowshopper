@@ -137,6 +137,5 @@ tied to the villager.
 | The consents are not asked at sign-up | A villager who never opens Settings gets no personal suggestion and sends no usage event | Ask them in the onboarding |
 | No retention period is enforced | Expired login sessions, orders and events stay until erasure | A cleanup job, and the legal period for orders |
 | The register of § 1 is not shown in the store | The villager does not read why each data is kept | A privacy page in the store |
-| The back-office has no screens | The roles of § 4 are checked by the API only | Build `backoffice/` |
 | A villager's details in the back-office return their id (`GET /backoffice-data/customers/:pseudonym`) | A data steward can link the pseudonym to the id of the purchase history | Return the pseudonym only |
 | The provided purchase history is used for training as given | Villagers of the history did not consent in the store | Out of the project's scope: the data is provided for it |

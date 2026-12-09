@@ -6,8 +6,17 @@ import { parseApiResponse, UNREACHABLE_CODE, type ApiResult } from './response';
 // Read at request time, so one image works in every environment (Docker: http://server:4000).
 const API_URL = process.env.API_URL ?? 'http://localhost:4000';
 const TIMEOUT_MS = 2000;
-/** Session cookie set by the site server at login (backend `middlewares/auth.ts`). */
-const SESSION_COOKIE = 'fs_store';
+/**
+ * Session cookies set by the site server at login: the store's (backend `middlewares/auth.ts`)
+ * and the back-office's two (`backoffice-auth.ts`, `backoffice-data-auth.ts`).
+ */
+const SESSION_COOKIES = {
+  store: 'fs_store',
+  backoffice: 'fs_backoffice',
+  'backoffice-data': 'fs_backoffice_data',
+} as const;
+
+export type SessionKind = keyof typeof SESSION_COOKIES;
 /**
  * Tells the site server not to renew the session on this read: its new cookie would come back
  * here, never to the browser. The browser renews it itself (`SessionRenewal`, issue #117).
@@ -20,6 +29,8 @@ type ApiGetOptions = {
    * Makes the read dynamic: call it inside `<Suspense>`.
    */
   withSession?: boolean;
+  /** Which session to send: the store's by default; a back-office page sends its own. */
+  session?: SessionKind;
 };
 
 /**
@@ -29,9 +40,9 @@ type ApiGetOptions = {
 export async function apiGet<T>(
   path: string,
   dataSchema: z.ZodType<T>,
-  { withSession = false }: ApiGetOptions = {},
+  { withSession = false, session = 'store' }: ApiGetOptions = {},
 ): Promise<ApiResult<T>> {
-  const headers = withSession ? await sessionHeaders() : undefined;
+  const headers = withSession ? await sessionHeaders(session) : undefined;
   try {
     const res = await fetch(`${API_URL}${path}`, {
       cache: 'no-store',
@@ -44,9 +55,10 @@ export async function apiGet<T>(
   }
 }
 
-// The session cookie of the browser's request, passed on to the site server. Only this cookie:
+// One session cookie of the browser's request, passed on to the site server. Only this cookie:
 // the store's other cookies are none of the server's business.
-async function sessionHeaders(): Promise<HeadersInit | undefined> {
-  const session = (await cookies()).get(SESSION_COOKIE);
-  return session ? { Cookie: `${SESSION_COOKIE}=${session.value}`, ...SKIP_RENEWAL } : undefined;
+async function sessionHeaders(kind: SessionKind): Promise<HeadersInit | undefined> {
+  const name = SESSION_COOKIES[kind];
+  const session = (await cookies()).get(name);
+  return session ? { Cookie: `${name}=${session.value}`, ...SKIP_RENEWAL } : undefined;
 }

@@ -68,8 +68,8 @@ Data/flowshopper_users.csv      # preferences declared by the villagers
 The seed stops with an explicit error if one of them, or one of their columns, is missing.
 
 The other parts need nothing more to install: the store, the site server, the recommendation
-API and its mock are built by `docker compose` (§ Launch). The back-office has no screens yet
-(only its routes on the site server).
+API and its mock are built by `docker compose` (§ Launch). The back-office is part of the store
+(`/backoffice`).
 
 Recommendation models: they are not in Git. The training writes them from the CSV files, in one
 command, before the first launch (§ Launch; AI/README.md § Training).
@@ -256,7 +256,7 @@ Database commands, from `backend/`:
 | Store with hot reload | `docker compose --profile dev up site-dev` | http://localhost:3000 |
 | Site server | `docker compose up server` | http://localhost:4000/health |
 | PostgreSQL | `docker compose up db` | `localhost:5432` (or `POSTGRES_PORT`) |
-| Back-office | No screens yet; its API is on the site server (`/backoffice*`) | → http://localhost:4000 |
+| Back-office | Started with the store; staff accounts `nook.admin@nook.test`, `nook.store@…`, `nook.data@…`, `nook.analyst@…` with `SEED_DEMO_PASSWORD` | http://localhost:3000/backoffice |
 | Traffic simulator | `cd backend && npm run simulate` (docs/SIMULATOR.md) | → http://localhost:4000 |
 | Performance measures | `cd backend && npm run perf:reco` / `perf:load`, `cd frontend && npm run perf:lighthouse` (docs/ARCHITECTURE.md § Performance) | — |
 | Payment webhook forwarding | `docker compose --profile stripe up stripe-cli` | → http://server:4000/stripe/webhook |

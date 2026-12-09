@@ -524,6 +524,174 @@ async function handleReactions(req, res) {
   return send(res, 202, { success: true, code: 202, data: null });
 }
 
+// The back-office (#45, #46): the seed's four staff accounts, and the site server's two sessions,
+// each open to some roles only (backend middlewares/backoffice-auth.ts, backoffice-data-auth.ts).
+const STAFF = new Map([
+  ['nook.admin@nook.test', 'ADMIN'],
+  ['nook.store@nook.test', 'STORE_MANAGER'],
+  ['nook.data@nook.test', 'DATA_STEWARD'],
+  ['nook.analyst@nook.test', 'PRODUCT_ANALYST'],
+]);
+const STAFF_SESSIONS = {
+  backoffice: { cookie: 'fs_backoffice', roles: ['ADMIN', 'STORE_MANAGER'], open: new Map() },
+  'backoffice-data': {
+    cookie: 'fs_backoffice_data',
+    roles: ['ADMIN', 'DATA_STEWARD', 'PRODUCT_ANALYST'],
+    open: new Map(),
+  },
+};
+
+function cookieValue(req, name) {
+  return (req.headers.cookie ?? '')
+    .split(';')
+    .map((part) => part.trim().split('='))
+    .find(([cookieName]) => cookieName === name)?.[1];
+}
+
+function staffOf(req, kind) {
+  const email = STAFF_SESSIONS[kind].open.get(cookieValue(req, STAFF_SESSIONS[kind].cookie));
+  return email ? { email, role: STAFF.get(email) } : null;
+}
+
+// POST login, GET me, POST logout of one back-office session.
+async function handleStaffAuth(req, res, kind, action) {
+  const session = STAFF_SESSIONS[kind];
+  if (req.method === 'POST' && action === 'login') {
+    const { email, password } = await readBody(req);
+    const role = STAFF.get(email);
+    if (!role || password !== DEMO_PASSWORD) return fail(res, 401, 'Invalid email or password');
+    if (!session.roles.includes(role)) return fail(res, 403, 'Not allowed');
+    const token = randomUUID();
+    session.open.set(token, email);
+    return send(
+      res,
+      200,
+      { success: true, code: 200, data: { email, role } },
+      { 'set-cookie': `${session.cookie}=${token}; Path=/; HttpOnly; SameSite=Lax` },
+    );
+  }
+  const staff = staffOf(req, kind);
+  if (!staff) return fail(res, 401, 'You need to log in');
+  if (req.method === 'GET' && action === 'me') return ok(res, staff);
+  if (req.method === 'POST' && action === 'logout') {
+    session.open.delete(cookieValue(req, session.cookie));
+    return send(
+      res,
+      200,
+      { success: true, code: 200, data: null },
+      { 'set-cookie': `${session.cookie}=; Path=/; Max-Age=0; HttpOnly; SameSite=Lax` },
+    );
+  }
+  return fail(res, 404, 'Route not found');
+}
+
+const ranked = (productId, name, unitsSold, revenueCents) => ({
+  productId,
+  name,
+  brand: 'Test brand',
+  unitsSold,
+  revenueCents,
+});
+const stockRow = (productId, name, quantity, alertType) => ({
+  productId,
+  name,
+  brand: 'Test brand',
+  quantity,
+  alertThreshold: 5,
+  status: quantity > 0 ? 'IN_STOCK' : 'OUT_OF_STOCK',
+  updatedAt: '2026-12-01T10:00:00.000Z',
+  alert: alertType !== null,
+  alertType,
+});
+const STOCK_ROWS = [
+  stockRow('T-food-bakery-1', 'Test food-bakery 1', 40, null),
+  stockRow('T-food-bakery-2', 'Test food-bakery 2', 3, 'LOW_STOCK'),
+  stockRow('T-OUT', 'Test out of stock', 0, 'OUT_OF_STOCK'),
+];
+const VILLAGER_PSEUDONYM = 'Villager-7F3A9C1B';
+
+// The back-office routes, with fixed data; the role is checked like the site server does.
+function handleBackoffice(req, res, path, url) {
+  if (req.method !== 'GET') return fail(res, 404, 'Route not found');
+  const isData = path.startsWith('/backoffice-data/');
+  const staff = staffOf(req, isData ? 'backoffice-data' : 'backoffice');
+  if (!staff) return fail(res, 401, 'You need to log in');
+  if (path === '/backoffice/sales') {
+    const best = [
+      ranked('T-food-bakery-1', 'Test food-bakery 1', 12, 3000),
+      ranked('T-food-bakery-2', 'Test food-bakery 2', 4, 2600),
+    ];
+    return ok(res, {
+      period: { from: url.searchParams.get('from'), to: url.searchParams.get('to') },
+      totalUnitsSold: 16,
+      totalRevenueCents: 5600,
+      bestSellers: { chart: best, table: best },
+      worstSellers: { chart: [...best].reverse(), table: [...best].reverse() },
+    });
+  }
+  if (path === '/backoffice/stock') {
+    const alerts = STOCK_ROWS.filter((row) => row.alert);
+    return ok(res, {
+      stockLevels: { chart: STOCK_ROWS, table: STOCK_ROWS },
+      alerts: { chart: alerts, table: alerts },
+    });
+  }
+  const canSeeVillagers = ['ADMIN', 'DATA_STEWARD'].includes(staff.role);
+  if (path === '/backoffice-data/customers') {
+    if (!canSeeVillagers) return fail(res, 403, 'Not allowed');
+    const q = (url.searchParams.get('q') ?? '').toLowerCase();
+    const found = VILLAGER_PSEUDONYM.toLowerCase().includes(q);
+    return ok(
+      res,
+      found ? [{ pseudonym: VILLAGER_PSEUDONYM, createdAt: '2026-07-18T09:00:00.000Z' }] : [],
+    );
+  }
+  const pseudonym = /^\/backoffice-data\/customers\/([^/]+)$/.exec(path)?.[1];
+  if (pseudonym) {
+    if (!canSeeVillagers) return fail(res, 403, 'Not allowed');
+    if (decodeURIComponent(pseudonym) !== VILLAGER_PSEUDONYM) return fail(res, 404, 'Not found');
+    return ok(res, {
+      customer: {
+        pseudonym: VILLAGER_PSEUDONYM,
+        origin: 'HISTORY',
+        createdAt: '2026-07-18T09:00:00.000Z',
+      },
+      purchases: [
+        {
+          id: 'O-H1',
+          status: 'CONFIRMED',
+          totalCents: 1150,
+          createdAt: '2026-11-20T10:00:00.000Z',
+          items: [{ productId: 'T-food-bakery-1', quantity: 3, unitPriceCents: 250 }],
+        },
+      ],
+      preferences: { diets: ['vegetarian'], allergens: ['nuts'], favoriteCategoryIds: [] },
+      consents: [
+        {
+          purpose: 'PERSONALIZATION',
+          granted: true,
+          textVersion: 'store-1.0',
+          createdAt: '2026-11-01T10:00:00.000Z',
+        },
+      ],
+    });
+  }
+  if (path === '/backoffice-data/usage') {
+    if (!['ADMIN', 'PRODUCT_ANALYST'].includes(staff.role)) return fail(res, 403, 'Not allowed');
+    const simulated = url.searchParams.get('simulated') === 'true';
+    return ok(res, {
+      simulated,
+      used: simulated
+        ? [
+            { feature: 'cart_add', eventCount: 420 },
+            { feature: 'product_search', eventCount: 610 },
+          ]
+        : [{ feature: 'product_search', eventCount: 3 }],
+    });
+  }
+  return fail(res, 404, 'Route not found');
+}
+
 // GET /me/data (backend modules/me-data): what the site server holds about the villager. The
 // demo account arrived in July and has three orders, newest first; a new account has none.
 const DEMO_ORDERS = [
@@ -734,6 +902,11 @@ createServer(async (req, res) => {
   }
   if (path === '/me/data') return handleMyData(req, res);
   if (path === '/me/consents') return handleConsents(req, res);
+  const staffAuth = /^\/(backoffice|backoffice-data)-auth\/(login|me|logout)$/.exec(path);
+  if (staffAuth) return handleStaffAuth(req, res, staffAuth[1], staffAuth[2]);
+  if (path.startsWith('/backoffice/') || path.startsWith('/backoffice-data/')) {
+    return handleBackoffice(req, res, path, url);
+  }
   if (req.method === 'POST' && path === '/checkout') return handleCheckout(req, res);
   if (req.method === 'GET' && path.startsWith('/orders/')) return handleOrder(req, res, path);
 
