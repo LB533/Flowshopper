@@ -67,6 +67,51 @@ describe('POST /recommendations/reactions', () => {
     ]);
   });
 
+  it('keeps the browsing of a villager who consented: product opened, search made', async () => {
+    await grantPersonalization();
+
+    const res = await postReactions(
+      {
+        reactions: [
+          { type: 'product_viewed', payload: { productId: 'P-1', source: 'search' } },
+          { type: 'search_performed', payload: { query: ' apple juice ', resultCount: 3 } },
+        ],
+      },
+      cookie,
+    );
+
+    expect(res.status).toBe(202);
+    const events = await prisma.outboxEvent.findMany({ orderBy: { type: 'asc' } });
+    expect(events).toMatchObject([
+      {
+        type: 'product_viewed',
+        villagerId: 'V-1',
+        productId: 'P-1',
+        recoFeature: null,
+        payload: { productId: 'P-1', source: 'search' },
+      },
+      {
+        type: 'search_performed',
+        productId: null,
+        payload: { query: 'apple juice', resultCount: 3 },
+      },
+    ]);
+  });
+
+  it('refuses a product opened from an unknown place, and an empty search', async () => {
+    const res = await postReactions(
+      {
+        reactions: [
+          { type: 'product_viewed', payload: { productId: 'P-1', source: 'email' } },
+          { type: 'search_performed', payload: { query: '  ', resultCount: 0 } },
+        ],
+      },
+      cookie,
+    );
+
+    expect(res.status).toBe(400);
+  });
+
   it('drops them without the consent, and for a visitor, with the same answer', async () => {
     const villager = await postReactions({ reactions: REACTIONS }, cookie);
     const visitor = await postReactions({ reactions: REACTIONS });
