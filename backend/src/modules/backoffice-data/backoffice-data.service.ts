@@ -13,8 +13,8 @@ export async function searchCustomers(input: CustomerSearchInput) {
     },
     orderBy: { pseudonym: 'asc' },
     take: input.limit,
+    // The pseudonym only: the id would link the villager to the purchase history (PRIVACY.md § 2).
     select: {
-      id: true,
       pseudonym: true,
       createdAt: true,
     },
@@ -70,7 +70,7 @@ async function getCustomerConsents(villagerId: string) {
 }
 
 type CustomerDetails = {
-  customer: Pick<CustomerRecord, 'id' | 'pseudonym' | 'origin' | 'createdAt'>;
+  customer: Pick<CustomerRecord, 'pseudonym' | 'origin' | 'createdAt'>;
   purchases: CustomerRecord['orders'];
   preferences: Awaited<ReturnType<typeof getPreferences>>;
   consents: Awaited<ReturnType<typeof getCustomerConsents>>;
@@ -88,8 +88,8 @@ export async function getCustomerDetails(pseudonym: string): Promise<CustomerDet
   ]);
 
   return {
+    // Never the id: it is only used above, to read the rest.
     customer: {
-      id: customer.id,
       pseudonym: customer.pseudonym,
       origin: customer.origin,
       createdAt: customer.createdAt,
