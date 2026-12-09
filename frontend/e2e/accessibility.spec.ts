@@ -17,6 +17,7 @@ const VISITOR_PAGES = [
   '/signup',
   '/status',
   '/privacy',
+  '/guide',
   '/compare?ids=T-food-bakery-1,T-food-bakery-2,T-food-bakery-3',
 ];
 const VILLAGER_PAGES = ['/welcome', '/account', '/account/preferences'];

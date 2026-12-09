@@ -7,6 +7,24 @@ Each entry has: Date and title, Context, Positions, Decision, Impact, Contract c
 
 ---
 
+## 2026-12-09 — A guide of the store in five steps
+
+**Context.** A first-time villager has no explanation of how the island works: houses as aisles,
+the round menu, the cart, the payment, the preferences.
+
+**Positions.** No other position was recorded.
+
+**Decision.** A page `/guide`, "How it works", in five steps (the island, the search, the cart,
+the payment, the preferences), reached from "How it works" in the round menu of every page. A
+page rather than a pop-up at the first visit: it never covers the island, and stays reachable.
+
+**Impact.** Web: `frontend/src/app/(site)/guide/page.tsx`, `site-menu.tsx`. Change its text when
+one of those journeys changes.
+
+**Contract change.** None.
+
+---
+
 ## 2026-12-09 — Store and place names
 
 **Context.** The store showed placeholders since the island's mockups: `[STORE NAME]`, the place

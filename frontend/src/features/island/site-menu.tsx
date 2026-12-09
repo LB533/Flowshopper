@@ -83,6 +83,16 @@ export function SiteMenu({ account, onEnterPlace, hasSearch = true }: SiteMenuPr
           For you
         </Link>
 
+        {/* The store in five steps, for a first visit. */}
+        <Link
+          href="/guide"
+          onClick={() => setIsOpen(false)}
+          className="flex h-island-target items-center gap-2.5 rounded-island-control px-3 font-display text-island-ui font-medium hover:bg-white/70"
+        >
+          <span aria-hidden="true">?</span>
+          How it works
+        </Link>
+
         <nav aria-label="Places of the island">
           <ul className="flex flex-col">
             {PLACES.map((place) => {

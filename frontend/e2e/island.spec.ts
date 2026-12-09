@@ -1,11 +1,23 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
-import { enterPlace } from './menu';
+import { enterPlace, openMenu } from './menu';
 
 // WCAG 2.2 A and AA, plus the AAA contrast rule (CODING.md § Accessibility).
 const AXE_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'wcag2aaa'];
 
 test.describe('island home page', () => {
+  test('the round menu leads to the guide of the store, in five steps', async ({ page }) => {
+    await page.goto('/');
+    await openMenu(page);
+    await page.getByRole('link', { name: 'How it works' }).click();
+
+    await expect(page).toHaveURL('/guide');
+    await expect(
+      page.getByRole('heading', { level: 1, name: "How Nook's Island works" }),
+    ).toBeVisible();
+    await expect(page.getByRole('main').getByRole('listitem')).toHaveCount(5);
+  });
+
   test('shows the island with its places and an empty cart', async ({ page }) => {
     await page.goto('/');
 
