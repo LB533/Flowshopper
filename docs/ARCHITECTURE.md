@@ -153,7 +153,8 @@ same cookie as the API (a villager, or a member of the staff for the back-office
 receives `order.confirmed` for its own orders (administrators and store managers: every order),
 `stock.updated` after a paid order (administrators and store managers only), and
 `state.sync.required` on every connection that could not recover the messages it missed, so it
-reads the data again. The store does not listen to it yet (§ Known
+reads the data again. The back-office's Sales and Stock views listen to it and read themselves
+again (`frontend/src/features/backoffice/live-updates.tsx`); the store's pages do not yet (§ Known
 limits).
 
 ## Data model
@@ -482,7 +483,7 @@ Machine 2: TODO, the same commands before and after (`git checkout e8ba6e4` for 
 
 | Limit | Consequence | Next step |
 |---|---|---|
-| The store does not listen to the real-time messages | The order page asks for the status every 2 s instead (at most 15 times) | Connect the store to Socket.IO |
+| The store's pages do not listen to the real-time messages (the back-office does) | The order page asks for the status every 2 s instead (at most 15 times) | Connect the store to Socket.IO |
 | The events of the store's browsing (`product_viewed`, `search_performed`, `reco_shown`, `reco_clicked`, `reco_dismissed`) are not sent | The AI learns only from carts, orders and preferences | § Data flows > Events for the AI |
 | One site server instance is assumed | The attempts limit and the best sellers cache are in memory; two instances could send the same batch of events | A shared store (PostgreSQL or Redis) before scaling |
 | Imported history orders use today's prices | The history's amounts are not the amounts paid | — |

@@ -3,6 +3,7 @@ import { ALERT_LABELS } from './backoffice-logic';
 import { stockSchema, type StockRow } from './backoffice.schemas';
 import { BarChart } from './bar-chart';
 import { Failure } from './failure';
+import { LiveUpdates } from './live-updates';
 import { CELL, HEAD_CELL, NUMBER_CELL, PANEL, TABLE } from './styles';
 
 /**
@@ -18,6 +19,7 @@ export async function StockView() {
   const { alerts, stockLevels } = result.data;
   return (
     <>
+      <LiveUpdates />
       <section aria-labelledby="alerts-title" className={PANEL}>
         <h2 id="alerts-title" className="text-xl font-semibold">
           Alerts ({alerts.table.length})
