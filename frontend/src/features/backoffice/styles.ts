@@ -11,7 +11,7 @@ export const FIELD = 'min-h-target rounded-md border-2 border-muted bg-surface p
 export const PANEL = 'flex flex-col gap-3 rounded-lg bg-surface-raised p-5';
 
 /** A table: headers in bold, one line per row. */
-export const TABLE = 'w-full border-collapse text-left';
+export const TABLE = 'w-full border-collapse text-left [overflow-wrap:anywhere]';
 export const HEAD_CELL = 'border-b-2 border-muted py-2 pr-4 font-semibold';
 export const CELL = 'border-b border-muted py-2 pr-4 align-top';
 export const NUMBER_CELL = 'border-b border-muted py-2 pr-4 text-right tabular-nums';

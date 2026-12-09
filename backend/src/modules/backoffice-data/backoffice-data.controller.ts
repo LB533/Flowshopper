@@ -1,7 +1,12 @@
 import type { RequestHandler } from 'express';
 import { HttpError } from '../../lib/http-error.js';
 import { customerSearchSchema, usageQuerySchema } from './backoffice-data.schemas.js';
-import { getCustomerDetails, getUsageReport, searchCustomers } from './backoffice-data.service.js';
+import {
+  getCustomerDetails,
+  getDataFlowReport,
+  getUsageReport,
+  searchCustomers,
+} from './backoffice-data.service.js';
 
 /** Returns customers matching a pseudonym search. */
 export const getCustomers: RequestHandler = async (req, res) => {
@@ -40,6 +45,18 @@ export const getCustomer: RequestHandler = async (req, res) => {
 export const getUsage: RequestHandler = async (req, res) => {
   const query = usageQuerySchema.parse(req.query);
   const data = await getUsageReport(query.simulated === 'true');
+
+  res.status(200).json({
+    success: true,
+    code: 200,
+    data,
+  });
+};
+
+/** Returns the data flow to the AI, for real or simulated traffic. */
+export const getDataFlow: RequestHandler = async (req, res) => {
+  const query = usageQuerySchema.parse(req.query);
+  const data = await getDataFlowReport(query.simulated === 'true');
 
   res.status(200).json({
     success: true,

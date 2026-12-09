@@ -129,3 +129,65 @@ export async function getUsageReport(simulated: boolean) {
     featureCatalogueAvailable: false,
   };
 }
+
+const RECENT_PROBLEMS = 20;
+
+/** The rows behind the data flow report, read together. */
+async function readDataFlow(simulated: boolean) {
+  return Promise.all([
+    prisma.outboxEvent.groupBy({
+      by: ['status'],
+      where: { simulated },
+      _count: { _all: true },
+      orderBy: { status: 'asc' },
+    }),
+    prisma.outboxEvent.groupBy({
+      by: ['type', 'status'],
+      where: { simulated },
+      _count: { _all: true },
+      orderBy: [{ type: 'asc' }, { status: 'asc' }],
+    }),
+    prisma.outboxEvent.findMany({
+      where: { simulated, status: { in: ['FAILED', 'REJECTED'] } },
+      orderBy: { createdAt: 'desc' },
+      take: RECENT_PROBLEMS,
+      select: {
+        id: true,
+        type: true,
+        status: true,
+        attempts: true,
+        lastError: true,
+        rejectReason: true,
+        createdAt: true,
+      },
+    }),
+    prisma.outboxEvent.findFirst({
+      where: { simulated, status: { in: ['PENDING', 'FAILED'] } },
+      orderBy: { createdAt: 'asc' },
+      select: { createdAt: true },
+    }),
+    prisma.erasureRequest.groupBy({ by: ['status'], _count: { _all: true } }),
+  ]);
+}
+
+function countOf(row: { _count: { _all?: number } | true | undefined }): number {
+  return typeof row._count === 'object' ? (row._count._all ?? 0) : 0;
+}
+
+/**
+ * The data flow to the AI (INSTRUMENTATION.md § 5): the events for the AI by status and type, the
+ * latest that failed or were refused, and the erasures still waiting for the AI. Never a villager
+ * id nor an event's content: only types, counts, dates and causes.
+ */
+export async function getDataFlowReport(simulated: boolean) {
+  const [byStatus, byType, problems, oldestWaiting, erasures] = await readDataFlow(simulated);
+
+  return {
+    simulated,
+    byStatus: byStatus.map((row) => ({ status: row.status, count: countOf(row) })),
+    byType: byType.map((row) => ({ type: row.type, status: row.status, count: countOf(row) })),
+    recentProblems: problems,
+    oldestWaitingAt: oldestWaiting?.createdAt ?? null,
+    erasures: erasures.map((row) => ({ status: row.status, count: countOf(row) })),
+  };
+}

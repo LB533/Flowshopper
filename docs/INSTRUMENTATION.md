@@ -110,9 +110,11 @@ return the villager's id (PRIVACY.md § 8).
 
 ### Data flow (`DATA_STEWARD`, `ADMIN`)
 
-What was sent to the AI, and what is waiting or failed: the `OutboxEvent` table holds it (status,
-attempts, last error, type, `simulated`), and `ErasureRequest` the erasures. **No route reads it
-yet** (§ 6).
+`GET /backoffice-data/flow?simulated=false` (the default; `true` for the simulator's events): what
+was sent to the AI, and what is waiting or failed, from `OutboxEvent` (counts by status and by
+type, the 20 latest failed or refused events with their attempts and cause, the date of the oldest
+event not sent yet), and the erasures by status from `ErasureRequest`. Never a villager id nor an
+event's content.
 
 ### Recommendations and usage (`PRODUCT_ANALYST`, `ADMIN`)
 
@@ -132,8 +134,7 @@ the best sellers kept a minute. Login p95 went from 5.4 s to 0.8 s under load
 
 - the store sending its usage events (the `ANALYTICS` consent can be given on `/account` since
   #43): today only the simulator records usage;
-- the browsing events for the AI (§ 2), with the suggestion sections (#39);
-- the "Data flow" route and the back-office screens (§ 5).
+- the browsing events for the AI (§ 2), with the suggestion sections (#39).
 
 Then real sessions, read with `simulated=false`, and the decision written here and in
 DECISIONS.md.

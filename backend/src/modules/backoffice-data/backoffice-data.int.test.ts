@@ -244,6 +244,58 @@ describe('Backoffice data integration tests (#46)', () => {
     });
   });
 
+  describe('Data flow (#46)', () => {
+    const EVENT_IDS = ['flow-test-sent', 'flow-test-failed', 'flow-test-rejected'];
+
+    beforeAll(async () => {
+      const base = {
+        villagerId: TEST_VILLAGER_ID,
+        type: 'cart_item_added',
+        contractVersion: '1.0.0',
+        payload: { secret: 'payload-must-not-leak' },
+      };
+      await prisma.outboxEvent.createMany({
+        data: [
+          { ...base, id: EVENT_IDS[0], status: 'SENT' },
+          { ...base, id: EVENT_IDS[1], status: 'FAILED', attempts: 3, lastError: 'timeout' },
+          { ...base, id: EVENT_IDS[2], status: 'REJECTED', rejectReason: 'unknown type' },
+        ],
+      });
+    });
+
+    afterAll(async () => {
+      await prisma.outboxEvent.deleteMany({ where: { id: { in: EVENT_IDS } } });
+    });
+
+    it('counts the events for the AI and lists the problems, without villager nor content', async () => {
+      const response = await request(app)
+        .get('/backoffice-data/flow')
+        .set('Cookie', dataStewardCookie);
+
+      expect(response.status).toBe(200);
+      const data = asRecord(responseData(response.body));
+      expect(data).toHaveProperty('byStatus');
+      expect(data).toHaveProperty('byType');
+      expect(data).toHaveProperty('erasures');
+      const problems = data?.recentProblems as { id: string; status: string }[];
+      expect(
+        problems
+          .filter((p) => EVENT_IDS.includes(p.id))
+          .map((p) => p.status)
+          .sort(),
+      ).toEqual(['FAILED', 'REJECTED']);
+      const body = JSON.stringify(response.body);
+      expect(body).not.toContain(`"${TEST_VILLAGER_ID}"`);
+      expect(body).not.toContain('payload-must-not-leak');
+    });
+
+    it('is closed to PRODUCT_ANALYST', async () => {
+      const response = await request(app).get('/backoffice-data/flow').set('Cookie', analystCookie);
+
+      expect(response.status).toBe(403);
+    });
+  });
+
   describe('Authentication', () => {
     it('rejects unauthenticated customer requests', async () => {
       const response = await request(app).get('/backoffice-data/customers');

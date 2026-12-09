@@ -86,7 +86,7 @@ function Ranking({ id, title, empty, products }: RankingProps) {
               shown: `${product.unitsSold}`,
             }))}
           />
-          <div className="overflow-x-auto">
+          <>
             <table className={TABLE}>
               <caption className="sr-only">{title}: units sold and revenue</caption>
               <thead>
@@ -115,7 +115,7 @@ function Ranking({ id, title, empty, products }: RankingProps) {
                 ))}
               </tbody>
             </table>
-          </div>
+          </>
         </>
       )}
     </section>

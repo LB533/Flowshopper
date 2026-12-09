@@ -49,7 +49,7 @@ export async function StockView() {
 
 function StockTable({ rows, caption }: { rows: StockRow[]; caption: string }) {
   return (
-    <div className="overflow-x-auto">
+    <>
       <table className={TABLE}>
         <caption className="sr-only">{caption}</caption>
         <thead>
@@ -87,6 +87,6 @@ function StockTable({ rows, caption }: { rows: StockRow[]; caption: string }) {
           ))}
         </tbody>
       </table>
-    </div>
+    </>
   );
 }
