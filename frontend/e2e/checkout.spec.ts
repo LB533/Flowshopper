@@ -20,7 +20,7 @@ async function villagerWithBread(page: Page, prefix = 'pay') {
   await page.getByLabel(/I accept the terms/).check();
   await page.getByRole('button', { name: 'Create my passport' }).click();
   for (let step = 0; step < 3; step += 1) await page.getByRole('button', { name: 'Skip' }).click();
-  await expect(page).toHaveURL('/product/T-food-bakery-1');
+  await expect(page).toHaveURL(/\/product\/T-food-bakery-1(\?from=\w+)?$/);
   await page
     .getByRole('button', { name: 'Add Test food-bakery 1 to the cart', exact: true })
     .click();

@@ -99,7 +99,7 @@ function RecoCard({ item, list, onDismiss }: RecoCardProps) {
       </div>
       <h3 className="font-display text-island-ui font-medium">
         <Link
-          href={productPath(product.id)}
+          href={productPath(product.id, 'recommendation')}
           onClick={() =>
             sendReaction({
               type: 'reco_clicked',

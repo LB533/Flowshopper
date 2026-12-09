@@ -18,6 +18,16 @@ export const catalogPayloads = {
 
 /** Events about a villager (§ 4.3, § 4.4): only with the PERSONALIZATION consent. */
 export const villagerPayloads = {
+  // Browsing (§ 4.3), sent by the store's pages: where the product page was opened from, and
+  // what was searched with how many results.
+  product_viewed: z.object({
+    productId,
+    source: z.enum(['search', 'category', 'recommendation', 'direct']),
+  }),
+  search_performed: z.object({
+    query: z.string().trim().min(1).max(200),
+    resultCount: z.number().int().nonnegative(),
+  }),
   cart_item_added: productLine,
   cart_item_removed: productLine,
   order_confirmed: z.object({

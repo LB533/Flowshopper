@@ -2,6 +2,7 @@ import type { CSSProperties } from 'react';
 import type { CatalogProduct } from '@/features/catalog/catalog.schemas';
 import { ProductCard } from '@/features/catalog/product-card';
 import { CompareLink } from '@/features/compare/compare-link';
+import { SearchPerformed } from '@/features/recommendations/browsing-events';
 import { RetryButton } from '@/ui/retry-button';
 import { StatusMessage } from '@/ui/status-message';
 import type { ApiResult } from '@/lib/api/response';
@@ -62,6 +63,7 @@ export function SearchResults({ criteria, result }: SearchResultsProps) {
       style={{ '--place-wall': 'var(--island-veil-light)' } as CSSProperties}
       className="@container flex flex-col gap-3"
     >
+      <SearchPerformed query={criteria.q} resultCount={total} />
       <div className={`${CARD} flex flex-col gap-0.5 py-3`}>
         <h2
           id={RESULTS_TITLE_ID}
@@ -81,7 +83,7 @@ export function SearchResults({ criteria, result }: SearchResultsProps) {
       {items.length > 0 && (
         <div className="grid grid-cols-2 gap-3 @lg:grid-cols-3 @3xl:grid-cols-4">
           {items.map((product) => (
-            <ProductCard key={product.id} product={product} />
+            <ProductCard key={product.id} product={product} from="search" />
           ))}
         </div>
       )}

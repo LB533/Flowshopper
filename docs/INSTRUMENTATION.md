@@ -27,10 +27,14 @@ usage events are never sent to the AI.
 | `cart_item_added`, `cart_item_removed` | The cart changes (`PUT`, `DELETE /cart/items/:id`, `DELETE /cart`, `POST /cart/usual`), with the difference in units | `PERSONALIZATION` |
 | `reco_added_to_cart` | A product is added from a suggestion list (`addedFrom`) or by "Redo my usual cart" | `PERSONALIZATION` |
 | `preferences_updated` | The declared diets, allergens or favorite categories change; never the display needs | `PERSONALIZATION` |
+| `reco_shown`, `reco_clicked`, `reco_dismissed` | A suggestion list is shown, one of its products opened, or "Not interested" | `PERSONALIZATION` |
+| `product_viewed` | A product page is opened, with where from: `search`, `category` (a place of the island), `recommendation`, or `direct` (any other way in) | `PERSONALIZATION` |
+| `search_performed` | The search shows results for some words, with how many products it found (changing page is not a new search) | `PERSONALIZATION` |
 
-Defined by the contract but **not sent yet**: `product_viewed`, `search_performed`,
-`reco_shown`, `reco_clicked`, `reco_dismissed` (they need the store's suggestion sections, #39),
-and `product_upserted` (no screen changes the catalog; the AI reads it from the CSV files).
+The last five are sent by the browser in batches to `POST /recommendations/reactions` (up to
+20 a call, every 500 ms at most); the product links say where they are with `?from=`. Defined by
+the contract but **not sent**: `product_upserted` (no screen changes the catalog; the AI reads it
+from the CSV files).
 
 ### Usage events
 
@@ -130,11 +134,9 @@ that the store's own best sellers cost more than the AI. Two changes followed: n
 the best sellers kept a minute. Login p95 went from 5.4 s to 0.8 s under load
 ([ARCHITECTURE.md](ARCHITECTURE.md) § Performance).
 
-**From real sessions (#53): not taken yet.** It needs, first:
-
-- the store sending its usage events (the `ANALYTICS` consent can be given on `/account` since
-  #43): today only the simulator records usage;
-- the browsing events for the AI (§ 2), with the suggestion sections (#39).
+**From real sessions (#53): not taken yet.** It needs, first, the store sending its usage
+events (the `ANALYTICS` consent can be given on `/account` since #43): today only the simulator
+records usage. The browsing events for the AI are sent (§ 2).
 
 Then real sessions, read with `simulated=false`, and the decision written here and in
 DECISIONS.md.

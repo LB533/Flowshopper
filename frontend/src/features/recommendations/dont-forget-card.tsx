@@ -136,7 +136,7 @@ export function DontForgetCard({ list }: { list: RecoList }) {
             >
               <div className="min-w-0">
                 <Link
-                  href={productPath(product.id)}
+                  href={productPath(product.id, 'recommendation')}
                   onClick={() =>
                     sendReaction({
                       type: 'reco_clicked',

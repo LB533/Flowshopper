@@ -55,6 +55,12 @@ export const reactionsSchema = z.object({
         z.object({ type: z.literal('reco_shown'), payload: villagerPayloads.reco_shown }),
         z.object({ type: z.literal('reco_clicked'), payload: villagerPayloads.reco_clicked }),
         z.object({ type: z.literal('reco_dismissed'), payload: villagerPayloads.reco_dismissed }),
+        // Browsing (§ 4.3) goes the same way: a page reports what the villager opened or searched.
+        z.object({ type: z.literal('product_viewed'), payload: villagerPayloads.product_viewed }),
+        z.object({
+          type: z.literal('search_performed'),
+          payload: villagerPayloads.search_performed,
+        }),
       ]),
     )
     .min(1)
