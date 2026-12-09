@@ -164,6 +164,7 @@ describe('Backoffice data integration tests (#46)', () => {
 
       expect(response.status).toBe(200);
       expect(JSON.stringify(response.body)).not.toContain('@');
+      expect(JSON.stringify(response.body)).not.toContain(`"${TEST_VILLAGER_ID}"`);
     });
 
     it('allows DATA_STEWARD to retrieve customer details', async () => {
@@ -180,6 +181,8 @@ describe('Backoffice data integration tests (#46)', () => {
       expect(data).toHaveProperty('purchases');
       expect(data).toHaveProperty('preferences');
       expect(data).toHaveProperty('consents');
+      // The pseudonym only: never the id, which links to the purchase history.
+      expect(JSON.stringify(response.body)).not.toContain(`"${TEST_VILLAGER_ID}"`);
     });
 
     it('rejects customer access for PRODUCT_ANALYST', async () => {

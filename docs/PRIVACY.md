@@ -10,7 +10,7 @@ format of what the site sends to the recommendation system is in [CONTRACT.md](.
 |---|---|---|---|---|---|
 | Email and password hash | `Account` | Logging in | Contract (the account) | Erasure | The villager (`/account`); never logged, never shown in the back-office |
 | Login sessions | `AuthSession`, cookie `fs_store` | Staying logged in, logging out at once | Contract | 30 days after the last visit (refused after, not deleted yet: § 8), logout or erasure | Nobody: technical |
-| Villager id and pseudonym | `Villager` | Linking the villager's data; the back-office shows the pseudonym only | Contract | Erasure (the pseudonym stays in `ErasureRequest`) | Back-office: the pseudonym, and the id in a villager's details (§ 8) |
+| Villager id and pseudonym | `Villager` | Linking the villager's data; the back-office shows the pseudonym only | Contract | Erasure (the pseudonym stays in `ErasureRequest`) | Back-office: the pseudonym only |
 | Declared diets, allergens, favorite categories | `VillagerPreference` | Filtering the products and suggestions | Consent given by declaring them; sent to the AI only with PERSONALIZATION | Erasure, or changed by the villager | The villager; the back-office "Villager data" view, by pseudonym |
 | Display needs (larger text, contrast, larger buttons, one question per screen, suggestions per list) | `VillagerPreference` | Adapting the store | Consent given by declaring them | Erasure, or changed by the villager | The villager. **Never sent to the AI** |
 | Consents | `Consent` (append-only) | Proving what the villager chose, and when | Legal obligation (proof of consent) | Erasure | Nobody but the server |
@@ -24,6 +24,9 @@ format of what the site sends to the recommendation system is in [CONTRACT.md](.
 | Erasure requests | `ErasureRequest` | Making sure the AI erased its copy | Legal obligation (right to erasure) | Kept, with the pseudonym only once the AI confirmed | Nobody but the server |
 | Purchase history of the brief | `Data/*.csv`, AI models | Training the recommendations | Provided for the project | The files stay outside Git; an erased villager is left out of the next trainings | The AI team |
 
+The store shows this register in its own words on `/privacy` ("Your data"), linked from "Your
+privacy choices"; change both together.
+
 ## 2. Minimization
 
 - **No name, no address, no phone, no birth date.** The site does not ask for them: an email and a
@@ -33,8 +36,8 @@ format of what the site sends to the recommendation system is in [CONTRACT.md](.
 - **The device is a class**, "desktop" or "phone", never the user agent or the IP address
   (`SiteSession.deviceClass`).
 - **The back-office searches and lists villagers by pseudonym** (`Villager-7F3A9C1B`) and never
-  selects the account, so never the email (`backoffice-data.service.ts`). A villager's details
-  still return their id (§ 8).
+  selects the account, so never the email (`backoffice-data.service.ts`), and never returns the
+  villager id, which would link the pseudonym to the purchase history.
 - **The AI gets only what it needs**: the villager id, the declared diets, allergens and favorite
   categories, the products in the cart, and the events of § 1. No email, no display need, no
   order amount.
@@ -58,11 +61,10 @@ Two separate consents (#31), each given or withdrawn on its own (`POST /me/conse
   latest row is the current choice.
 - **Withdrawing PERSONALIZATION** deletes the villager's events not sent yet and asks the AI to
   erase the villager (§ 5).
-- **In the store**: "Your privacy choices", in the Settings tab of `/account`
+- **In the store**: "Your privacy choices", on the welcome page right after the sign-up, under
+  the onboarding questions, and in the Settings tab of `/account`
   (`frontend/src/features/profile/privacy-choices.tsx`). Two separate choices, "No, refuse" until
-  the villager says yes, each saved at once with the text version `store-1.0`. They are not asked
-  at sign-up yet (§ 8): until the villager opens Settings, they get the non-personal suggestions
-  only.
+  the villager says yes, each saved at once with the text version `store-1.0`.
 
 ## 4. Pseudonymization and roles
 
@@ -134,8 +136,5 @@ tied to the villager.
 
 | Limit | Consequence | Next step |
 |---|---|---|
-| The consents are not asked at sign-up | A villager who never opens Settings gets no personal suggestion and sends no usage event | Ask them in the onboarding |
 | No retention period is enforced | Expired login sessions, orders and events stay until erasure | A cleanup job, and the legal period for orders |
-| The register of § 1 is not shown in the store | The villager does not read why each data is kept | A privacy page in the store |
-| A villager's details in the back-office return their id (`GET /backoffice-data/customers/:pseudonym`) | A data steward can link the pseudonym to the id of the purchase history | Return the pseudonym only |
 | The provided purchase history is used for training as given | Villagers of the history did not consent in the store | Out of the project's scope: the data is provided for it |

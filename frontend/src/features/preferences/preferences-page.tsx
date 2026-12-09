@@ -3,6 +3,8 @@ import { nextPath } from '@/features/auth/auth-form-logic';
 import { SessionRenewal } from '@/features/auth/session-renewal';
 import { RetryButton } from '@/ui/retry-button';
 import { StatusMessage } from '@/ui/status-message';
+import { PrivacyChoices } from '@/features/profile/privacy-choices';
+import { readConsents } from '@/features/profile/read-consents';
 import { Onboarding } from './onboarding';
 import { PreferencesForm } from './preferences-form';
 import { readCategories, readPreferences } from './read-preferences';
@@ -21,7 +23,11 @@ const PATHS = { welcome: '/welcome', profile: '/account/preferences' } as const;
  */
 export async function PreferencesPage({ kind, searchParams }: PreferencesPageProps) {
   const next = nextPath((await searchParams).next);
-  const [preferences, categories] = await Promise.all([readPreferences(), readCategories()]);
+  const [preferences, categories, consents] = await Promise.all([
+    readPreferences(),
+    readCategories(),
+    kind === 'welcome' ? readConsents() : null,
+  ]);
 
   if (!preferences.success && preferences.code === 401) {
     redirect(`/login?next=${encodeURIComponent(PATHS[kind])}`);
@@ -41,7 +47,16 @@ export async function PreferencesPage({ kind, searchParams }: PreferencesPagePro
   return (
     <>
       {kind === 'welcome' ? (
-        <Onboarding preferences={preferences.data} categories={tree} next={next} />
+        <>
+          <Onboarding preferences={preferences.data} categories={tree} next={next} />
+          {/* Asked at the sign-up too (#31): off until the villager says yes. */}
+          <PrivacyChoices
+            consents={
+              consents?.success ? consents.data : { PERSONALIZATION: false, ANALYTICS: false }
+            }
+            isFramed={false}
+          />
+        </>
       ) : (
         <PreferencesForm preferences={preferences.data} categories={tree} />
       )}

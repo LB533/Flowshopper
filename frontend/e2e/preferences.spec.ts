@@ -56,6 +56,26 @@ test.describe('preferences', () => {
     await expect(page.getByRole('checkbox', { name: /I can't see well/ })).toBeChecked();
   });
 
+  test('asks the two consents at the sign-up, off until said yes (#31)', async ({ page }) => {
+    await signUp(page, '/account?tab=settings');
+    const personal = page.getByRole('group', { name: 'Suggestions made for you' });
+    await expect(personal.getByLabel('No, refuse')).toBeChecked();
+    await expect(
+      page.getByRole('group', { name: 'Helping us improve the store' }).getByLabel('No, refuse'),
+    ).toBeChecked();
+
+    await Promise.all([
+      page.waitForResponse((res) => res.url().endsWith('/me/consents') && res.ok()),
+      personal.getByLabel('Yes, allow').check(),
+    ]);
+    await skipAll(page);
+
+    await expect(page).toHaveURL('/account?tab=settings');
+    await expect(
+      page.getByRole('group', { name: 'Suggestions made for you' }).getByLabel('Yes, allow'),
+    ).toBeChecked();
+  });
+
   test('every question can be skipped; nothing is declared', async ({ page }) => {
     await signUp(page, '/cart');
 
